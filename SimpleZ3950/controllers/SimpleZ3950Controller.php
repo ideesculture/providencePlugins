@@ -78,6 +78,15 @@ class SimpleZ3950Controller extends ActionController {
 	}
 
 	# -------------------------------------------------------
+	/**
+	 * Redirige vers l'application scan-books (le menu de Providence ne sait pas pointer vers une adresse externe).
+	 */
+	public function ScanBooks() {
+		$url = (string)$this->opo_config->get('scan_books_url');
+		if (!(bool)$this->opo_config->get('scan_books_enabled') || !$url) { $this->Index(); return; }
+		$this->response->setRedirect($url);
+	}
+	# -------------------------------------------------------
 	public function Lot($type="") {
 		// GET : $opa_stat=$this->request->getParameter('stat', pString);
 		// SET : $this->view->setVar('queryparameters', $opa_queryparameters);

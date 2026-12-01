@@ -31,6 +31,9 @@ Le fichier `conf/SimpleZ3950.conf` (ou `conf/local/SimpleZ3950.conf` qui prend l
 |-------------------|--------|-----------------------------------------------------------------------|
 | `enabled`         | `1`    | Active le plugin                                                      |
 | `import_disabled` | `0`    | Si `1`, neutralise l'action *Import* (recherche seule)                |
+| `scan_books_enabled` | `0` | Si `1`, ajoute au menu *Importer* un lien vers l'application scan-books |
+| `scan_books_url` | `/scan-books/` | Adresse de l'application scan-books (chemin local ou adresse complète) |
+| `scan_books_label` | `Scanner un livre (code-barres)` | Libellé de l'entrée de menu |
 | `locale_id`       | (auto) | Locale d'import (à défaut : locale de catalogage par défaut)          |
 | `default_type`    | `object` | Type `ca_objects` créé à l'import (peut être un `idno` de type)     |
 
