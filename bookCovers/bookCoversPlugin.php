@@ -61,9 +61,13 @@ class bookCoversPlugin extends BaseApplicationPlugin {
 		$t_item = caGetOption('t_item', $va_params, null);
 		if (!$t_item) { return $va_params; }
 
-		// ⚠️ cumulatif : d'autres greffons peuvent déjà avoir écrit ici, on
-		//    ajoute à la suite au lieu d'écraser.
-		$vs_buf = isset($va_params['vs_buf_append']) ? $va_params['vs_buf_append'] : '';
+		// ⚠️ LA CLÉ EST « caEditorInspectorAppend ». C'est elle que lit
+		//    displayHelpers.php, aussi bien en CA 1.7 qu'en 2.0. Écrire dans
+		//    une autre clé ne produit AUCUNE erreur : le greffon se charge,
+		//    se déclare disponible, et n'affiche simplement rien.
+		// ⚠️ Cumulatif : un autre greffon a pu écrire avant nous, on ajoute
+		//    à la suite au lieu d'écraser.
+		$vs_buf = isset($va_params['caEditorInspectorAppend']) ? $va_params['caEditorInspectorAppend'] : '';
 
 		if ($t_item->tableName() !== 'ca_objects') { return $va_params; }
 
@@ -133,7 +137,7 @@ jQuery(function($) {
 });
 </script>";
 
-		$va_params['vs_buf_append'] = $vs_buf;
+		$va_params['caEditorInspectorAppend'] = $vs_buf;
 		return $va_params;
 	}
 
