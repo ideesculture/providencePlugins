@@ -77,6 +77,17 @@
 						'action' => 'Index'
 					]
 				);
+				// lien vers l'application scan-books (activable par scan_books_enabled dans SimpleZ3950.conf)
+				if ((bool)$this->opo_config->get('scan_books_enabled') && $this->opo_config->get('scan_books_url')) {
+					$va_menu_items["scan_books"] = array(
+						'displayName' => ($this->opo_config->get('scan_books_label') ?: 'Scan books'),
+						"default" => [
+							'module' => 'SimpleZ3950',
+							'controller' => 'SimpleZ3950',
+							'action' => 'ScanBooks'
+						]
+					);
+				}
 				if (isset($pa_menu_bar['Import'])) {
 					$pa_menu_bar['Import']['navigation'] = $va_menu_items;
 				} else {
