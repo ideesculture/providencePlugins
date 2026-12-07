@@ -1,6 +1,6 @@
 # providencePlugins
 
-Collection de plugins open-source pour [CollectiveAccess Providence](https://collectiveaccess.org/) (back-office).
+Collection de plugins open-source pour [CollectiveAccess](https://collectiveaccess.org/). La plupart visent **Providence** (back-office) ; `ArkResolver` vise **Pawtucket** (site public) et s'installe dans `app/plugins/` de Pawtucket.
 
 Ces plugins sont principalement developpes en francais mais nous cherchons a les internationaliser progressivement. Les contributions et traductions sont les bienvenues.
 
@@ -16,14 +16,16 @@ Les plugins sont auto-detectes par le `ApplicationPluginManager` de Providence.
 
 ## Activation et configuration locale
 
-Certains plugins lisent un fichier `conf/<plugin>.conf` qui contient une cle `enabled` (defaut : `0`). Pour activer un plugin sur une instance specifique sans modifier le defaut versionne :
+La plupart des plugins lisent un fichier `conf/<plugin>.conf` qui contient une cle `enabled`. Pour changer l'etat d'un plugin sur une instance specifique sans modifier le defaut versionne :
 
 1. Creer le fichier `conf/local/<plugin>.conf` (le dossier `conf/local/` est gitignore)
 2. Y placer les cles a surcharger, notamment `enabled = 1`
 
 Si `conf/local/<plugin>.conf` existe, il est utilise en lieu et place de `conf/<plugin>.conf`. Cela permet de versionner une configuration par defaut "off" tout en activant les plugins voulus instance par instance.
 
-Plugins concernes par ce mecanisme : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `SimpleZ3950`.
+Ce mecanisme vaut pour tous les plugins qui declarent une cle `enabled`, c'est-a-dire tous ceux listes ci-dessous sauf `SaveAndStay`.
+
+Livres **desactives** par defaut (`enabled = 0`), a activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`. Tous les autres sont a `1`.
 
 ## Plugins
 
@@ -171,6 +173,24 @@ Editeur **leger de listes et vocabulaires** (`ca_lists`). Affiche un ensemble co
 
 Voir [simpleList/README.md](simpleList/README.md).
 
+### statisticsViewer
+
+Etats statistiques construits a partir de **requetes SQL pre-stockees**, declarees en XML. Chaque etat est rendu sous forme de tableau, assorti d'un graphique optionnel, et peut etre exporte en CSV. Le curateur choisit son etat dans un menu : il n'ecrit jamais de SQL. Les etats sont regroupes en *univers*, a raison d'un fichier XML par univers.
+
+**Hook utilise :** `hookRenderMenuBar`
+
+**Controller :** `StatisticsController`
+
+**Permission requise :** `can_use_statistics_viewer_plugin`
+
+**Configuration (`conf/statisticsViewer.conf`) :**
+- `XmlStatisticsRootDirectory` — repertoire des fichiers XML decrivant les etats
+- `AvailableUniversesForStats` — univers exposes dans le menu
+- `ChartingLib`, `ChartTypes`, `DefaultChartType` — bibliotheque et types de graphiques
+- `positions`, `defaultPosition` — emplacement de l'entree dans la barre de menus
+
+Voir [statisticsViewer/README.md](statisticsViewer/README.md).
+
 ### exemplaires
 
 <img src="documentation/icons/exemplaires.png" alt="exemplaires" height="150" align="right" />
@@ -190,6 +210,52 @@ Plugin metier **bibliotheque/serie**. Ajoute dans l'inspecteur de fiche d'objet,
 
 **Note :** les `type_id` cibles (750, 34764) sont en dur dans le code et **specifiques au modele** de l'instance qui a vu naitre le plugin. A ajuster avant deploiement sur une autre installation.
 
+### bookCovers
+
+Affiche la **couverture d'un livre dans l'inspecteur** de l'editeur, a partir de l'ISBN de la notice. Deux sources interrogees dans cet ordre : **OpenLibrary**, puis **Google Books**.
+
+Extrait du plugin `exemplaires`, ou la fonction etait melee a des elements propres au client qui l'a vue naitre (formulaire d'ajout d'exemplaire, `type_id` en dur). Ici elle est seule et entierement parametrable.
+
+**Hooks utilises :** `hookAppendToEditorInspector`, `hookRenderMenuBar`, `hookRenderWidgets`
+
+**Configuration (`conf/book_covers.conf`) :**
+- `isbn_element` — code de l'element qui porte l'ISBN
+- `types` — types `ca_objects` concernes
+- `only_when_no_representation` — n'afficher la couverture que si la fiche n'a pas deja une representation
+- `max_height` — hauteur maximale de la vignette
+- `use_google_books` — interroger Google Books en second recours
+
+Voir [bookCovers/README.md](bookCovers/README.md).
+
+
+### bookCreator
+
+Fabrication de **livres imprimes** : catalogues raisonnes, livrets d'exposition, catalogues de collection. Le contenu redactionnel est saisi en **Markdown**, les oeuvres proviennent des ensembles CollectiveAccess, et la sortie est un **PDF pret pour l'impression**.
+
+Un livre est une suite de sections ordonnees, chacune portant un gabarit de mise en page : page de titre, chapitre, grille d'oeuvres, planche hors-texte. Le rendu se fait section par section, puis l'ensemble est assemble avec les couvertures. Foliotage, titres courants et fonds perdus reposent sur **CSS Paged Media**, sans post-traitement.
+
+**Hooks utilises :** `hookRenderMenuBar`, `hookRenderWidgets`
+
+**Controllers :** `BooksController`, `EditorController`, `GenerationController`, `InstallController`, `PreviewController`
+
+**Permission requise :** `can_use_book_editor_plugin`
+
+**Dependances :**
+- **WeasyPrint 62+** — rendu HTML vers PDF ; c'est le moteur par defaut
+- **qpdf 10+** — assemblage et comptage des pages ; obligatoire
+- Gotenberg 8 — rendu par Chromium expose en service HTTP ; alternative facultative a WeasyPrint
+
+**Configuration (`conf/bookCreator.conf`) :**
+- `renderer` — `weasyprint` (defaut) ou `gotenberg`
+- `weasyprint_path`, `qpdf_path` — chemins absolus si les binaires ne sont pas dans le `PATH` du serveur web, cas courant quand WeasyPrint vient d'un virtualenv
+- `markdown_parser` — analyseur Markdown employe
+- `gotenberg_url` et les autres cles `gotenberg_*` — uniquement si `renderer = gotenberg`
+- `covers_dir`, `image_cache_dir`, `job_work_dir`, `job_output_dir` — repertoires de travail et de sortie
+- `media_version` — version de media CollectiveAccess utilisee pour les illustrations
+- `render_timeout`, `default_access`
+
+Voir [bookCreator/README.md](bookCreator/README.md).
+
 ### etatsMTE
 
 <img src="documentation/icons/etatsmte.png" alt="etatsMTE" height="150" align="right" />
@@ -204,6 +270,44 @@ Plugin developpe pour le *Ministere de la Transition Ecologique* (MTE). Permet l
   - *Standard* — generation de catalogue standard
   - *Specifique* — generation de catalogue personnalise
 - Inclut la recherche, le filtrage et l'export PDF/DOCX pour les vues de catalogue
+
+### doubleFacteur
+
+**Double authentification par code a usage unique** (TOTP, RFC 6238), compatible Google Authenticator, Microsoft Authenticator, FreeOTP ou Aegis. S'ajoute a l'authentification native de Providence, sans la remplacer.
+
+Repris du plugin `etatsMTE`, ou la mecanique etait melee a ce client : constantes figees dans le code, nom d'emetteur en dur, caractere obligatoire non debrayable. Ici tout est configurable.
+
+Le secret vit dans `ca_users.vars` (cle `idc_otp_secret`) : aucune table supplementaire, aucune migration de schema.
+
+**Hooks utilises :** `hookRenderMenuBar`, `hookRenderWidgets`
+
+**Controller :** `SecuriteController` — ecran d'enrolement a `/index.php/doubleFacteur/Securite/Index`
+
+**Configuration (`conf/double_facteur.conf`) :**
+- `emetteur` — nom affiche dans l'application d'authentification
+- `obligatoire` — a `0`, le second facteur est **facultatif compte par compte** : un compte sans secret se connecte comme avant. A `1`, il est exige de tous
+- `pas`, `chiffres` — periode en secondes et longueur du code (defauts RFC 6238 : 30 et 6)
+- `fenetre`, `tolerance` — tolerance de derive d'horloge
+
+Voir [doubleFacteur/README.md](doubleFacteur/README.md).
+
+### ArkResolver
+
+> ⚠️ Seul plugin **Pawtucket** de ce depot : il s'installe dans `app/plugins/` de **Pawtucket**, pas de Providence.
+
+Resout les identifiants **ARK** (`ark:/<NAAN>/<nom>`) vers la page de detail publique de la fiche qui porte cet ARK. Par exemple, `https://example.org/ark:/12345/x6-np1-wh8k` redirige vers `https://example.org/Detail/objects/<id>` si une seule fiche publique porte cet identifiant.
+
+Point d'entree : `<__CA_URL_ROOT__>/index.php/ArkResolver/Resolve/Index?ark=<nom>`, alimente par une regle de reecriture posee dans le `.htaccess` de Pawtucket.
+
+**Controller :** `ResolveController`
+
+**Configuration :** copier `conf/ArkResolver.conf-dist` vers `conf/ArkResolver.conf`, puis renseigner :
+- `enabled` — `0` par defaut
+- `naan` — le NAAN de l'etablissement, partie fixe de l'ARK
+- `table` — table interrogee (par exemple `ca_objects`)
+- `element_code` — code de l'element qui porte l'ARK
+
+Voir [ArkResolver/README.md](ArkResolver/README.md).
 
 ## Licence
 
