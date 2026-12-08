@@ -1,5 +1,7 @@
 # statisticsViewer
 
+<img src="../documentation/icons/statisticsviewer.svg" alt="" height="120" align="right" />
+
 Reporting plugin for [Providence (CollectiveAccess)](https://collectiveaccess.org).
 
 Runs a set of **pre-stored SQL queries**, declared in XML, and renders each one
@@ -47,6 +49,19 @@ places, representations and entities.
 a subdirectory — `views/ensad/` ships the ENSAD Matériauthèque reports
 (catalogued records, contributions, list of contributions) and shows how to add
 your own without touching the generic templates.
+
+## Technical details
+
+- **Hook:** `hookRenderMenuBar` (menu entry).
+- **Controller:** `StatisticsController`.
+- **Layout keys** in `conf/statisticsViewer.conf`: `positions` declares the
+  available table/chart layouts (`tableonly`, `tablebottom_charttop`…),
+  `defaultPosition` picks the one used by default, and `DefaultChartType` the
+  chart type used when a report does not set one.
+- **Permissions:** the plugin declares the role action
+  `can_use_statistics_viewer_plugin`, but the check is currently commented out
+  in the code: the menu is shown to every logged-in user. Granting the action
+  has no effect until the check is restored.
 
 ## Caveat
 

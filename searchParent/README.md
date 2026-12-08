@@ -1,5 +1,7 @@
 # searchParent
 
+<img src="../documentation/icons/searchparent.png" alt="" height="120" align="right" />
+
 Plugin Providence qui ajoute un lien **"Search parents of objects"** dans l'inspecteur d'un lot (`ca_sets`). Ce lien lance une recherche federee sur les `parent_id` de tous les objets contenus dans le lot, ce qui permet de retrouver et d'editer en une fois les fiches parentes des objets regroupes dans le lot.
 
 ## Installation

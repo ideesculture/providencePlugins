@@ -1,5 +1,7 @@
 # doubleFacteur — double authentification TOTP pour Providence
 
+<img src="../documentation/icons/doublefacteur.svg" alt="" height="120" align="right" />
+
 Second facteur par code à usage unique (TOTP, RFC 6238), compatible Google
 Authenticator, Microsoft Authenticator, FreeOTP, Aegis…
 
@@ -59,7 +61,19 @@ Voir `conf/double_facteur.conf`, commenté ligne à ligne. Les deux qui comptent
   avant. À 1, un compte non enrôlé dispose de `tolerance` connexion(s) pour
   s'enrôler, puis se voit refusé.
 
+Les autres clés :
+
+| Clé | Rôle |
+|---|---|
+| `emetteur` | nom affiché dans l'application du téléphone, à côté du compte ; n'entre pas dans le calcul du code |
+| `pas` | pas de temps en secondes (30, la valeur attendue par toutes les applications courantes) |
+| `chiffres` | longueur du code (6) |
+| `fenetre` | tolérance de dérive d'horloge, en nombre de pas de part et d'autre de l'instant courant (2 = ±60 s ; à ±30 s, des téléphones légèrement décalés voyaient tous leurs codes refusés) |
+| `tolerance` | nombre de connexions sans second facteur laissées à un compte non enrôlé quand `obligatoire = 1` |
+
 Une conf locale, si elle existe, prime : `conf/local/double_facteur.conf`.
+
+Côté code : contrôleur `SecuriteController` (écran d'enrôlement, `/index.php/doubleFacteur/Securite/Index`) ; `hookRenderMenuBar` et `hookRenderWidgets` sont déclarés sans effet.
 
 ## Où vit le secret
 

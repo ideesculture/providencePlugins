@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 588 588" width="588" height="588">
+  <title>doubleFacteur</title>
+  <g stroke="#0f766e" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="120" y="60" width="250" height="460" rx="38" fill="#fff"/>
+    <path d="M215 105 H275" fill="none"/>
+    <circle cx="245" cy="470" r="6" fill="#0f766e"/>
+    <path d="M245 170 A45 45 0 1 1 202 205" fill="none" stroke-width="16"/>
+  </g>
+  <path d="M245 178 V215 L268 230" fill="none" stroke="#0f766e" stroke-width="14" stroke-linecap="round"/>
+  <text x="245" y="320" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="52" fill="#0f766e" letter-spacing="2">482</text>
+  <text x="245" y="385" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="52" fill="#0f766e" letter-spacing="2">913</text>
+  <path d="M430 270 L525 307 V385 C525 450 482 492 430 512 C378 492 335 450 335 385 V307 Z" fill="#0f766e" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M383 392 L418 427 L477 362" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

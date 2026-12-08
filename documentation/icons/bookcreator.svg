@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 588 588" width="588" height="588">
+  <title>bookCreator</title>
+  <g stroke="#1e3a8a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 110 H205 L250 155 V440 H60 Z" fill="#fff"/>
+    <path d="M205 110 V155 H250" fill="none"/>
+    <rect x="88" y="185" width="135" height="90" rx="12" fill="#fff" stroke-width="14"/>
+    <path d="M108 255 V205 L128 228 L148 205 V255" fill="none" stroke-width="13"/>
+    <path d="M190 205 V252 M174 236 L190 254 L206 236" fill="none" stroke-width="13"/>
+    <path d="M90 320 H220 M90 360 H220 M90 400 H180" fill="none" stroke-width="16"/>
+  </g>
+  <path d="M268 280 H318" stroke="#d4a017" stroke-width="24" stroke-linecap="round"/>
+  <path d="M308 248 L348 280 L308 312 Z" fill="#d4a017" stroke="#d4a017" stroke-width="10" stroke-linejoin="round"/>
+  <g stroke="#1e3a8a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M388 470 H540 V495 H388 Z" fill="#fff"/>
+    <rect x="388" y="95" width="152" height="375" rx="12" fill="#fff"/>
+    <rect x="366" y="95" width="44" height="400" rx="12" fill="#1e3a8a"/>
+  </g>
+  <path d="M492 84 H522 V170 L507 154 L492 170 Z" fill="#d4a017" stroke="#d4a017" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="430" y="200" width="80" height="14" rx="7" fill="#d4a017"/>
+  <rect x="430" y="228" width="58" height="14" rx="7" fill="#d4a017"/>
+  <text x="470" y="345" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="46" fill="#1e3a8a">PDF</text>
+</svg>

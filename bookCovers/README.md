@@ -1,5 +1,7 @@
 # bookCovers
 
+<img src="../documentation/icons/bookcovers.svg" alt="" height="120" align="right" />
+
 Affiche la couverture d'un livre dans l'inspecteur de l'éditeur de Providence,
 à partir de l'ISBN de la notice.
 
@@ -30,6 +32,22 @@ Déposer le dossier dans `app/plugins/`, puis vérifier la configuration dans
 
 Le point à régler en premier est `isbn_element` : il désigne l'élément qui
 porte l'ISBN, qui n'est pas le même d'une instance à l'autre.
+
+## Configuration (`conf/book_covers.conf`)
+
+| Clé | Rôle |
+|---|---|
+| `enabled` | `1` pour activer (défaut) |
+| `isbn_element` | élément qui porte l'ISBN (défaut `ca_objects.idno`) |
+| `types` | types `ca_objects` concernés ; liste vide = tous les types |
+| `only_when_no_representation` | `1` : n'afficher la couverture que si la notice ne porte aucune image (défaut) |
+| `max_height` | hauteur maximale de la vignette, en pixels (défaut 200) |
+| `use_google_books` | `1` : interroger Google Books quand OpenLibrary ne connaît pas l'ISBN (défaut) |
+
+## Fonctionnement technique
+
+- **Hook utilisé :** `hookAppendToEditorInspector`, qui insère la vignette dans l'inspecteur ; `hookRenderMenuBar` et `hookRenderWidgets` sont déclarés sans effet.
+- Aucune action de rôle : la couverture s'affiche pour tout utilisateur de l'éditeur.
 
 ## Vie privée
 

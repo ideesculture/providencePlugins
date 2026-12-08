@@ -1,5 +1,7 @@
 # frenchRevolutionaryCalendar
 
+<img src="../documentation/icons/frenchrevolutionary.png" alt="" height="120" align="right" />
+
 Plugin Providence qui permet la **saisie de dates dans le calendrier revolutionnaire francais** (vendemiaire, brumaire, frimaire, nivose, pluviose, ventose, germinal, floreal, prairial, messidor, thermidor, fructidor, sansculottide).
 
 Le plugin intercepte les expressions de date avant le parsing par le `TimeExpressionParser` de CollectiveAccess et les convertit en dates gregoriennes.

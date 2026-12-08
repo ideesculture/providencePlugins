@@ -1,5 +1,7 @@
 # bookCreator
 
+<img src="../documentation/icons/bookcreator.svg" alt="" height="120" align="right" />
+
 Plugin CollectiveAccess Providence de fabrication de livres imprimés : catalogues raisonnés, livrets d'exposition, catalogues de collection. Le contenu rédactionnel est en Markdown, les œuvres viennent des ensembles CollectiveAccess, et la sortie est un PDF prêt pour l'impression.
 
 ## Ce que fait le plugin
@@ -48,6 +50,9 @@ Tout est dans `conf/bookCreator.conf`, commenté sur place. Les réglages qui de
 | `media_version` | version dérivée utilisée pour les planches, jamais l'original |
 | `covers_dir` | répertoire des couvertures ; vide signifie `assets/covers` |
 | `job_work_dir`, `job_output_dir` | vides, ils pointent sur `tmp/` ; sur Kubernetes, un volume partagé entre le pod worker et le pod Providence |
+| `render_timeout` | durée maximale du rendu d'une section, en secondes (défaut 120) |
+| `image_cache_dir` | répertoire où WeasyPrint décharge son cache d'images ; utile pour les gros catalogues, vide = pas de cache disque |
+| `gotenberg_url` et les autres clés `gotenberg_*` | lues uniquement si `renderer = gotenberg` ; le service ne doit jamais être exposé publiquement |
 
 **Les couvertures sont désignées par un nom de fichier, jamais par un chemin.** Le fichier doit être déposé dans `covers_dir`, qui porte un `.htaccess` interdisant l'accès web direct : une couverture est reliée dans le livre, elle n'a pas à être servie telle quelle.
 
@@ -68,6 +73,11 @@ La correspondance entre les champs d'un profil CollectiveAccess et ce qui s'impr
 ## Droits
 
 L'action `can_use_book_editor_plugin` s'attribue par les rôles CollectiveAccess. Quand aucun rôle ne la porte, `default_access` dans `bookCreator.conf` décide ; il est livré à `1`, de sorte qu'une installation neuve soit utilisable sans configurer les rôles au préalable. Le mécanisme natif de `user_actions.conf` n'est pas utilisable ici : il est lu directement depuis la configuration de CollectiveAccess et ignore les actions déclarées par les plugins.
+
+## Fonctionnement technique
+
+- **Hooks utilisés :** `hookRenderMenuBar` (menu **Livre PDF**, affiché selon la même règle que les droits ci-dessus) et `hookRenderWidgets`.
+- **Contrôleurs :** `BooksController`, `EditorController`, `GenerationController`, `InstallController`, `PreviewController`.
 
 ## Licence
 

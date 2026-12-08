@@ -1,11 +1,36 @@
 # providencePluginUserMenu
 
-![icon](https://raw.githubusercontent.com/ideesculture/providencePluginUserMenu/master/documentation/icon.png)
+<img src="../documentation/icons/usermenu.png" alt="" height="120" align="right" />
 
-This plugin is a simple plugin for Providence, allowing to easily logout and access to preferences from a menu. It aims to be a replacement for the user links (logout and preferences) in the footer of Providence.
+Plugin Providence qui remplace la barre noire du bas de page (liens *Préférences* et *Déconnexion*) par un **menu utilisateur en haut à droite**, signalé par l'icône 👤.
 
-Meanwhile, it solves the problem of a footer always present on screen. On a small screen (tablet), this plugin allows the user to have more space on screen.
+Le pied de page d'origine reste affiché en permanence et mange de la hauteur d'écran. En le masquant, le plugin rend cette place au formulaire, ce qui se remarque surtout sur tablette et petit écran.
+
+## Installation
+
+Déposer le dossier dans `app/plugins/` de Providence, de préférence par lien symbolique depuis ce dépôt.
+
+## Configuration (`conf/providencePluginUserMenu.conf`)
+
+| Clé | Rôle |
+|---|---|
+| `enabled` | `1` pour activer (défaut), `0` pour désactiver |
+| `footer` | `1` pour afficher une ligne de pied de page minimaliste à la place de la barre d'origine |
+
+## Fonctionnement technique
+
+- **Hook utilisé :** `hookRenderMenuBar`.
+- Ajoute à la barre de menus une entrée `👤` qui porte deux liens : *My preferences* (`system/Preferences/EditUIPrefs`) et *Déconnexion* (`system/auth/logout`).
+- Charge `css/providencePluginUserMenu.css`, qui masque le pied de page d'origine, et, si `footer = 1`, `css/providencePluginUserMenuFooter.css`.
+
+## Permissions
+
+Le plugin déclare l'action `can_use_providencePluginUserMenu_plugin`, sans la contrôler : le menu s'affiche pour tout utilisateur connecté.
 
 ## Capture
 
-![Screen capture](https://raw.githubusercontent.com/ideesculture/providencePluginUserMenu/master/documentation/providencePluginUserMenu1.gif)
+![Le menu utilisateur en haut à droite de Providence](documentation/providencePluginUserMenu1.gif)
+
+## Licence
+
+GNU GPL v3 — voir [../LICENSE](../LICENSE).

@@ -1,5 +1,7 @@
 # searchIdno
 
+<img src="../documentation/icons/searchidno.png" alt="" height="120" align="right" />
+
 Plugin Providence qui permet une recherche rapide d'un objet par son **identifiant** (idno, cote, n° d'inventaire...) avec **wildcard `*`**, depuis un champ de saisie ajouté au header du back-office.
 
 Comportement :

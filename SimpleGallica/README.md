@@ -1,5 +1,7 @@
 # SimpleGallica
 
+<img src="../documentation/icons/gallica.svg" alt="" width="220" align="right" />
+
 Plugin Providence d'import de notices depuis **Gallica** (BnF). Récupère les métadonnées Dublin Core via l'API Gallica (SRU pour la recherche, OAIRecord pour un ARK direct), crée le `ca_objects` correspondant et y attache l'image haute résolution comme représentation primaire.
 
 Conçu pour le projet **Cognitio-Fort** (Département des Alpes-Maritimes), où les fiches Gallica utilisent l'**ARK comme `idno`** (ex. `ark:/12148/bpt6kxxxxxx`).
@@ -74,6 +76,10 @@ Action de rôle : `can_use_simple_gallica_plugin`. À accorder via *Manage → A
 - Le User-Agent doit ressembler à un navigateur sinon `/f1.highres` renvoie 403.
 - `dc:language` n'est pas importé (pas de liste `lang` dans le profil Cognitio-Fort actuel). Pour l'activer plus tard, créer une liste de langues et un attribut `langue` sur `ca_objects`, puis ré-introduire un mapping dans le contrôleur.
 - En complément du plugin, le script CLI `import_gallica_image.php` (à la racine de `providence/`) permet de rattraper les images en lot pour des fiches déjà saisies à la main.
+
+## Logo
+
+Logo Gallica utilisé avec la permission de la BnF — voir les [conditions d'utilisation de la marque Gallica](https://www.bnf.fr/fr/conditions-dutilisation-de-la-marque-gallica). Source : [Fichier:Gallica_logo.svg](https://fr.wikipedia.org/wiki/Fichier:Gallica_logo.svg), auteurs Mgioux et Sette-quattro.
 
 ## Licence
 

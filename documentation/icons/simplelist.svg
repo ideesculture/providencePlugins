@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 588 588" width="588" height="588">
+  <title>simpleList</title>
+  <rect x="75" y="70" width="380" height="430" rx="28" fill="#fff" stroke="#9d174d" stroke-width="24"/>
+  <g stroke="#9d174d" stroke-width="12" fill="none" stroke-linecap="round">
+    <path d="M140 160 V300 H180 M140 230 H180"/>
+    <path d="M140 370 V440 H180"/>
+  </g>
+  <g fill="#9d174d">
+    <rect x="115" y="135" width="50" height="50" rx="8"/><rect x="190" y="148" width="200" height="24" rx="12"/>
+    <rect x="190" y="210" width="40" height="40" rx="8"/><rect x="245" y="218" width="150" height="24" rx="12"/>
+    <rect x="190" y="280" width="40" height="40" rx="8"/><rect x="245" y="288" width="120" height="24" rx="12"/>
+    <rect x="115" y="345" width="50" height="50" rx="8"/><rect x="190" y="358" width="180" height="24" rx="12"/>
+    <rect x="190" y="420" width="40" height="40" rx="8"/><rect x="245" y="428" width="70" height="24" rx="12"/>
+  </g>
+  <circle cx="455" cy="455" r="82" fill="#9d174d" stroke="#fff" stroke-width="16"/>
+  <path d="M455 410 V500 M410 455 H500" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+</svg>

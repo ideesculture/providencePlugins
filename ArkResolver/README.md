@@ -1,5 +1,7 @@
 # ArkResolver
 
+<img src="../documentation/icons/arkresolver.svg" alt="" height="120" align="right" />
+
 Plugin **Pawtucket** (et non Providence) qui résout les identifiants ARK
 `ark:/<NAAN>/<nom>` vers la page de détail publique de la fiche qui porte cet ARK.
 
@@ -18,6 +20,9 @@ Exemple : `https://example.org/ark:/12345/x6-np1-wh8k` redirige vers
   respectent `__CA_URL_ROOT__` (installation à la racine ou dans un sous-dossier).
 - L'accès suit les règles du portail (`caGetUserAccessValues()`, donc
   `public_access_settings` de `app.conf`).
+- Le traitement est assuré par le contrôleur `ResolveController`, point
+  d'entrée `ArkResolver/Resolve/Index?ark=<nom>`, atteint par la règle de
+  réécriture décrite plus bas.
 
 ## Réponses
 

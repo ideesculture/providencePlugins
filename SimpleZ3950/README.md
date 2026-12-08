@@ -1,5 +1,7 @@
 # SimpleZ3950
 
+<img src="../documentation/icons/simplez3950.png" alt="" height="120" align="right" />
+
 Plugin Providence permettant la recherche et l'import de notices bibliographiques via le protocole **Z39.50** (catalogues publics : BnF, SUDOC, KBR, etc.). L'import s'appuie sur un **mapping MARC déclaré directement dans le fichier de configuration** — plus besoin de charger un mapping XLSX externe en base (un mode legacy reste disponible).
 
 ## Installation
