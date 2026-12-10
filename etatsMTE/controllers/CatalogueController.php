@@ -172,7 +172,11 @@ class CatalogueController extends ActionController {
 		// Launch background process
 		$vs_script = $this->ops_plugin_path . '/generate_pdf.php';
 		$vs_log_file = $vs_job_dir . '/' . $vs_job_id . '.log';
-		$vs_cmd = 'php ' . escapeshellarg($vs_script) . ' ' . escapeshellarg($vs_job_file) . ' > ' . escapeshellarg($vs_log_file) . ' 2>&1 &';
+		// Relève la limite de descripteurs de fichiers avant le rendu : wkhtmltopdf recharge
+		// header+footer à chaque page ; sur un gros catalogue (>1000 pages) la limite par défaut
+		// de www-data (nofile=1024) provoque "Too many open files" et un segfault du binaire
+		// patché-QT. www-data peut relever son soft jusqu'au hard (1048576) sans droits root.
+		$vs_cmd = 'ulimit -n 65536 2>/dev/null; php ' . escapeshellarg($vs_script) . ' ' . escapeshellarg($vs_job_file) . ' > ' . escapeshellarg($vs_log_file) . ' 2>&1 &';
 		exec($vs_cmd);
 
 		// Store the job_id in session for the user
