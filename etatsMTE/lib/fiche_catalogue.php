@@ -27,7 +27,7 @@ require_once(__CA_MODELS_DIR__ . '/ca_lists.php');
  */
 function caFicheCatalogueStyles() {
 	return <<<'CSS'
-	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 20px; color: #333; }
+	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 14px; color: #333; }
 	.page { page-break-after: always; }
 	.page:last-child { page-break-after: auto; }
 	.main-title {
@@ -35,7 +35,7 @@ function caFicheCatalogueStyles() {
 		color: white;
 		padding: 10px 14px;
 		font-weight: bold;
-		font-size: 26px;
+		font-size: 19px;
 		margin-bottom: 10px;
 		text-align: center;
 	}
@@ -43,7 +43,7 @@ function caFicheCatalogueStyles() {
 		background: #ecf0f1;
 		padding: 6px 10px;
 		font-weight: bold;
-		font-size: 20px;
+		font-size: 15px;
 		color: #2c3e50;
 		text-transform: uppercase;
 		margin: 10px 0 6px 0;
@@ -51,7 +51,7 @@ function caFicheCatalogueStyles() {
 	}
 	.situation-sub-header {
 		font-weight: bold;
-		font-size: 18px;
+		font-size: 13px;
 		color: #555;
 		margin: 6px 0 4px 10px;
 		font-style: italic;
@@ -59,7 +59,7 @@ function caFicheCatalogueStyles() {
 	.fields {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 18px;
+		font-size: 13px;
 	}
 	.fields td {
 		padding: 4px 6px;
@@ -80,35 +80,34 @@ function caFicheCatalogueStyles() {
 		text-align: center;
 		line-height: 120px;
 		color: #999;
-		font-size: 22px;
+		font-size: 16px;
 	}
 	.constats-box {
 		border: 1px solid #ccc;
 		padding: 6px 10px;
 		margin: 6px 0;
 		min-height: 40px;
-		font-size: 18px;
+		font-size: 13px;
 	}
 	.constats-label {
 		font-weight: bold;
-		font-size: 18px;
+		font-size: 13px;
 		color: #555;
 		margin-bottom: 4px;
 	}
+	/* Centrage vertical SANS flexbox/height:100% : QtWebKit (wkhtmltopdf) gère mal
+	   flex+height:100% et fait exploser la hauteur -> des centaines de pages blanches
+	   proportionnelles au contenu. Un simple padding-top est sûr en impression. */
 	.group-title-page {
 		page-break-after: always;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 100%;
-		min-height: 800px;
 		text-align: center;
+		padding-top: 300px;
 	}
 	.group-title-inner {
 		padding: 40px 60px;
 	}
 	.group-title-inner h1 {
-		font-size: 36px;
+		font-size: 28px;
 		color: #2c3e50;
 		margin: 0 0 20px 0;
 		text-transform: uppercase;
@@ -116,12 +115,12 @@ function caFicheCatalogueStyles() {
 		padding-bottom: 16px;
 	}
 	.group-title-inner .group-count {
-		font-size: 22px;
+		font-size: 16px;
 		color: #666;
 		margin-top: 10px;
 	}
 	.group-title-inner .group-catalogue-type {
-		font-size: 18px;
+		font-size: 13px;
 		color: #999;
 		margin-top: 30px;
 	}
