@@ -332,7 +332,18 @@ function renderFichePDF($f) {
 		<tr>
 			<?php if (!empty($f['photo_path']) && file_exists($f['photo_path'])): ?>
 			<td style="width:215px; vertical-align:top; padding-right:8px;">
-				<img src="<?= $f['photo_path'] ?>" width="200" />
+<?php
+	// 17/12/2026 (GM) : une fiche ne doit pas dépasser 85 % de la hauteur de la page. Les photos en portrait
+	// très hautes faisaient déborder 22 fiches sur 385 (ex. GMT 33401… : 200 x 380 px). Hauteur maximale fixée par GM
+	// à 70 % de celle de cette fiche, soit 266 px ; largeur 200 px ; proportions conservées (wkhtmltopdf gère mal max-height).
+	$vn_pw = 200; $vn_ph = 0;
+	$va_dim = @getimagesize($f['photo_path']);
+	if (is_array($va_dim) && $va_dim[0] > 0 && $va_dim[1] > 0) {
+		$vn_r = min(200 / $va_dim[0], 266 / $va_dim[1]);
+		$vn_pw = (int)round($va_dim[0] * $vn_r); $vn_ph = (int)round($va_dim[1] * $vn_r);
+	}
+?>
+				<img src="<?= $f['photo_path'] ?>" width="<?= $vn_pw ?>"<?= $vn_ph ? ' height="'.$vn_ph.'"' : '' ?> />
 			</td>
 			<?php endif; ?>
 			<td style="vertical-align:top;">
@@ -379,14 +390,18 @@ function renderFichePDF($f) {
 <?php } ?>
 	</table>
 	<div class="section-header">Dernière localisation du bien</div>
-	<table class="fields">
+<?php /* 17/12/2026 (GM) : libellés (colonnes 1, 3, 5) resserrés, l'espace restant partagé à parts égales entre
+         les valeurs (colonnes 2, 4, 6) : le nom du bâtiment, souvent long, s'écrasait dans la dernière colonne
+         (ex. MV 7844). Largeurs fixes : la règle .field-label { width: 140px } ne s'applique plus ici. */ ?>
+	<table class="fields" style="table-layout:fixed; width:100%;">
+		<col style="width:8%;"><col style="width:24.33%;"><col style="width:9%;"><col style="width:24.33%;"><col style="width:10%;"><col style="width:24.34%;">
 		<tr>
-			<td class="field-label">Site</td>
-			<td class="field-value" style="width:25%;"><?= htmlspecialchars($f['site']) ?></td>
-			<td class="field-label" style="width:55px;">Adresse</td>
-			<td class="field-value" style="width:25%;"><?= htmlspecialchars($f['adresse']) ?></td>
-			<td class="field-label" style="width:60px;">Bâtiment</td>
-			<td class="field-value"><?= htmlspecialchars($f['batiment']) ?></td>
+			<td class="field-label" style="width:8%;">Site</td>
+			<td class="field-value" style="width:24.33%;"><?= htmlspecialchars($f['site']) ?></td>
+			<td class="field-label" style="width:9%;">Adresse</td>
+			<td class="field-value" style="width:24.33%;"><?= htmlspecialchars($f['adresse']) ?></td>
+			<td class="field-label" style="width:10%;">Bâtiment</td>
+			<td class="field-value" style="width:24.34%;"><?= htmlspecialchars($f['batiment']) ?></td>
 		</tr>
 		<tr>
 			<td class="field-label">Étage</td>
