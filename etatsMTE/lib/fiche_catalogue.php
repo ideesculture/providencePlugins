@@ -25,9 +25,10 @@ require_once(__CA_MODELS_DIR__ . '/ca_lists.php');
  * L'appelant l'insère lui-même, ce qui lui laisse le choix d'y ajouter ses
  * propres règles de pagination.
  */
+/* 17/12/2026 (GM) : toutes les tailles de caractères réduites de 25 % (catalogue jugé trop gros). */
 function caFicheCatalogueStyles() {
 	return <<<'CSS'
-	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 14px; color: #333; }
+	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 10.5px; color: #333; }
 	.page { page-break-after: always; }
 	.page:last-child { page-break-after: auto; }
 	.main-title {
@@ -35,7 +36,7 @@ function caFicheCatalogueStyles() {
 		color: white;
 		padding: 10px 14px;
 		font-weight: bold;
-		font-size: 19px;
+		font-size: 14.25px;
 		margin-bottom: 10px;
 		text-align: center;
 	}
@@ -43,7 +44,7 @@ function caFicheCatalogueStyles() {
 		background: #ecf0f1;
 		padding: 6px 10px;
 		font-weight: bold;
-		font-size: 15px;
+		font-size: 11.25px;
 		color: #2c3e50;
 		text-transform: uppercase;
 		margin: 10px 0 6px 0;
@@ -51,7 +52,7 @@ function caFicheCatalogueStyles() {
 	}
 	.situation-sub-header {
 		font-weight: bold;
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #555;
 		margin: 6px 0 4px 10px;
 		font-style: italic;
@@ -59,7 +60,7 @@ function caFicheCatalogueStyles() {
 	.fields {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 13px;
+		font-size: 9.75px;
 	}
 	.fields td {
 		padding: 4px 6px;
@@ -80,18 +81,18 @@ function caFicheCatalogueStyles() {
 		text-align: center;
 		line-height: 120px;
 		color: #999;
-		font-size: 16px;
+		font-size: 12px;
 	}
 	.constats-box {
 		border: 1px solid #ccc;
 		padding: 6px 10px;
 		margin: 6px 0;
 		min-height: 40px;
-		font-size: 13px;
+		font-size: 9.75px;
 	}
 	.constats-label {
 		font-weight: bold;
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #555;
 		margin-bottom: 4px;
 	}
@@ -107,7 +108,7 @@ function caFicheCatalogueStyles() {
 		padding: 40px 60px;
 	}
 	.group-title-inner h1 {
-		font-size: 28px;
+		font-size: 21px;
 		color: #2c3e50;
 		margin: 0 0 20px 0;
 		text-transform: uppercase;
@@ -115,12 +116,12 @@ function caFicheCatalogueStyles() {
 		padding-bottom: 16px;
 	}
 	.group-title-inner .group-count {
-		font-size: 16px;
+		font-size: 12px;
 		color: #666;
 		margin-top: 10px;
 	}
 	.group-title-inner .group-catalogue-type {
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #999;
 		margin-top: 30px;
 	}
@@ -175,8 +176,9 @@ function buildFicheObjet($pn_object_id) {
 		'dimensions'     => $vs_dim,
 		'quantite'       => $obj->getWithTemplate('^ca_objects.appartenances_lot.lot_quantite'),
 		// 17/12/2026 (GM) : la ligne « Valeur assurance (€) » sortait toujours vide (valeur jamais branchée).
-		// Élément 357 « prix », libellé « Valeur d'assurance (EUR) » ; symbole retiré, le libellé porte déjà « (€) ».
-		'valeur_assurance' => trim(preg_replace('/\s*(€|EUR)\s*$/u', '', (string)$obj->getWithTemplate('^ca_objects.prix'))),
+		// Élément 357 « prix », libellé « Valeur d'assurance (EUR) ». Format demandé par GM le 17/12/2026 :
+		// « 18 000 € » (espace insécable en séparateur de milliers et devant le symbole, décimales seulement si non nulles).
+		'valeur_assurance' => caCatFormatEuros((string)$obj->getWithTemplate('^ca_objects.prix')),
 		// 17/12/2026 (GM) : caractéristiques techniques (élément 618), absentes de la fiche.
 		'caracteristiques_techniques' => trim((string)$obj->getWithTemplate('^ca_objects.caracteristiques_techniques')),
 		// demande MOA : « dans le catalogue, la case "Dernière
@@ -199,6 +201,22 @@ function buildFicheObjet($pn_object_id) {
 	];
 }
 
+
+/**
+ * Montant affiché par CollectiveAccess (« 18000,00 € », « EUR 18000.00 »…) -> « 18 000 € ».
+ * Espace insécable (U+00A0) entre les milliers et devant « € » ; décimales gardées seulement si non nulles.
+ * Chaîne vide si aucun montant n'est lisible.
+ */
+function caCatFormatEuros($ps_val) {
+	$vs = preg_replace('/(€|EUR)/u', '', $ps_val);
+	$vs = preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $vs);
+	if ($vs === '') { return ''; }
+	if (strpos($vs, ',') !== false) { $vs = str_replace('.', '', $vs); $vs = str_replace(',', '.', $vs); }
+	if (!is_numeric($vs)) { return trim($ps_val); }
+	$vn = (float)$vs;
+	$vn_dec = (abs($vn - round($vn)) < 0.005) ? 0 : 2;
+	return number_format($vn, $vn_dec, ',', "\u{00A0}") . "\u{00A0}€";
+}
 
 function caCatLastValue($va) {
 	if (!is_array($va) || !count($va)) return '';
@@ -350,7 +368,7 @@ function renderFichePDF($f) {
 			<td class="field-value"><?= htmlspecialchars($f['quantite']) ?></td>
 		</tr>
 		<tr>
-			<td class="field-label">Valeur assurance (€)</td>
+			<td class="field-label">Valeur assurance</td>
 			<td class="field-value" colspan="3"><?= htmlspecialchars($f['valeur_assurance']) ?></td>
 		</tr>
 <?php if (!empty($f['caracteristiques_techniques'])) { /* 17/12/2026 (GM) : ligne omise si le champ est vide */ ?>
