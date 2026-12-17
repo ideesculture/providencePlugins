@@ -174,7 +174,11 @@ function buildFicheObjet($pn_object_id) {
 		'style'          => $obj->getWithTemplate('^ca_objects.style'),
 		'dimensions'     => $vs_dim,
 		'quantite'       => $obj->getWithTemplate('^ca_objects.appartenances_lot.lot_quantite'),
-		'valeur_assurance' => '',
+		// 17/12/2026 (GM) : la ligne « Valeur assurance (€) » sortait toujours vide (valeur jamais branchée).
+		// Élément 357 « prix », libellé « Valeur d'assurance (EUR) » ; symbole retiré, le libellé porte déjà « (€) ».
+		'valeur_assurance' => trim(preg_replace('/\s*(€|EUR)\s*$/u', '', (string)$obj->getWithTemplate('^ca_objects.prix'))),
+		// 17/12/2026 (GM) : caractéristiques techniques (élément 618), absentes de la fiche.
+		'caracteristiques_techniques' => trim((string)$obj->getWithTemplate('^ca_objects.caracteristiques_techniques')),
 		// demande MOA : « dans le catalogue, la case "Dernière
 		// localisation du bien" est erronée ». Ce bloc affichait la localisation de DÉPÔT
 		// (ca_objects.site.*). Il porte désormais la DERNIÈRE localisation d'INVENTAIRE, avec
@@ -349,6 +353,12 @@ function renderFichePDF($f) {
 			<td class="field-label">Valeur assurance (€)</td>
 			<td class="field-value" colspan="3"><?= htmlspecialchars($f['valeur_assurance']) ?></td>
 		</tr>
+<?php if (!empty($f['caracteristiques_techniques'])) { /* 17/12/2026 (GM) : ligne omise si le champ est vide */ ?>
+		<tr>
+			<td class="field-label">Caractéristiques techniques</td>
+			<td class="field-value" colspan="3"><?= nl2br(htmlspecialchars($f['caracteristiques_techniques'])) ?></td>
+		</tr>
+<?php } ?>
 	</table>
 	<div class="section-header">Dernière localisation du bien</div>
 	<table class="fields">
