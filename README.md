@@ -28,6 +28,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | | Plugin | Présentation |
 |:---:|---|---|
 | <img src="documentation/icons/searchidno.png" alt="" width="64" /> | **[searchIdno](searchIdno/README.md)** | Recherche rapide par identifiant, cote ou numéro d'inventaire, avec joker `*` ; un résultat unique ouvre directement la fiche. |
+| | **[PropagateACL](PropagateACL/README.md)** | Propagation d'une exception d'accès (utilisateur ou groupe) d'un objet à toute sa descendance, ou retrait, depuis l'écran Contrôle d'accès. |
 | <img src="documentation/icons/searchparent.png" alt="" width="64" /> | **[searchParent](searchParent/README.md)** | Depuis un lot, retrouve en une seule recherche toutes les fiches parentes des objets qu'il contient. |
 
 ## Publication et statistiques

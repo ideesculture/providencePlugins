@@ -37,10 +37,13 @@ Le plugin est **désactivé par défaut**. Pour l'activer sur une instance, copi
 | Cle | Defaut | Description |
 |---|---|---|
 | `enabled` | `0` | `1` pour activer, `0` pour desactiver |
-| `idno_element_code` | `idno` | `element_code` de l'attribut metadata utilise comme identifiant. La conversion en `element_id` est faite a l'execution via `ca_metadata_elements::getElementID()`. |
+| `idno_element_code` | `idno` | `idno` : champ intrinseque `ca_objects.idno`. Toute autre valeur : `element_code` de l'attribut metadata utilise comme identifiant (resolu a l'execution via `ca_metadata_elements::getElementID()`). |
 | `result_identifier_template` | `^ca_objects.idno` | Template d'affichage de la colonne identifiant dans le tableau de resultats |
 | `result_identifier_label` | `Identifier` | Libelle de l'en-tete de la colonne identifiant |
 | `datatables_lang_url` | (URL en\_us) | URL du fichier i18n DataTables (vide pour anglais par defaut) |
+| `idno_prefix` | (vide) | Prefixe essaye si l'identifiant saisi ne donne rien (ex. `(9)`). Vide : pas de second essai |
+| `include_children` | `0` | `1` : renvoie aussi tous les descendants hierarchiques (enregistrements enfants, recursivement) des fiches trouvees |
+| `normalize_separators` | `0` | `1` : `.` et espace sont consideres comme equivalents dans la comparaison des identifiants |
 
 Exemple `conf/local/searchIdno.conf` pour une instance utilisant un attribut `cote` plutot que `idno` :
 
@@ -55,7 +58,7 @@ datatables_lang_url = //cdn.datatables.net/plug-ins/1.11.4/i18n/fr_fr.json
 ## Fonctionnement
 
 - Plugin appele par l'URL `/index.php/searchIdno/Do/Search?search2=...`
-- Le wildcard `*` est converti en `%` (LIKE SQL)
+- Le wildcard `*` est converti en `%` (LIKE SQL) ; les caracteres `%` et `_` saisis sont echappes
 - La requete porte sur `ca_attribute_values.value_longtext1` filtre par `element_id` (resolu depuis `idno_element_code`) et `table_num = ca_objects`
 - Si 1 seul resultat → redirige via `caEditorUrl()` vers la fiche
 - Sinon → affiche le tableau DataTables
