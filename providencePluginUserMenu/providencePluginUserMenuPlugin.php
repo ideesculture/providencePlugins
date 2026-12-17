@@ -71,6 +71,10 @@
 					)
 				);
 
+				// La déconnexion ne passe qu'en POST : ce script fait soumettre le formulaire du pied de page masqué
+				// quand on clique sur l'entrée « Déconnexion » du menu (voir js/deconnexion.js)
+				MetaTagManager::addScript(__CA_URL_ROOT__."/app/plugins/providencePluginUserMenu/js/deconnexion.js");
+
 				// CSS removing the original footer
 				MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__."/app/plugins/providencePluginUserMenu/css/providencePluginUserMenu.css", 'text/css');
 
