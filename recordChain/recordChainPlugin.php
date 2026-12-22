@@ -1,0 +1,87 @@
+<?php
+/**
+ * recordChain: from a record, a button creates the next records of the process, already linked and
+ * prefilled: from a loan or an exhibition, the condition reports of every object, one per object.
+ * Which record leads to which is declared in the configuration; no type is written in the code.
+ */
+require_once(__DIR__.'/lib/RecordChain.php');
+
+class recordChainPlugin extends BaseApplicationPlugin {
+	# -------------------------------------------------------
+	/** @var Configuration */
+	private $opo_config;
+	# -------------------------------------------------------
+	public function __construct($ps_plugin_path) {
+		$this->description = _t('Creates the next records of a process from a record, linked and prefilled (for instance one condition report per object of a loan).');
+		parent::__construct();
+		$this->opo_config = self::loadConfig($ps_plugin_path);
+	}
+	# -------------------------------------------------------
+	/** conf/local/recordChain.conf replaces conf/recordChain.conf when present */
+	public static function loadConfig(string $plugin_path) : Configuration {
+		$conf = $plugin_path.'/conf/local/recordChain.conf';
+		if (!file_exists($conf)) { $conf = $plugin_path.'/conf/recordChain.conf'; }
+		return Configuration::load($conf);
+	}
+	# -------------------------------------------------------
+	/** Text of a message of the configuration, with its %1, %2… replaced */
+	public static function message(Configuration $config, string $key, ...$args) : string {
+		$messages = $config->getAssoc('messages');
+		$text = (string)($messages[$key] ?? $key);
+		foreach($args as $i => $arg) { $text = str_replace('%'.($i + 1), (string)$arg, $text); }
+		return $text;
+	}
+	# -------------------------------------------------------
+	/** Called while plugins load: no model may be used here */
+	public function checkStatus() {
+		return [
+			'description' => $this->getDescription(),
+			'errors' => [],
+			'warnings' => [],
+			'available' => (bool)$this->opo_config->get('enabled')
+		];
+	}
+	# -------------------------------------------------------
+	/** One button per chain that starts from the record shown, with what a press would create */
+	public function hookAppendToEditorInspector(array $pa_params = []) {
+		if (!(bool)$this->opo_config->get('enabled')) { return $pa_params; }
+		$t_item = $pa_params['t_item'] ?? null;
+		$o_request = $this->getRequest();
+		if (!$t_item || !$t_item->getPrimaryKey() || !$o_request || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_use_record_chains')) { return $pa_params; }
+
+		$o_chain = new RecordChain($this->opo_config);
+		$chains = $o_chain->chainsFor($t_item);
+		if (!sizeof($chains)) { return $pa_params; }
+
+		$buf = (string)($pa_params['caEditorInspectorAppend'] ?? '');
+		$buf .= "<div class='recordChain' style='margin:10px 0;'>";
+		foreach($chains as $code => $chain) {
+			$plan = $o_chain->plan($t_item, $chain);
+			$todo = empty($chain['per_object']) ? ($plan['single_missing'] ? 1 : 0) : sizeof($plan['missing']);
+			$form_id = 'recordChain_'.preg_replace('/[^a-z0-9_]/i', '', $code);
+			$label = htmlspecialchars((string)($chain['label'] ?? $code), ENT_QUOTES);
+			if ($todo > 0) {
+				$buf .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
+				$buf .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
+				$buf .= "<button type='submit' style='display:block;width:100%;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
+					"<span style='opacity:.85'>(".(($todo > 1) ? self::message($this->opo_config, 'to_create_many', $todo) : self::message($this->opo_config, 'to_create_one')).")</span></button>";
+				$buf .= "</form>";
+			} else {
+				$buf .= "<div style='margin:6px 0 2px 0;padding:6px 10px;border:1px solid #ccc;border-radius:3px;color:#666;font-size:12px;'>{$label} : ".self::message($this->opo_config, 'nothing_to_create')."</div>";
+			}
+		}
+		$buf .= "</div>";
+		$pa_params['caEditorInspectorAppend'] = $buf;
+		return $pa_params;
+	}
+	# -------------------------------------------------------
+	static function getRoleActionList() {
+		return [
+			'can_use_record_chains' => [
+				'label' => _t('Can create the next records of a process'),
+				'description' => _t('User can create, from a record, the records that follow it in a process (for instance the condition reports of a loan).')
+			]
+		];
+	}
+	# -------------------------------------------------------
+}
