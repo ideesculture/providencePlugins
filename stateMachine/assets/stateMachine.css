@@ -1,0 +1,46 @@
+#smTimeline { box-sizing: border-box; min-height: 80px; margin: 0 0 10px 0; padding: 8px 12px 8px 12px; border: 1px solid #e1e1e1; border-radius: 4px; background: #fff; position: relative; font-family: inherit; }
+#smTimeline.smLoading { background: linear-gradient(90deg, #f1f1f1 25%, #e4e4e4 37%, #f1f1f1 63%); background-size: 400% 100%; animation: smShimmer 1.3s ease infinite; }
+@keyframes smShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+#smTimeline .smHead { display: flex; align-items: center; gap: 8px; margin: 0 26px 6px 0; font-size: 11px; color: #666; min-height: 16px; }
+#smTimeline .smHead b { color: #333; font-size: 12px; }
+#smTimeline .smTag { border-radius: 10px; padding: 1px 8px; font-size: 11px; color: #fff; background: #c62828; }
+#smTimeline .smTag.smSoft { background: #b26a00; }
+#smTimeline .smTag.smPending { background: #78909c; }
+#smTimeline .smHelp { position: absolute; top: 6px; right: 8px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; border: 1px solid #bbb; color: #777; font-size: 12px; cursor: pointer; background: #fff; }
+#smTimeline .smHelp:hover { border-color: #1b6f7a; color: #1b6f7a; }
+#smTimeline .smSteps { display: flex; gap: 2px; align-items: stretch; }
+#smTimeline .smStep { flex: 1 1 0; min-width: 0; position: relative; padding: 6px 8px 6px 20px; font-size: 12px; line-height: 1.25; color: #fff; background: #b8bec3; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%, 11px 50%); display: flex; align-items: center; justify-content: center; text-align: center; min-height: 30px; }
+#smTimeline .smStep:first-child { clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%); padding-left: 10px; }
+#smTimeline .smStep span { overflow: hidden; text-overflow: ellipsis; }
+#smTimeline .smStep.smDone { opacity: .55; }
+#smTimeline .smStep.smTodo { background: #e3e6e8 !important; color: #6b7379; }
+#smTimeline .smStep.smCurrent { font-weight: 700; box-shadow: none; }
+#smTimeline.smStopped .smStep { background: #c9cdd1 !important; color: #fff; opacity: 1; }
+#smTimeline.smStopped .smStep.smTodo { background: #e9ebed !important; color: #9aa1a6; }
+#smTimeline.smStopped .smStep.smCurrent { background: #8f979d !important; }
+#smTimeline.smSet .smSteps { flex-wrap: wrap; gap: 6px; }
+#smTimeline.smSet .smStep { flex: 0 0 auto; clip-path: none !important; border-radius: 13px; padding: 4px 12px !important; min-height: 0; }
+#smTimeline .smFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 7px; font-size: 11px; color: #555; }
+#smTimeline .smCheck { white-space: nowrap; }
+#smTimeline .smCheck i { font-style: normal; font-weight: 700; margin-right: 3px; }
+#smTimeline .smCheck.smOk i { color: #2e7d32; }
+#smTimeline .smCheck.smKo i { color: #c62828; }
+#smTimeline .smButtons { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+#smTimeline .smButtons form { margin: 0; }
+#smTimeline .smButton { border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+#smTimeline .smButton.smDanger { background: #fff; color: #c62828; border: 1px solid #c62828; padding: 4px 9px; }
+#smTimeline .smButton[disabled] { background: #c5cacd; color: #fff; border: 0; cursor: not-allowed; }
+#smOverlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100000; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 10px; }
+#smOverlay .smPanel { background: #fff; border-radius: 6px; padding: 16px 20px 18px 20px; max-width: 1040px; width: 100%; box-sizing: border-box; position: relative; }
+#smOverlay .smPanel h3 { margin: 0 30px 4px 0; font-size: 16px; }
+#smOverlay .smPanel p { margin: 0 0 10px 0; font-size: 12px; color: #666; }
+#smOverlay .smClose { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #666; }
+#smOverlay .smDrawing { overflow-x: auto; }
+#smOverlay svg { max-width: 100%; height: auto; }
+#smOverlay svg.smSituated .sm-node rect { fill-opacity: .18; }
+#smOverlay svg.smSituated .sm-node text { fill: #444; }
+#smOverlay svg.smSituated .sm-node.smVisited rect { fill-opacity: 1; }
+#smOverlay svg.smSituated .sm-node.smVisited text { fill: #fff; }
+#smOverlay svg.smSituated .sm-node.smHere rect { fill-opacity: 1; stroke: #111; stroke-width: 3.5; stroke-dasharray: none; }
+#smOverlay svg.smSituated .sm-node.smHere text { fill: #fff; }
+#smTimeline.smSet { min-height: 0; }

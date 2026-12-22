@@ -23,7 +23,9 @@ class ChainController extends ActionController {
 		$id = (int)$this->request->getParameter('id', pInteger);
 		$code = (string)$this->request->getParameter('chain', pString);
 
-		$t_origin = preg_match('/^ca_[a-z_]+$/', $table) ? Datamodel::getInstance($table, true) : null;
+		// A fresh instance: the one shared through the data model is reloaded by the core while records of the
+		// same table are created and linked, and the origin would silently become another record
+		$t_origin = preg_match('/^ca_[a-z_]+$/', $table) ? Datamodel::getInstance($table, false) : null;
 		if (!$t_origin || !$t_origin->load($id) || !$this->request->isLoggedIn() || !$this->request->user->canDoAction('can_use_record_chains')
 			|| (method_exists($t_origin, 'isSaveable') && !$t_origin->isSaveable($this->request))) {
 			throw new ApplicationException(_t('Access denied'), 403);

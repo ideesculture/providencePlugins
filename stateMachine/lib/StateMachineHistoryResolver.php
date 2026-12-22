@@ -1,0 +1,89 @@
+<?php
+/**
+ * State of a "derived" machine: read from the history of the record (history tracking policy of
+ * CollectiveAccess) instead of being reached by transitions. Used for the current situation of objects.
+ */
+class StateMachineHistoryResolver {
+	# -------------------------------------------------------
+	/**
+	 * @return array|null ['state' => code, 'record' => text naming the record the state comes from,
+	 *                     'return' => date text or null, 'origin' => [table_num, row_id]], null when no rule applies
+	 */
+	public static function resolve(BaseModel $t_record, array $machine) : ?array {
+		$policy = (string)$machine['policy'];
+		if (!method_exists($t_record, 'getHistory') || !$t_record::isValidHistoryTrackingCurrentValuePolicy($policy)) { return null; }
+		$history = $t_record->getHistory(['policy' => $policy, 'noCache' => true]);
+		if (!is_array($history)) { return null; }
+		$now = time();
+		foreach($history as $entries) {				// most recent first
+			foreach($entries as $entry) {
+				if (($entry['status'] ?? null) === 'FUTURE') { continue; }
+				if (!($rule = self::matchingRule($entry, $machine['rules']))) { continue; }
+				$end = self::endOf($entry, $rule);
+				if (!is_null($end['timestamp']) && ($end['timestamp'] < $now)) { continue; }		// over: look at older entries
+				// The relationship between the record and the entry may say more than the entry: this object
+				// came back earlier than the others, or is expected back on a date of its own
+				$own = self::relationDates($t_record->tableName(), $entry, $rule);
+				if (!is_null($own['end']['timestamp']) && ($own['end']['timestamp'] < $now)) { continue; }
+				if (!is_null($own['return']['text'])) { $end = $own['return']; }
+				return [
+					'state' => (string)$rule['state'],
+					'record' => trim(html_entity_decode(strip_tags((string)($entry['display'] ?? '')), ENT_QUOTES)),
+					'return' => $end['text'],
+					'origin' => [(int)($entry['current_table_num'] ?? 0), (int)($entry['current_row_id'] ?? 0)]
+				];
+			}
+		}
+		return null;
+	}
+	# -------------------------------------------------------
+	private static function matchingRule(array $entry, array $rules) : ?array {
+		$table = Datamodel::getTableName((int)($entry['current_table_num'] ?? 0));
+		foreach($rules as $rule) {
+			if (!is_array($rule) || (($rule['table'] ?? null) !== $table) || empty($rule['state'])) { continue; }
+			$types = $rule['types'] ?? null;
+			if (is_array($types) && sizeof($types)) {
+				$type_code = caGetListItemIdno((int)($entry['current_type_id'] ?? 0));
+				if (!in_array($type_code, $types, true)) { continue; }
+			}
+			return $rule;
+		}
+		return null;
+	}
+	# -------------------------------------------------------
+	/** End of the record behind a history entry: ['timestamp' => unix time or null, 'text' => displayable date or null] */
+	private static function endOf(array $entry, array $rule) : array {
+		$specs = $rule['end_date'] ?? null;
+		if (!$specs || !($t = StateMachineConditions::load((string)$rule['table'], (int)$entry['current_row_id']))) { return ['timestamp' => null, 'text' => null]; }
+		return self::lastDayOf($t, is_array($specs) ? $specs : [$specs]);
+	}
+	# -------------------------------------------------------
+	private static function lastDayOf(BaseModel $t, array $specs) : array {
+		foreach($specs as $spec) {
+			if (is_null($bounds = StateMachineConditions::dateBounds($t, (string)$spec))) { continue; }
+			$o_end = new TimeExpressionParser();
+			$o_end->setUnixTimestamps($bounds['end'], $bounds['end']);
+			return ['timestamp' => $bounds['end'], 'text' => $o_end->getText(['timeOmit' => true])];
+		}
+		return ['timestamp' => null, 'text' => null];
+	}
+	# -------------------------------------------------------
+	/** Dates carried by the relationship: 'end' is the actual end for this record, 'return' its expected return */
+	private static function relationDates(string $table, array $entry, array $rule) : array {
+		$none = ['timestamp' => null, 'text' => null];
+		$dates = ['end' => $none, 'return' => $none];
+		$relation_id = (int)($entry['relation_id'] ?? 0);
+		if (!$relation_id || (empty($rule['relation_end']) && empty($rule['relation_return']))) { return $dates; }
+		$path = Datamodel::getPath($table, (string)$rule['table']);
+		if (!is_array($path) || (sizeof($path) !== 3)) { return $dates; }
+		$rel_table = array_keys($path)[1];
+		if (!($t_rel = StateMachineConditions::load($rel_table, $relation_id))) { return $dates; }
+		foreach(['end' => 'relation_end', 'return' => 'relation_return'] as $key => $option) {
+			$codes = $rule[$option] ?? null;
+			if (!$codes) { continue; }
+			$dates[$key] = self::lastDayOf($t_rel, array_map(fn($c) => "{$rel_table}.{$c}", is_array($codes) ? $codes : [$codes]));
+		}
+		return $dates;
+	}
+	# -------------------------------------------------------
+}

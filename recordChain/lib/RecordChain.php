@@ -97,6 +97,9 @@ class RecordChain {
 	private function create(BaseModel $t_origin, array $chain, array $object_ids) : ?int {
 		global $g_ui_locale_id;
 		$create_table = (string)$chain['create_table'];
+		// Read before anything is written: see ChainController::Run() on shared instances
+		$origin_table = $t_origin->tableName();
+		$origin_id = (int)$t_origin->getPrimaryKey();
 		// A fresh instance for each record: the shared one kept by the data model would carry over the previous record
 		$t_record = Datamodel::getInstance($create_table, false);
 		$t_object = sizeof($object_ids) ? new ca_objects((int)$object_ids[0]) : null;
@@ -107,6 +110,16 @@ class RecordChain {
 		$t_record->setIdnoWithTemplate((string)($chain['idno_template'] ?? '%') ?: '%');
 		foreach(is_array($chain['values'] ?? null) ? $chain['values'] : [] as $code => $value) {
 			$t_record->addAttribute(['locale_id' => $g_ui_locale_id, $code => $value], $code);
+		}
+		// Values copied from the origin and from the object, element by element. Empty sources are skipped;
+		// containers are not copied.
+		foreach(['copy_from_origin' => $t_origin, 'copy_from_object' => $t_object] as $key => $t_source) {
+			if (!$t_source || !is_array($chain[$key] ?? null)) { continue; }
+			foreach($chain[$key] as $target => $source) {
+				$spec = (strpos((string)$source, '.') === false) ? $t_source->tableName().'.'.$source : (string)$source;
+				$value = trim((string)$t_source->get($spec, ['convertCodesToIdno' => true]));
+				if (strlen($value)) { $t_record->addAttribute(['locale_id' => $g_ui_locale_id, (string)$target => $value], (string)$target); }
+			}
 		}
 		$t_record->insert();
 		if ($t_record->numErrors()) { throw new Exception(join('; ', $t_record->getErrors())); }
@@ -122,7 +135,7 @@ class RecordChain {
 		foreach($object_ids as $object_id) {
 			$t_record->addRelationship('ca_objects', (int)$object_id, (string)$chain['object_relationship']);
 		}
-		$t_record->addRelationship($t_origin->tableName(), (int)$t_origin->getPrimaryKey(), (string)$chain['origin_relationship']);
+		$t_record->addRelationship($origin_table, $origin_id, (string)$chain['origin_relationship']);
 		if ($t_record->numErrors()) { throw new Exception(join('; ', $t_record->getErrors())); }
 		return (int)$t_record->getPrimaryKey();
 	}

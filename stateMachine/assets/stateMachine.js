@@ -1,0 +1,112 @@
+// Timeline of the state machine. Runs inside a closure opened by the plugin, which provides
+// "settings" (URLs and texts) and "css". The room of the timeline is reserved at once, above the
+// editing form; the position of the record is then fetched and drawn.
+if (!window.jQuery || document.getElementById('smTimeline')) { return; }
+var $ = window.jQuery;
+
+if (!document.getElementById('smStyle')) {
+	$('<style id="smStyle"></style>').text(css).appendTo('head');
+}
+function esc(text) { return $('<div></div>').text(text == null ? '' : String(text)).html(); }
+function fill(text, value) { return String(text).replace('%1', value); }
+
+var $box = $('<div id="smTimeline" class="smLoading"></div>');
+function place() {
+	var $form = $('#mainContent .sectionBox').first();
+	if (!$form.length) { return false; }
+	$form.before($box);
+	return true;
+}
+if (!place()) { $(function() { if (place()) { load(); } }); } else { load(); }
+
+function load() {
+	$.getJSON(settings.position).done(function(data) {
+		if (!data || !data.ok) { $box.remove(); return; }
+		draw(data);
+	}).fail(function() { $box.remove(); });
+}
+
+function draw(data) {
+	var html = '', stopped = !!data.exit, at = data.at, reached = false, i, state, cls;
+	$box.removeClass('smLoading').toggleClass('smStopped', stopped).toggleClass('smSet', data.layout === 'set');
+
+	html += '<div class="smHead"><b>' + esc(data.label) + '</b>';
+	if (stopped) { html += '<span class="smTag">' + esc(data.exit.label) + '</span>'; }
+	for (i = 0; i < data.mentions.length; i++) { html += '<span class="smTag smSoft">' + esc(data.mentions[i]) + '</span>'; }
+	if (data.pending) { html += '<span class="smTag smPending">' + esc(settings.texts.pending) + '</span>'; }
+	if (data.detail) { html += '<span>' + esc(data.detail) + '</span>'; }
+	html += '</div><a class="smHelp" title="' + esc(settings.texts.schema) + '">?</a>';
+
+	html += '<div class="smSteps">';
+	for (i = 0; i < data.states.length; i++) {
+		state = data.states[i];
+		if (data.layout === 'set') {
+			cls = (state.code === data.current) ? 'smCurrent' : 'smTodo';
+		} else if (state.code === at) {
+			cls = 'smCurrent'; reached = true;
+		} else {
+			cls = (reached || at === null || at === '') ? 'smTodo' : 'smDone';
+		}
+		html += '<div class="smStep ' + cls + '" style="background:#' + esc(state.color) + '" title="' + esc(state.label) + '"><span>' + esc(state.label);
+		if (cls === 'smCurrent' && !stopped && data.next) { html += counter(data.next.tests); }
+		html += '</span></div>';
+	}
+	html += '</div>';
+
+	html += '<div class="smFoot">';
+	if (!stopped && data.next) {
+		html += '<span>' + esc(fill(settings.texts.waiting, data.next.to_label)) + '</span>';
+		for (i = 0; i < data.next.tests.length; i++) {
+			var test = data.next.tests[i];
+			html += '<span class="smCheck ' + (test.ok ? 'smOk' : 'smKo') + '"><i>' + (test.ok ? '✓' : '✗') + '</i>' + esc(test.label)
+				+ (test.total !== null ? ' ' + test.count + ' / ' + test.total : '') + '</span>';
+		}
+	}
+	if (data.buttons.length) {
+		html += '<span class="smButtons">';
+		for (i = 0; i < data.buttons.length; i++) {
+			var b = data.buttons[i];
+			html += '<form method="post" action="' + esc(settings.decide) + '" data-label="' + esc(b.label) + '">'
+				+ '<input type="hidden" name="csrfToken" value="' + esc(data.token) + '"/>'
+				+ '<input type="hidden" name="table" value="' + esc(data.table) + '"/><input type="hidden" name="id" value="' + esc(data.id) + '"/>'
+				+ '<input type="hidden" name="transition" value="' + esc(b.code) + '"/>'
+				+ '<button type="submit" class="smButton' + (b.style === 'danger' ? ' smDanger' : '') + '"' + (b.enabled ? '' : ' disabled title="' + esc(fill(settings.texts.missing, b.missing.join(', '))) + '"') + '>' + esc(b.label) + '</button></form>';
+		}
+		html += '</span>';
+	}
+	html += '</div>';
+	$box.html(html);
+
+	$box.find('.smButtons form').on('submit', function() {
+		return window.confirm(fill(settings.texts.confirm, $(this).attr('data-label')));
+	});
+	$box.find('.smHelp').on('click', function() { schema(data); return false; });
+}
+
+// A counter inside the current step when its next transition counts objects (32 / 40)
+function counter(tests) {
+	for (var i = 0; i < tests.length; i++) {
+		if (tests[i].total !== null && !tests[i].ok) { return ' · ' + tests[i].count + ' / ' + tests[i].total; }
+	}
+	return '';
+}
+
+// The complete diagram, in a modal window, with the position of the record marked on it
+function schema(data) {
+	var $overlay = $('<div id="smOverlay"><div class="smPanel"><button type="button" class="smClose" title="' + esc(settings.texts.close) + '">×</button>'
+		+ '<h3>' + esc(data.label) + '</h3><p>' + esc(settings.texts.legend) + '</p><div class="smDrawing"></div></div></div>').appendTo('body');
+	function close() { $overlay.remove(); $(document).off('keydown.smOverlay'); }
+	$overlay.on('click', function(e) { if (e.target === this) { close(); } });
+	$overlay.find('.smClose').on('click', close);
+	$(document).on('keydown.smOverlay', function(e) { if (e.key === 'Escape') { close(); } });
+
+	$.get(settings.schema + '/machine/' + encodeURIComponent(data.machine), null, null, 'text').done(function(svg) {
+		var $drawing = $overlay.find('.smDrawing').html(svg);
+		var $svg = $drawing.find('svg').addClass('smSituated');
+		$svg.find('.sm-node').each(function() {
+			var code = this.getAttribute('data-state');
+			if (data.visited.indexOf(code) !== -1) { this.classList.add('smVisited'); }
+			if (code === data.current) { this.classList.add('smHere'); this.classList.add('smVisited'); }
+		});
+	});
+}

@@ -14,6 +14,9 @@ les œuvres, **un constat par objet**.
 - **Le bouton se rejoue sans doublon.** Si des objets sont ajoutés ensuite, un nouveau clic ne crée
   que les fiches qui manquent. Une fiche déjà créée pour le même objet, la même origine et les mêmes
   valeurs distinctives (`unique_on`) n'est jamais recréée.
+- **Des champs sont recopiés** à la création, depuis la fiche d'origine (`copy_from_origin`) et depuis
+  l'objet (`copy_from_object`) : le lieu de l'exposition dans le constat, par exemple. Les valeurs vides
+  sont ignorées ; les conteneurs ne sont pas recopiés.
 - Le droit `can_use_record_chains` est nécessaire, ainsi que le droit de modifier la fiche d'origine.
 
 Tout est déclaré dans la configuration : depuis quel type, vers quel type, par quelles relations,
@@ -23,9 +26,9 @@ avec quelles valeurs. Aucun type, relation ou liste n'est écrit dans le code.
 
 - Pas d'écran de saisie adapté à la tablette, ni de saisie en lot : les fiches créées se complètent
   dans l'éditeur habituel.
-- Les crochets d'enregistrement des autres plugins ne sont pas déclenchés par cette création en
-  série (elle passe par les modèles, pas par l'éditeur).
-- Aucune recopie de champ de la fiche d'origine vers les fiches créées, en dehors du titre.
+- La création en série passe par les modèles, pas par l'éditeur : seuls les crochets appelés par les
+  modèles se déclenchent (création, mise à jour, ajout de lien). C'est par eux que le plugin
+  `stateMachine` inscrit les fiches créées dans sa file de recalcul.
 
 ## Installation
 
