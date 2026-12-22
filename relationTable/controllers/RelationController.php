@@ -1,0 +1,170 @@
+<?php
+/**
+ * JSON endpoints for the "relationships as a table" display.
+ *
+ *   Info   (GET)  what the table needs to know about a relationship table: its interstitial columns
+ *   Cells  (GET)  form fields of several existing relationships, rendered by the native bundle code
+ *   Create (POST) creates one relationship between two saved records
+ *
+ * Saving the fields of a relationship is NOT done here: the theme posts them to the native
+ * editor/Interstitial/Save action, so access checks, hooks and change log stay those of the core.
+ */
+class RelationController extends ActionController {
+	# -------------------------------------------------------
+	// State-changing action: POST with the session security token only (idc_hosting CA-19)
+	const POST_ONLY_ACTIONS = ['Create'];
+	/** @var Configuration */
+	protected $config;
+	# -------------------------------------------------------
+	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
+		parent::__construct($po_request, $po_response, $pa_view_paths);
+		$this->config = relationTablePlugin::loadConfig(__CA_APP_DIR__.'/plugins/relationTable');
+		if (!$this->config->get('enabled')) { throw new ApplicationException(_t('relationTable is not enabled'), 404); }
+	}
+	# -------------------------------------------------------
+	private function _json(array $data) : void {
+		$this->response->setContentType('application/json');
+		$this->response->addContent(json_encode($data));
+	}
+	# -------------------------------------------------------
+	/** Loaded relationship model for a relationship table name, or null when the name is not one */
+	private function _relInstance(?string $table, ?int $relation_id=null) : ?BaseModel {
+		if (!$table || !preg_match('/^ca_[a-z_]+$/', $table)) { return null; }
+		$t_rel = Datamodel::getInstanceByTableName($table, true);
+		if (!$t_rel || !method_exists($t_rel, 'getLeftTableName') || !$t_rel->hasField('type_id')) { return null; }
+		if (array_intersect([$t_rel->getLeftTableName(), $t_rel->getRightTableName()], $this->_excludedTables())) { return null; }
+		if ($relation_id && !$t_rel->load($relation_id)) { return null; }
+		return $t_rel;
+	}
+	# -------------------------------------------------------
+	private function _excludedTables() : array {
+		$list = $this->config->getList('excluded_related_tables');
+		return is_array($list) ? $list : [];
+	}
+	# -------------------------------------------------------
+	/** Interstitial editor UI and its default screen for a relationship (the only screen the core shows) */
+	private function _interstitialScreen(BaseModel $t_rel) : ?array {
+		$t_ui = ca_editor_uis::loadDefaultUI($t_rel->tableName(), $this->request, $t_rel->getTypeID(), ['editorPref' => 'interstitial']);
+		if (!$t_ui || !$t_ui->getPrimaryKey()) { return null; }
+		$options = [];
+		if ($type_id = $t_rel->getTypeID()) { $options['restrictToTypes'][$type_id] = $t_rel->getRelationshipTypeCode(); }
+		$nav = $t_ui->getScreensAsNavConfigFragment($this->request, $t_rel->getTypeID(), 'editor', 'Interstitial', 'Form', [], [], false, $options);
+		if (!is_array($nav) || !($nav['defaultScreen'] ?? null)) { return null; }
+		return ['ui' => $t_ui, 'screen' => $nav['defaultScreen']];
+	}
+	# -------------------------------------------------------
+	/** Same rule as the core interstitial editor: the user must be allowed to save one of the two related records */
+	private function _canSaveRelationship(BaseModel $t_rel) : bool {
+		foreach([$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()] as $t_side) {
+			if ($t_side && $t_side->getPrimaryKey() && (!method_exists($t_side, 'isSaveable') || $t_side->isSaveable($this->request))) { return true; }
+		}
+		return false;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Columns carried by a relationship table.
+	 * Parameters: t = relationship table name
+	 * Returns: { ok, table, columns: [{ bundle, label }] } ; no columns means no interstitial fields are configured.
+	 */
+	public function Info() {
+		if (!($t_rel = $this->_relInstance($this->request->getParameter('t', pString)))) { return $this->_json(['ok' => false, 'columns' => []]); }
+		$columns = [];
+		if ($screen = $this->_interstitialScreen($t_rel)) {
+			$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
+			foreach(is_array($placements) ? $placements : [] as $placement) {
+				$bundle = $placement['bundle_name'];
+				// type and effective dates are relationship intrinsics; everything else is a field of the relationship
+				$label = $t_rel->getDisplayLabel($t_rel->tableName().'.'.preg_replace('/^ca_attribute_/', '', $bundle));
+				$columns[] = ['bundle' => $bundle, 'label' => $label ?: $bundle];
+			}
+		}
+		$this->_json(['ok' => true, 'table' => $t_rel->tableName(), 'columns' => $columns]);
+	}
+	# -------------------------------------------------------
+	/**
+	 * Form fields of existing relationships, one HTML fragment per bundle.
+	 * Parameters: t = relationship table name ; ids = relation_ids separated by commas ;
+	 *             placement_id, primary, primary_id = as passed to the native interstitial form
+	 * Returns: { ok, rows: { relation_id: { formName, cells: [{ bundle, html }], hidden: { name: value } } } }
+	 */
+	public function Cells() {
+		$table = $this->request->getParameter('t', pString);
+		$ids = array_slice(array_filter(array_map('intval', explode(',', (string)$this->request->getParameter('ids', pString)))), 0, max(1, (int)$this->config->get('max_rows_per_request')));
+		$rows = [];
+		foreach($ids as $relation_id) {
+			if (!($t_rel = $this->_relInstance($table, $relation_id)) || !$this->_canSaveRelationship($t_rel)) { continue; }
+			if (!($screen = $this->_interstitialScreen($t_rel))) { continue; }
+			$form_name = 'idcRelationTable'.$t_rel->tableNum().'_'.$relation_id;
+			$elements = $t_rel->getBundleFormHTMLForScreen($screen['screen'], [
+				'request' => $this->request,
+				'formName' => $form_name,
+				'restrictToTypes' => [$t_rel->get('type_id')],
+				'dontAllowBundleShowHide' => true
+			]);
+			if (!is_array($elements)) { continue; }
+			$cells = [];
+			foreach($elements as $placement_code => $html) { $cells[] = ['bundle' => $placement_code, 'html' => $html]; }
+			$rows[$relation_id] = [
+				'formName' => $form_name,
+				'cells' => $cells,
+				// fields the native Interstitial/Save action expects alongside the bundles
+				'hidden' => [
+					'_formName' => $form_name,
+					'screen' => $screen['screen'],
+					't' => $t_rel->tableName(),
+					'relation_id' => $relation_id,
+					'primary' => preg_replace('/[^a-z_]/', '', (string)$this->request->getParameter('primary', pString)),
+					'primary_id' => (int)$this->request->getParameter('primary_id', pInteger),
+					'type_id' => (int)$t_rel->get('type_id'),
+					'placement_id' => (int)$this->request->getParameter('placement_id', pInteger),
+					'n' => $relation_id
+				]
+			];
+		}
+		$this->_json(['ok' => true, 'rows' => $rows]);
+	}
+	# -------------------------------------------------------
+	/**
+	 * Creates one relationship.
+	 * Parameters: subject = table of the record being edited ; subject_id ; related = table of the linked record ;
+	 *             related_id ; type_id = relationship type, optionally prefixed with a direction ("ltor_12") for self-relationships
+	 * Returns: { ok, relation_id } or { ok: false, errors: [...] }
+	 */
+	public function Create() {
+		$subject = $this->request->getParameter('subject', pString);
+		$related = $this->request->getParameter('related', pString);
+		$subject_id = (int)$this->request->getParameter('subject_id', pInteger);
+		$related_id = (int)$this->request->getParameter('related_id', pInteger);
+		$type = (string)$this->request->getParameter('type_id', pString);
+
+		$direction = null;
+		if (preg_match('/^(ltor|rtol)_(\d+)$/', $type, $m)) { $direction = $m[1]; $type = $m[2]; }
+		$type_id = (int)$type;
+
+		foreach([$subject, $related] as $table) {
+			if (!$table || !preg_match('/^ca_[a-z_]+$/', $table) || in_array($table, $this->_excludedTables(), true)) {
+				return $this->_json(['ok' => false, 'errors' => [_t('Invalid table %1', $table)]]);
+			}
+		}
+		$t_subject = Datamodel::getInstanceByTableName($subject, true);
+		$t_related = Datamodel::getInstanceByTableName($related, true);
+		if (!$t_subject || !$t_related || !$subject_id || !$related_id || !$type_id || !$t_subject->load($subject_id) || !$t_related->load($related_id)) {
+			return $this->_json(['ok' => false, 'errors' => [_t('Invalid parameters')]]);
+		}
+		// Same gates as the editor that would otherwise create the relationship on save
+		if ((method_exists($t_subject, 'isSaveable') && !$t_subject->isSaveable($this->request))
+			|| ($this->request->user->getBundleAccessLevel($subject, $related) != __CA_BUNDLE_ACCESS_EDIT__)
+			|| (method_exists($t_related, 'isReadable') && !$t_related->isReadable($this->request))) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+		if ($t_subject->relationshipExists($related, $related_id, $type_id, null, $direction)) {
+			return $this->_json(['ok' => false, 'errors' => [_t('This relationship already exists')]]);
+		}
+		$t_rel = $t_subject->addRelationship($related, $related_id, $type_id, null, null, $direction);
+		if (!$t_rel || $t_subject->numErrors()) {
+			return $this->_json(['ok' => false, 'errors' => $t_subject->getErrors() ?: [_t('Could not create relationship')]]);
+		}
+		$this->_json(['ok' => true, 'relation_id' => (int)$t_rel->getPrimaryKey(), 'table' => $t_rel->tableName()]);
+	}
+	# -------------------------------------------------------
+}
