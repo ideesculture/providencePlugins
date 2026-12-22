@@ -45,6 +45,11 @@ class ObjectSituation {
 				if (!($rule = $this->matchingRule($entry))) { continue; }
 				$end = $this->endOf($entry, $rule);
 				if (!is_null($end['timestamp']) && ($end['timestamp'] < $now)) { continue; }		// over: look at older entries
+				// The relationship between the object and the record may say more than the record: this object
+				// came back earlier than the others, or is expected back on a date of its own
+				$own = $this->relationDates($entry, $rule);
+				if (!is_null($own['end']['timestamp']) && ($own['end']['timestamp'] < $now)) { continue; }
+				if (!is_null($own['return']['text'])) { $end = $own['return']; }
 				return [
 					'situation' => (string)$rule['situation'],
 					'record' => trim(html_entity_decode(strip_tags((string)($entry['display'] ?? '')), ENT_QUOTES)),
@@ -76,6 +81,11 @@ class ObjectSituation {
 		if (!$specs) { return $none; }
 		if (!is_array($specs)) { $specs = [$specs]; }
 		if (!($t_record = Datamodel::getInstance((string)$rule['table'], true)) || !$t_record->load((int)$entry['current_row_id'])) { return $none; }
+		return $this->lastDayOf($t_record, $specs);
+	}
+	# -------------------------------------------------------
+	/** Parsed end of the first date found among elements of a record: ['timestamp' => unix time or null, 'text' => date or null] */
+	private function lastDayOf(BaseModel $t_record, array $specs) : array {
 		$o_tep = new TimeExpressionParser();
 		foreach($specs as $spec) {
 			$value = trim((string)$t_record->get($spec));
@@ -86,7 +96,28 @@ class ObjectSituation {
 			$o_end->setUnixTimestamps($stamps['end'], $stamps['end']);
 			return ['timestamp' => (int)$stamps['end'], 'text' => $o_end->getText(['timeOmit' => true])];
 		}
-		return $none;
+		return ['timestamp' => null, 'text' => null];
+	}
+	# -------------------------------------------------------
+	/**
+	 * Dates carried by the relationship between the object and the record of a history entry.
+	 * 'end' is the actual end for this object (rule key relation_end), 'return' its expected return (relation_return).
+	 */
+	private function relationDates(array $entry, array $rule) : array {
+		$none = ['timestamp' => null, 'text' => null];
+		$dates = ['end' => $none, 'return' => $none];
+		$relation_id = (int)($entry['relation_id'] ?? 0);
+		if (!$relation_id || (empty($rule['relation_end']) && empty($rule['relation_return']))) { return $dates; }
+		$path = Datamodel::getPath('ca_objects', (string)$rule['table']);
+		if (!is_array($path) || (sizeof($path) !== 3)) { return $dates; }
+		$rel_table = array_keys($path)[1];
+		if (!($t_rel = Datamodel::getInstance($rel_table, true)) || !$t_rel->load($relation_id)) { return $dates; }
+		foreach(['end' => 'relation_end', 'return' => 'relation_return'] as $key => $option) {
+			$codes = $rule[$option] ?? null;
+			if (!$codes) { continue; }
+			$dates[$key] = $this->lastDayOf($t_rel, array_map(fn($c) => "{$rel_table}.{$c}", is_array($codes) ? $codes : [$codes]));
+		}
+		return $dates;
 	}
 	# -------------------------------------------------------
 	/**

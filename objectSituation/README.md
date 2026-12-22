@@ -9,6 +9,9 @@ recherche, les facettes, les ensembles et les affichages l'utilisent sans dével
 - Il lit l'historique de l'objet selon une règle d'historique (`history_tracking_policies` de `app.conf`).
 - Il parcourt cet historique du plus récent au plus ancien, sans les entrées à venir, et retient la
   première entrée qui correspond à une règle de sa configuration et qui n'est pas terminée.
+- Il tient compte des dates portées par la relation entre l'objet et la fiche : un objet revenu d'un prêt
+  avant les autres (`relation_end`) n'est plus « en prêt », et son retour prévu propre (`relation_return`)
+  prime sur la date de fin du prêt.
 - Il écrit sur l'objet la situation, le dossier dont elle vient et, s'il existe, le retour prévu.
 - Il ne modifie l'objet que si une de ces trois valeurs a changé.
 

@@ -104,7 +104,12 @@ class RelationController extends ActionController {
 			]);
 			if (!is_array($elements)) { continue; }
 			$cells = [];
-			foreach($elements as $placement_code => $html) { $cells[] = ['bundle' => $placement_code, 'html' => $html]; }
+			// One cell per column announced by Info, in the same order: a field that does not apply to the type
+			// of this relationship comes back empty instead of shifting the fields that follow it
+			$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
+			foreach(is_array($placements) ? $placements : [] as $placement) {
+				$cells[] = ['bundle' => $placement['bundle_name'], 'html' => (string)($elements[$placement['placement_code']] ?? '')];
+			}
 			$rows[$relation_id] = [
 				'formName' => $form_name,
 				'cells' => $cells,
