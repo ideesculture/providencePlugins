@@ -13,6 +13,18 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | <img src="documentation/icons/gallica.svg" alt="" width="64" /> | **[SimpleGallica](SimpleGallica/README.md)** | Import de notices Gallica par ARK ou recherche plein texte, avec rattachement automatique de l'image haute définition comme représentation. |
 | <img src="documentation/icons/simplepubmed.png" alt="" width="64" /> | **[SimplePubmed](SimplePubmed/README.md)** | Import d'articles PubMed par PMID ou recherche textuelle, avec dédoublonnage sur le PMID et correspondance des types de publication. |
 
+## Import de données métier
+
+| | Plugin | Présentation |
+|:---:|---|---|
+| | **[ImportCnap](ImportCnap/README.md)** | Import de notices d'objets depuis un tableur, avec une table de correspondance déclarée en configuration : changer de jeu de colonnes ne demande pas de toucher au code. |
+
+## Travail en lot
+
+| | Plugin | Présentation |
+|:---:|---|---|
+| | **[BatchInterstitial](BatchInterstitial/README.md)** | Modification en lot des données portées par la relation entre un objet et sa localisation — statut, dépositaire, inspection — que l'éditeur de lot standard n'atteint pas. |
+
 ## Catalogage et confort de saisie
 
 | | Plugin | Présentation |
