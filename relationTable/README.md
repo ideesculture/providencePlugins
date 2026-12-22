@@ -9,6 +9,7 @@ Le thème (`themes/ideesculture/assets/ideesculture/relationtable.js` et `.css`,
 | `relationTable/Relation/Info/t/<table de relation>` | GET | colonnes (champs de la relation) configurées pour cette table |
 | `relationTable/Relation/Cells/t/<table>/ids/<id,id,…>` | GET | champs de plusieurs relations existantes, rendus par le code natif des bundles |
 | `relationTable/Relation/Create` | POST | crée une relation seule entre deux fiches enregistrées |
+| `relationTable/Relation/SetType` | POST | change le type d'une relation existante |
 
 L'enregistrement des champs d'une relation ne passe pas par ce plugin : le thème les poste à l'action native `editor/Interstitial/Save`.
 
@@ -25,7 +26,7 @@ Plugin désactivé : le thème laisse les bundles de relation tels que le cœur 
 ## Droits
 
 - `Create` : l'utilisateur doit pouvoir enregistrer la fiche en cours et avoir le bundle de la table liée en modification ; POST avec jeton de session uniquement.
-- `Cells` : même règle que l'éditeur interstitiel natif (pouvoir enregistrer l'une des deux fiches liées).
+- `Cells`, `SetType` : même règle que l'éditeur interstitiel natif (pouvoir enregistrer l'une des deux fiches liées).
 
 ## Limites connues
 

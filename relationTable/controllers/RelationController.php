@@ -5,6 +5,7 @@
  *   Info   (GET)  what the table needs to know about a relationship table: its interstitial columns
  *   Cells  (GET)  form fields of several existing relationships, rendered by the native bundle code
  *   Create (POST) creates one relationship between two saved records
+ *   SetType (POST) changes the type of one existing relationship
  *
  * Saving the fields of a relationship is NOT done here: the theme posts them to the native
  * editor/Interstitial/Save action, so access checks, hooks and change log stay those of the core.
@@ -12,7 +13,7 @@
 class RelationController extends ActionController {
 	# -------------------------------------------------------
 	// State-changing action: POST with the session security token only (idc_hosting CA-19)
-	const POST_ONLY_ACTIONS = ['Create'];
+	const POST_ONLY_ACTIONS = ['Create', 'SetType'];
 	/** @var Configuration */
 	protected $config;
 	# -------------------------------------------------------
@@ -165,6 +166,41 @@ class RelationController extends ActionController {
 			return $this->_json(['ok' => false, 'errors' => $t_subject->getErrors() ?: [_t('Could not create relationship')]]);
 		}
 		$this->_json(['ok' => true, 'relation_id' => (int)$t_rel->getPrimaryKey(), 'table' => $t_rel->tableName()]);
+	}
+	# -------------------------------------------------------
+	/**
+	 * Changes the type of an existing relationship.
+	 * Parameters: t = relationship table name ; relation_id ; type_id = new type, optionally prefixed with a direction
+	 *             ("ltor_12") for self-relationships ; primary_id = id of the record being edited (self-relationships only)
+	 * Returns: { ok } or { ok: false, errors: [...] }
+	 */
+	public function SetType() {
+		$type = (string)$this->request->getParameter('type_id', pString);
+		$direction = null;
+		if (preg_match('/^(ltor|rtol)_(\d+)$/', $type, $m)) { $direction = $m[1]; $type = $m[2]; }
+		$type_id = (int)$type;
+		$t_rel = $this->_relInstance($this->request->getParameter('t', pString), (int)$this->request->getParameter('relation_id', pInteger));
+		if (!$t_rel || !$type_id) { return $this->_json(['ok' => false, 'errors' => [_t('Invalid parameters')]]); }
+		if (!$this->_canSaveRelationship($t_rel)) { throw new ApplicationException(_t('Access denied'), 403); }
+
+		// The type must belong to this relationship table
+		$t_type = new ca_relationship_types($type_id);
+		if (!$t_type->getPrimaryKey() || ((int)$t_type->get('table_num') !== (int)$t_rel->tableNum())) {
+			return $this->_json(['ok' => false, 'errors' => [_t('Invalid relationship type')]]);
+		}
+		$t_rel->set('type_id', $type_id);
+		// Self-relationship read the other way round: the two ends swap
+		if ($direction && method_exists($t_rel, 'isSelfRelationship') && $t_rel->isSelfRelationship()) {
+			$left = $t_rel->getLeftTableFieldName(); $right = $t_rel->getRightTableFieldName();
+			$primary_id = (int)$this->request->getParameter('primary_id', pInteger);
+			$current = ((int)$t_rel->get($left) === $primary_id) ? 'ltor' : 'rtol';
+			if ($primary_id && ($current !== $direction)) {
+				$left_id = $t_rel->get($left); $t_rel->set($left, $t_rel->get($right)); $t_rel->set($right, $left_id);
+			}
+		}
+		$t_rel->update();
+		if ($t_rel->numErrors()) { return $this->_json(['ok' => false, 'errors' => $t_rel->getErrors()]); }
+		$this->_json(['ok' => true, 'relation_id' => (int)$t_rel->getPrimaryKey(), 'type_id' => $type_id]);
 	}
 	# -------------------------------------------------------
 }
