@@ -63,7 +63,7 @@ class recordChainPlugin extends BaseApplicationPlugin {
 			if ($todo > 0) {
 				$buf .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
 				$buf .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
-				$buf .= "<button type='submit' style='display:block;width:100%;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
+				$buf .= "<button type='submit' style='display:block;width:100%;box-sizing:border-box;white-space:normal;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
 					"<span style='opacity:.85'>(".(($todo > 1) ? self::message($this->opo_config, 'to_create_many', $todo) : self::message($this->opo_config, 'to_create_one')).")</span></button>";
 				$buf .= "</form>";
 			} else {
