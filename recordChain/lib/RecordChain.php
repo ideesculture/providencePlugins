@@ -5,25 +5,41 @@
  */
 class RecordChain {
 	# -------------------------------------------------------
-	/** @var Configuration */
+	/** @var RecordChainConfig */
 	private $config;
 	# -------------------------------------------------------
-	public function __construct(Configuration $config) {
+	public function __construct($config) {
 		$this->config = $config;
 	}
 	# -------------------------------------------------------
 	/** Chains that start from a record, keyed by their code */
-	public function chainsFor(BaseModel $t_origin) : array {
+	public function chainsFor(BaseModel $t_origin, $t_user=null) : array {
 		$chains = $this->config->getAssoc('chains');
 		$found = [];
 		foreach(is_array($chains) ? $chains : [] as $code => $chain) {
-			if (($chain['from_table'] ?? null) !== $t_origin->tableName()) { continue; }
+			if (!is_array($chain) || (($chain['from_table'] ?? null) !== $t_origin->tableName())) { continue; }
 			$types = $chain['from_types'] ?? null;
 			if (is_array($types) && sizeof($types) && !in_array($t_origin->getTypeCode(), $types, true)) { continue; }
 			if (!self::typeExists((string)($chain['create_table'] ?? ''), (string)($chain['create_type'] ?? ''))) { continue; }		// type withdrawn from this installation
+			if (is_array($chain['only_if'] ?? null) && !self::applies($t_origin, $chain['only_if'])) { continue; }
+			if ($t_user && !self::mayCreate($t_user, $chain)) { continue; }
 			$found[$code] = $chain;
 		}
 		return $found;
+	}
+	# -------------------------------------------------------
+	/** Does the origin match { element = code, value_in = [codes] }? A chain may be offered for some records only. */
+	private static function applies(BaseModel $t_origin, array $spec) : bool {
+		$wanted = array_map('strval', is_array($spec['value_in'] ?? null) ? $spec['value_in'] : [(string)($spec['value_in'] ?? '')]);
+		$values = (array)$t_origin->get($t_origin->tableName().'.'.(string)($spec['element'] ?? ''), ['returnAsArray' => true, 'convertCodesToIdno' => true]);
+		return sizeof(array_intersect(array_map('strval', $values), $wanted)) > 0;
+	}
+	# -------------------------------------------------------
+	/** May the user create records of the table and type a chain creates? */
+	public static function mayCreate($t_user, array $chain) : bool {
+		$table = (string)($chain['create_table'] ?? '');
+		if (!$t_user || !$t_user->getPrimaryKey() || !$t_user->canDoAction('can_create_'.$table)) { return false; }
+		return !method_exists($t_user, 'getTypeAccessLevel') || ((int)$t_user->getTypeAccessLevel($table, (string)($chain['create_type'] ?? '')) >= __CA_BUNDLE_ACCESS_EDIT__);
 	}
 	# -------------------------------------------------------
 	/** True when a type code of a table is still in use: not deleted (withdrawn types are logically deleted) */
@@ -37,10 +53,47 @@ class RecordChain {
 	# -------------------------------------------------------
 	/** Objects of the origin a chain applies to */
 	public function objectsOf(BaseModel $t_origin, array $chain) : array {
-		$options = ['returnAs' => 'ids'];
+		$options = [];
 		if (is_array($chain['objects_through'] ?? null) && sizeof($chain['objects_through'])) { $options['restrictToRelationshipTypes'] = $chain['objects_through']; }
-		$ids = $t_origin->getRelatedItems('ca_objects', $options);
-		return is_array($ids) ? array_values(array_unique(array_map('intval', $ids))) : [];
+		$table = $t_origin->tableName();
+		// relationships whose own status says the object left the file (withdrawn from a loan) are left out
+		$ignored = is_array($chain['objects_ignored'] ?? null) ? $chain['objects_ignored'] : [];
+		$status_element = (string)($ignored['status_element'] ?? '');
+		$statuses = array_map('strval', array_filter((array)($ignored['ignored_statuses'] ?? []), 'strlen'));
+		$rel_table = (string)$t_origin->getRelationshipTableName('ca_objects');
+		$filter = sizeof($statuses) && $rel_table && $status_element && ca_metadata_elements::getElementID($status_element);
+
+		$ids = [];
+		foreach($this->originAndChildren($t_origin, !empty($chain['include_children'])) as $record_id) {
+			$t = ($record_id === (int)$t_origin->getPrimaryKey()) ? $t_origin : Datamodel::getInstance($table, false);
+			if (($t !== $t_origin) && !$t->load($record_id)) { continue; }
+			foreach((array)$t->getRelatedItems('ca_objects', $options) as $relation) {
+				if (!($object_id = (int)($relation['object_id'] ?? 0))) { continue; }
+				if ($filter) {
+					$t_rel = Datamodel::getInstance($rel_table, false);
+					if ($t_rel->load((int)($relation['relation_id'] ?? 0)) && in_array((string)$t_rel->get("{$rel_table}.{$status_element}", ['convertCodesToIdno' => true]), $statuses, true)) { continue; }
+				}
+				$ids[$object_id] = true;
+			}
+		}
+		return array_keys($ids);
+	}
+	# -------------------------------------------------------
+	/** The origin and, on request, its descendants (the rooms of an exhibition), as primary keys */
+	private function originAndChildren(BaseModel $t_origin, bool $include_children) : array {
+		$ids = [(int)$t_origin->getPrimaryKey()];
+		if (!$include_children || !$t_origin->hasField('parent_id')) { return $ids; }
+		$o_db = new Db();
+		$pk = $t_origin->primaryKey(); $table = $t_origin->tableName();
+		$deleted = $t_origin->hasField('deleted') ? ' AND deleted = 0' : '';
+		$level = $ids;
+		for($depth = 0; ($depth < 5) && sizeof($level); $depth++) {
+			$qr = $o_db->query("SELECT {$pk} FROM {$table} WHERE parent_id IN (?){$deleted}", [$level]);
+			$level = [];
+			while($qr->nextRow()) { $level[] = (int)$qr->get($pk); }
+			$ids = array_merge($ids, $level);
+		}
+		return array_values(array_unique($ids));
 	}
 	# -------------------------------------------------------
 	/**
@@ -61,8 +114,15 @@ class RecordChain {
 	private function existing(BaseModel $t_origin, array $chain) : array {
 		$found = ['records' => [], 'objects' => []];
 		$create_table = (string)$chain['create_table'];
-		$ids = $t_origin->getRelatedItems($create_table, ['returnAs' => 'ids', 'restrictToTypes' => [(string)$chain['create_type']]]);
-		if (!is_array($ids) || !sizeof($ids)) { return $found; }
+		// with include_children, what was created from a room counts for the exhibition too
+		$ids = [];
+		foreach($this->originAndChildren($t_origin, !empty($chain['include_children'])) as $record_id) {
+			$t = ($record_id === (int)$t_origin->getPrimaryKey()) ? $t_origin : Datamodel::getInstance($t_origin->tableName(), false);
+			if (($t !== $t_origin) && !$t->load($record_id)) { continue; }
+			$linked = $t->getRelatedItems($create_table, ['returnAs' => 'ids', 'restrictToTypes' => [(string)$chain['create_type']]]);
+			$ids = array_merge($ids, is_array($linked) ? $linked : []);
+		}
+		if (!sizeof($ids)) { return $found; }
 		$values = is_array($chain['values'] ?? null) ? $chain['values'] : [];
 		$unique_on = is_array($chain['unique_on'] ?? null) ? $chain['unique_on'] : [];
 		foreach(array_unique($ids) as $id) {
@@ -130,7 +190,10 @@ class RecordChain {
 			foreach($chain[$key] as $target => $source) {
 				$spec = (strpos((string)$source, '.') === false) ? $t_source->tableName().'.'.$source : (string)$source;
 				$value = trim((string)$t_source->get($spec, ['convertCodesToIdno' => true]));
-				if (strlen($value)) { $t_record->addAttribute(['locale_id' => $g_ui_locale_id, (string)$target => $value], (string)$target); }
+				if (!strlen($value)) { continue; }
+				// "container.field" writes one field of a container; a bare code writes a plain element
+				$parts = explode('.', (string)$target, 2);
+				$t_record->addAttribute(['locale_id' => $g_ui_locale_id, (string)end($parts) => $value], (string)$parts[0]);
 			}
 		}
 		$t_record->insert();
@@ -148,8 +211,31 @@ class RecordChain {
 			$t_record->addRelationship('ca_objects', (int)$object_id, (string)$chain['object_relationship']);
 		}
 		$t_record->addRelationship($origin_table, $origin_id, (string)$chain['origin_relationship']);
+		$new_id = (int)$t_record->getPrimaryKey();
+
+		// People of the origin carried over, role by role: { role on the origin = role on the new record }
+		foreach(is_array($chain['copy_entities'] ?? null) ? $chain['copy_entities'] : [] as $from_role => $to_role) {
+			$entity_ids = $t_origin->getRelatedItems('ca_entities', ['returnAs' => 'ids', 'restrictToRelationshipTypes' => [(string)$from_role]]);
+			foreach(array_unique(is_array($entity_ids) ? $entity_ids : []) as $entity_id) { $t_record->addRelationship('ca_entities', (int)$entity_id, (string)$to_role); }
+		}
+		// The record of the same kind the object already had, linked as the one this record follows
+		if (!empty($chain['previous_relationship']) && (sizeof($object_ids) === 1) && ($previous_id = $this->previous($create_table, (string)$chain['create_type'], (int)$object_ids[0], $new_id))) {
+			$t_record->addRelationship($create_table, $previous_id, (string)$chain['previous_relationship'], null, null, 'ltor');
+		}
 		if ($t_record->numErrors()) { throw new Exception(join('; ', $t_record->getErrors())); }
-		return (int)$t_record->getPrimaryKey();
+		return $new_id;
+	}
+	# -------------------------------------------------------
+	/** Latest record of a type linked to an object, other than the one just created; null when none */
+	private function previous(string $table, string $type, int $object_id, int $new_id) : ?int {
+		$t_object = new ca_objects($object_id);
+		$ids = $t_object->getRelatedItems($table, ['returnAs' => 'ids', 'restrictToTypes' => [$type]]);
+		$ids = array_values(array_filter(array_unique(array_map('intval', is_array($ids) ? $ids : [])), fn($id) => $id && ($id !== $new_id)));
+		if (!sizeof($ids)) { return null; }
+		$t_instance = Datamodel::getInstance($table, true);
+		$pk = $t_instance->primaryKey();
+		$qr = (new Db())->query("SELECT MAX({$pk}) AS id FROM {$table} WHERE {$pk} IN (?)".($t_instance->hasField('deleted') ? ' AND deleted = 0' : ''), [$ids]);
+		return ($qr->nextRow() && (int)$qr->get('id')) ? (int)$qr->get('id') : null;
 	}
 	# -------------------------------------------------------
 }

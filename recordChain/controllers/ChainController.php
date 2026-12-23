@@ -31,7 +31,7 @@ class ChainController extends ActionController {
 			throw new ApplicationException(_t('Access denied'), 403);
 		}
 		$o_chain = new RecordChain($this->config);
-		$chains = $o_chain->chainsFor($t_origin);
+		$chains = $o_chain->chainsFor($t_origin, $this->request->user);
 		if (!isset($chains[$code])) { throw new ApplicationException(_t('Unknown chain'), 404); }
 
 		$result = $o_chain->run($t_origin, $chains[$code]);

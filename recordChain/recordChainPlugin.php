@@ -6,6 +6,31 @@
  */
 require_once(__DIR__.'/lib/RecordChain.php');
 
+/**
+ * Settings of the plugin: the base file, and the local one for the keys it holds
+ */
+class RecordChainConfig {
+	# -------------------------------------------------------
+	private $base;
+	private $local;
+	# -------------------------------------------------------
+	public function __construct(string $plugin_path) {
+		$this->base = Configuration::load($plugin_path.'/conf/recordChain.conf');
+		$this->local = file_exists($plugin_path.'/conf/local/recordChain.conf') ? Configuration::load($plugin_path.'/conf/local/recordChain.conf') : null;
+	}
+	# -------------------------------------------------------
+	public function get(string $key) {
+		if ($this->local && in_array($key, $this->local->getScalarKeys() ?: [], true)) { return $this->local->get($key); }
+		return $this->base->get($key);
+	}
+	# -------------------------------------------------------
+	public function getAssoc(string $key) : array {
+		if ($this->local && is_array($v = $this->local->getAssoc($key)) && sizeof($v)) { return $v; }
+		return is_array($v = $this->base->getAssoc($key)) ? $v : [];
+	}
+	# -------------------------------------------------------
+}
+
 class recordChainPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
 	/** @var Configuration */
@@ -17,15 +42,13 @@ class recordChainPlugin extends BaseApplicationPlugin {
 		$this->opo_config = self::loadConfig($ps_plugin_path);
 	}
 	# -------------------------------------------------------
-	/** conf/local/recordChain.conf replaces conf/recordChain.conf when present */
-	public static function loadConfig(string $plugin_path) : Configuration {
-		$conf = $plugin_path.'/conf/local/recordChain.conf';
-		if (!file_exists($conf)) { $conf = $plugin_path.'/conf/recordChain.conf'; }
-		return Configuration::load($conf);
+	/** conf/local/recordChain.conf overrides conf/recordChain.conf key by key ("chains" and "messages" as a whole) */
+	public static function loadConfig(string $plugin_path) : RecordChainConfig {
+		return new RecordChainConfig($plugin_path);
 	}
 	# -------------------------------------------------------
 	/** Text of a message of the configuration, with its %1, %2… replaced */
-	public static function message(Configuration $config, string $key, ...$args) : string {
+	public static function message($config, string $key, ...$args) : string {
 		$messages = $config->getAssoc('messages');
 		$text = (string)($messages[$key] ?? $key);
 		foreach($args as $i => $arg) { $text = str_replace('%'.($i + 1), (string)$arg, $text); }
@@ -50,7 +73,7 @@ class recordChainPlugin extends BaseApplicationPlugin {
 		if (!$t_item || !$t_item->getPrimaryKey() || !$o_request || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_use_record_chains')) { return $pa_params; }
 
 		$o_chain = new RecordChain($this->opo_config);
-		$chains = $o_chain->chainsFor($t_item);
+		$chains = $o_chain->chainsFor($t_item, $o_request->user);	// only what the user may create
 		if (!sizeof($chains)) { return $pa_params; }
 
 		$buf = (string)($pa_params['caEditorInspectorAppend'] ?? '');
