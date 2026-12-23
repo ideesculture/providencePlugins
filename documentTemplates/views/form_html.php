@@ -16,7 +16,8 @@ $form = fn(string $action, string $name) => caFormTag($this->request, $action, $
 $problems = [
 	'unknown_field' => IdC::_t('Field not recognised'), 'unknown_table' => IdC::_t('Kind of record not recognised'),
 	'not_related' => IdC::_t('No relationship with this kind of record'), 'outside_repeat' => IdC::_t('Only makes sense inside a repeated part'),
-	'no_images' => IdC::_t('This kind of record has no pictures')
+	'no_images' => IdC::_t('This kind of record has no pictures'),
+	'unknown_relation' => IdC::_t('Relationship type not recognised'), 'unknown_type' => IdC::_t('Record type not recognised')
 ];
 $part_errors = [
 	'unreadable' => IdC::_t('A part of the file could not be read'), 'nested' => IdC::_t('A repeated part starts inside another one'),
@@ -98,7 +99,8 @@ $unknown = sizeof(array_filter($tags, fn($t) => $t['problem'] !== '')) + sizeof(
 				<td><?= $tag['repeat'] ? '<span class="dtIndent">↳</span> ' : ''; ?><code><?= $e($tag['spec']); ?></code></td>
 				<td><?= $e($kinds[$tag['kind']] ?? $tag['kind']); ?></td>
 				<td><?= $e($where); ?></td>
-				<td><?= $tag['problem'] ? '<b>'.$e($problems[$tag['problem']] ?? $tag['problem']).'</b>' : $e(IdC::_t('Recognised')); ?></td>
+				<td><?= $tag['problem'] ? '<b>'.$e($problems[$tag['problem']] ?? $tag['problem']).'</b>' : $e(IdC::_t('Recognised')); ?><?php
+					if (!empty($tag['empty_for'])) { print '<div class="dtNote">'.$e(IdC::_t('Reserved: stays empty for the roles %1', join(', ', $tag['empty_for']))).'</div>'; } ?></td>
 			</tr>
 <?php 	} ?>
 		</tbody>

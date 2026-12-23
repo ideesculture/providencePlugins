@@ -36,3 +36,5 @@
 .dtAdmin .dtStatus_done { background: #2e7d32; }
 .dtAdmin .dtStatus_error { background: #b3261e; }
 .dtAdmin .dtStatus_running { background: #ef6c00; }
+
+.dtAdmin .dtNote { margin-top: 2px; font-size: 11px; color: #8a5a00; }

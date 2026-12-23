@@ -53,6 +53,9 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
   qui ne contient que le repère disparaît du document.
 - Options : `relation=prete,expose` (types de relation), `type=tableau` (types de fiche),
   `sort=ca_objects.idno`, `direction=desc`, `where=ce_contexte:decrochage` (valeur d'un champ).
+  `children=1` reprend aussi les fiches rangées sous la fiche principale (les objets des salles d'une
+  exposition) ; un champ de la table principale est alors lu sur la fiche dont dépend la ligne (la salle).
+  Dans l'éditeur visuel, un clic sur le repère d'une partie répétée ouvre ces options à gauche.
 - Dans une partie répétée, un champ qui commence par le genre de fiche lié est lu sur la fiche liée,
   un champ qui commence par la table de relation (`ca_loans_x_objects.rel_valeur_objet`) est lu sur la
   relation elle-même, tout autre champ sur la fiche principale.
@@ -114,6 +117,9 @@ personne n'a pas accès sont absentes des parties répétées.
 Les champs portés par une relation n'ont pas de réglage d'accès propre : la clé `field_access_follows`
 en rattache un à un champ qui en a un (la valeur d'un objet dans un prêt suit la valeur de l'objet).
 Un document produit en arrière-plan applique les droits de la personne qui l'a demandé.
+
+Le test d'un modèle (écran du modèle) signale aussi les types de relation et de fiche inconnus d'une partie
+répétée, et note sous chaque champ réservé les rôles pour lesquels il restera vide.
 
 ## Documents longs
 

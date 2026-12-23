@@ -78,6 +78,48 @@ class DocumentTemplatesAccess {
 		}
 	}
 	# -------------------------------------------------------
+	/**
+	 * Names of the roles a field stays empty for, whoever the user is: roles whose access level to the field
+	 * is "no access", or to whom every screen carrying the field is closed. For the test of a template.
+	 */
+	public static function rolesWithout(string $table, string $field) : array {
+		static $roles = null, $placements = null;
+		$t_instance = Datamodel::getInstance($table, true);
+		if (!$t_instance || ($field === $t_instance->primaryKey())) { return []; }
+		$o_db = new Db();
+		$qr = $o_db->query("SELECT r.element_code FROM ca_metadata_elements e INNER JOIN ca_metadata_elements r ON r.element_id = e.hier_element_id WHERE e.element_code = ?", [$field]);
+		$root = $qr->nextRow() ? (string)$qr->get('element_code') : $field;
+		if (is_null($roles)) {
+			$roles = [];
+			$qr = $o_db->query("SELECT role_id, name, vars FROM ca_user_roles ORDER BY `rank`, role_id");
+			while($qr->nextRow()) { $roles[(int)$qr->get('role_id')] = ['name' => (string)$qr->get('name'), 'vars' => caUnserializeForDatabase($qr->get('vars')), 'closed' => []]; }
+			$qr = $o_db->query("SELECT screen_id, role_id, access FROM ca_editor_ui_screens_x_roles");
+			while($qr->nextRow()) { if (isset($roles[(int)$qr->get('role_id')]) && ((int)$qr->get('access') < 1)) { $roles[(int)$qr->get('role_id')]['closed'][(int)$qr->get('screen_id')] = true; } }
+			$placements = [];
+			$qr = $o_db->query("SELECT p.bundle_name, s.screen_id, u.editor_type FROM ca_editor_ui_bundle_placements p INNER JOIN ca_editor_ui_screens s ON s.screen_id = p.screen_id INNER JOIN ca_editor_uis u ON u.ui_id = s.ui_id");
+			while($qr->nextRow()) {
+				$code = preg_replace('!^ca_attribute_!', '', (string)preg_replace('!^ca_[a-z_]+\.!', '', (string)$qr->get('bundle_name')));
+				$placements[(int)$qr->get('editor_type')][$code][(int)$qr->get('screen_id')] = true;
+			}
+		}
+		$screens = array_keys($placements[(int)$t_instance->tableNum()][$root] ?? []);
+		$bundlable = in_array($table, ca_users::$s_bundlable_tables, true);
+		$without = [];
+		foreach($roles as $role) {
+			$settings = is_array($role['vars']['bundle_access_settings'] ?? null) ? $role['vars']['bundle_access_settings'] : [];
+			$level = $settings["{$table}.{$root}"] ?? ($settings["{$table}.ca_attribute_{$root}"] ?? null);
+			if ($bundlable && !is_null($level) && ((int)$level < __CA_BUNDLE_ACCESS_READONLY__)) { $without[] = $role['name']; continue; }
+			if (sizeof($screens) && !sizeof(array_diff($screens, array_keys($role['closed'])))) { $without[] = $role['name']; }
+		}
+		return $without;
+	}
+	# -------------------------------------------------------
+	/** What a field follows for its access (field_access_follows), or the field itself */
+	public function followed(string $table, string $field) : array {
+		$target = (string)($this->follows["{$table}.{$field}"] ?? '');
+		return (strpos($target, '.') !== false) ? explode('.', $target, 2) : [$table, $field];
+	}
+	# -------------------------------------------------------
 	/** May the user read this field of this table? Without a user (command line), everything is readable. */
 	public function canRead(string $table, string $field) : bool {
 		if (!$this->user) { return true; }

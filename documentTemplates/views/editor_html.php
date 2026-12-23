@@ -24,7 +24,8 @@ $settings = [
 		'changes' => IdC::_t('%1 change(s) not saved yet'), 'noChanges' => IdC::_t('No change yet'), 'end' => IdC::_t('end'),
 		'rowNeedsTable' => IdC::_t('Place the cursor in a table row first.'), 'notInBlock' => IdC::_t('A repeated part cannot stand inside another one.'),
 		'chooseRecord' => IdC::_t('Choose a record for the preview.'), 'confirmDiscard' => IdC::_t('Drop every change made since the last saved version?'),
-		'notePrompt' => IdC::_t('What changes in this version (optional)')
+		'notePrompt' => IdC::_t('What changes in this version (optional)'), 'all' => IdC::_t('all'), 'asInDatabase' => IdC::_t('as linked'),
+		'badWhere' => IdC::_t('Write the condition as field:value, without space.')
 	]
 ];
 ?>
@@ -44,6 +45,16 @@ $settings = [
 	</div>
 	<div class="dteBody">
 		<div class="dteFields">
+			<div class="dteOptions" id="dteOptions" style="display:none;">
+				<div class="dteOptionsTitle"><?= $e(IdC::_t('This repeated part')); ?></div>
+				<label for="dteOptRelation"><?= $e(IdC::_t('Only the relationships')); ?></label><select id="dteOptRelation"></select>
+				<label for="dteOptType"><?= $e(IdC::_t('Only the records of type')); ?></label><select id="dteOptType"></select>
+				<label for="dteOptSort"><?= $e(IdC::_t('Sorted by')); ?></label>
+				<span class="dteOptRow"><select id="dteOptSort"></select><select id="dteOptDirection"><option value=""><?= $e(IdC::_t('ascending')); ?></option><option value="desc"><?= $e(IdC::_t('descending')); ?></option></select></span>
+				<label for="dteOptWhere"><?= $e(IdC::_t('Only when (field:value)')); ?></label><input type="text" id="dteOptWhere" placeholder="obj_situation:en_pret"/>
+				<label class="dteOptCheck" id="dteOptChildrenLabel"><input type="checkbox" id="dteOptChildren"/> <?= $e(IdC::_t('Also the records placed under this one (rooms of an exhibition)')); ?></label>
+				<button type="button" class="dteButton" id="dteOptApply"><?= $e(IdC::_t('Apply to this part')); ?></button>
+			</div>
 			<div class="dteFieldsTitle" id="dteFieldsTitle"></div>
 			<input type="text" id="dteSearch" placeholder="<?= $e(IdC::_t('Search a field')); ?>"/>
 			<div id="dteFieldList"></div>

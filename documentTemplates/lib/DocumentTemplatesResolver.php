@@ -10,7 +10,9 @@
  * that starts with the relationship table (ca_loans_x_objects.rel_valeur_objet) on the relationship,
  * and any other one on the main record.
  *
- *   {{repeat ca_objects relation=prete type=tableau sort=ca_objects.idno where=field:value}}
+ *   {{repeat ca_objects relation=prete type=tableau sort=ca_objects.idno where=field:value children=1}}
+ *     children=1: the records under the main one count too; inside the part, a tag naming the main
+ *     table is then read on the record the row hangs from (the room of an exhibition)
  *   {{image medium width=5cm}}     primary representation of the record (of the related record in a repeated part)
  *   {{today}}  {{user}}  {{position}} (rank of the row in a repeated part)
  */
@@ -63,6 +65,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 			$named = self::tableOf($spec);
 			if (($named === $context['relation_table']) && $context['relation_id']) { $table = $context['relation_table']; $id = (int)$context['relation_id']; }
 			elseif (($named === $context['table']) || ($named === '') || ($named !== $table)) { $table = $context['table']; $id = (int)$context['id']; }
+			elseif (!empty($context['holder'])) { $id = (int)$context['holder']; }	// the record the row hangs from: the main one, or one of its children
 		}
 		// a field the screens hide from the user stays empty in the document
 		if (!$this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null])) { return ''; }
@@ -80,8 +83,26 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		if ($types = $list('type')) { $options['restrictToTypes'] = $types; }
 		if ($relations = $list('relation')) { $options['restrictToRelationshipTypes'] = $relations; }
 		if ($sort = $list('sort')) { $options['sort'] = $sort; $options['sortDirection'] = (strtolower($o['direction'] ?? 'asc') === 'desc') ? 'DESC' : 'ASC'; }
-		$related = $this->record->getRelatedItems($table, $options);
-		if (!is_array($related)) { return []; }
+		// children=1: the records under the main one count too (the objects of the rooms of an exhibition);
+		// each row remembers the record it hangs from, which the tags naming the main table then read
+		$main = $this->record->tableName(); $main_pk = $this->record->primaryKey();
+		$holders = [(int)$this->record->getPrimaryKey()];
+		if (!empty($o['children']) && $this->record->hasField('parent_id')) {
+			$o_db = new Db(); $level = $holders;
+			for($depth = 0; ($depth < 5) && sizeof($level); $depth++) {
+				$qr = $o_db->query("SELECT {$main_pk} FROM {$main} WHERE parent_id IN (?)".($this->record->hasField('deleted') ? ' AND deleted = 0' : '')." ORDER BY ".($this->record->hasField('idno_sort') ? 'idno_sort, ' : '').$main_pk, [$level]);
+				$level = [];
+				while($qr->nextRow()) { $level[] = (int)$qr->get($main_pk); }
+				$holders = array_merge($holders, $level);
+			}
+		}
+		$related = [];
+		foreach(array_values(array_unique($holders)) as $holder_id) {
+			$t_holder = ($holder_id === (int)$this->record->getPrimaryKey()) ? $this->record : Datamodel::getInstance($main, false);
+			if (($t_holder !== $this->record) && !$t_holder->load($holder_id)) { continue; }
+			$items = $t_holder->getRelatedItems($table, $options);
+			foreach(is_array($items) ? $items : [] as $item) { $item['_holder'] = $holder_id; $related[] = $item; }
+		}
 		$relation_table = (string)$this->record->getRelationshipTableName($table);
 		$pk = Datamodel::primaryKey($table);
 		$where = null;
@@ -98,7 +119,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 				$values = array_map('trim', explode(';', (string)$t_related->get($table.'.'.$where[0], ['convertCodesToIdno' => true, 'delimiter' => ';'])));
 				if (!in_array($where[1], $values, true)) { continue; }
 			}
-			$rows[] = ['table' => $table, 'id' => $id, 'relation_table' => $relation_table, 'relation_id' => (int)($item['relation_id'] ?? 0)];
+			$rows[] = ['table' => $table, 'id' => $id, 'relation_table' => $relation_table, 'relation_id' => (int)($item['relation_id'] ?? 0), 'holder' => (int)$item['_holder']];
 		}
 		return $rows;
 	}
@@ -121,14 +142,32 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	 * Checks the tags of a template against the data model, for the "test my template" list.
 	 * Returns the tags with a 'problem' key: '' when recognised, a short code otherwise.
 	 */
-	public static function check(array $tags, string $main_table) : array {
+	public static function check(array $tags, string $main_table, array $follows=[]) : array {
 		$t_main = Datamodel::getInstance($main_table, true);
+		$access = new DocumentTemplatesAccess(null, $follows);
 		foreach($tags as $i => $tag) {
 			$problem = '';
 			if ($tag['kind'] === 'repeat') {
 				$table = (string)(DocxMerger::options($tag['spec'])['words'][0] ?? '');
 				if (!Datamodel::tableExists($table)) { $problem = 'unknown_table'; }
 				elseif (!$t_main->getRelationshipTableName($table) && ($table !== $main_table)) { $problem = 'not_related'; }
+				else {
+					// relationship types and record types the part is narrowed to must exist
+					$options = DocxMerger::options($tag['spec'])['options'];
+					$list = fn($key) => strlen($options[$key] ?? '') ? array_values(array_filter(array_map('trim', explode(',', $options[$key])))) : [];
+					if (sizeof($relations = $list('relation'))) {
+						$known = [];
+						if (($relation_table = (string)$t_main->getRelationshipTableName($table)) && ($t_relation = Datamodel::getInstance($relation_table, true))) {
+							$qr = (new Db())->query("SELECT type_code FROM ca_relationship_types WHERE table_num = ?", [(int)$t_relation->tableNum()]);
+							while($qr->nextRow()) { $known[] = (string)$qr->get('type_code'); }
+						}
+						if (sizeof(array_diff($relations, $known))) { $problem = 'unknown_relation'; }
+					}
+					$t_related = Datamodel::getInstance($table, true);
+					if (!$problem && sizeof($types = $list('type')) && method_exists($t_related, 'getTypeIDForCode')) {
+						foreach($types as $code) { if (!(int)$t_related->getTypeIDForCode($code)) { $problem = 'unknown_type'; break; } }
+					}
+				}
 			} elseif ($tag['kind'] === 'field') {
 				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur'], true)) { $tags[$i]['problem'] = ''; continue; }
 				if (mb_strtolower($tag['spec']) === 'position') { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
@@ -140,6 +179,15 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 					$known = $t_instance->hasField($m[2]) || in_array($m[2], ['preferred_labels', 'nonpreferred_labels', 'parent', 'children', 'hierarchy', 'related', 'created', 'lastModified', 'media', 'siblings'], true)
 						|| (method_exists($t_instance, 'hasElement') ? $t_instance->hasElement($m[2], null, true) : (bool)ca_metadata_elements::getElementID($m[2]));
 					if (!$known) { $problem = 'unknown_field'; break; }
+				}
+				// roles the field will stay empty for: not a fault of the template, but worth knowing
+				if (!$problem) {
+					$without = [];
+					foreach($matches as $m) {
+						list($table, $field) = $access->followed($m[1], $m[2]);
+						$without = array_merge($without, DocumentTemplatesAccess::rolesWithout($table, $field));
+					}
+					if (sizeof($without = array_values(array_unique($without)))) { $tags[$i]['empty_for'] = $without; }
 				}
 			} elseif ($tag['kind'] === 'image') {
 				$t_holder = $tag['repeat'] ? Datamodel::getInstance((string)(DocxMerger::options($tag['repeat'])['words'][0] ?? ''), true) : $t_main;

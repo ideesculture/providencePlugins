@@ -122,7 +122,7 @@ class TemplatesController extends ActionController {
 			$file = tempnam($this->config->workDirectory(), 'scan');
 			file_put_contents($file, $version['content']);
 			$merger = new DocxMerger($file);
-			$tags = DocumentTemplatesResolver::check($merger->scan(), $table);
+			$tags = DocumentTemplatesResolver::check($merger->scan(), $table, is_array($follows = $this->config->get('field_access_follows')) ? $follows : []);
 			$errors = $merger->errors();
 			@unlink($file);
 			foreach(DocumentTemplatesConverter::missingFonts((string)$version['content']) as $font => $used) {

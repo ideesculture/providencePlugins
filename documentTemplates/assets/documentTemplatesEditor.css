@@ -45,3 +45,13 @@
 #dtEditor .dtBlockPara { border-left: 2px solid #d9a400; border-right: 2px solid #d9a400; background-color: #fffaf0; padding-left: 6px; padding-right: 6px; min-height: 1.3em; }
 #dtEditor .dtBlockFirst { border-top: 2px solid #d9a400; }
 #dtEditor .dtBlockLast { border-bottom: 2px solid #d9a400; }
+
+#dtEditor .dteOptions { padding: 10px 12px; border-bottom: 1px solid #cfd3d8; background: #f4f8f9; font-size: 12px; }
+#dtEditor .dteOptionsTitle { font-weight: bold; margin-bottom: 6px; }
+#dtEditor .dteOptions label { display: block; margin: 6px 0 2px 0; color: #444; }
+#dtEditor .dteOptions select, #dtEditor .dteOptions input[type=text] { width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #bbb; border-radius: 3px; font-size: 12px; }
+#dtEditor .dteOptions .dteOptRow { display: flex; gap: 4px; }
+#dtEditor .dteOptions .dteOptRow select:last-child { width: 110px; flex: none; }
+#dtEditor .dteOptions .dteOptCheck { display: block; margin-top: 8px; }
+#dtEditor .dteOptions .dteButton { margin-top: 10px; width: 100%; }
+#dtEditor .dteOptions input[type=text], #dtEditor .dteOptions .dteButton { max-width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }

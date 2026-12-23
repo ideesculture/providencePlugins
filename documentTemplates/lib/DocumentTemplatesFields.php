@@ -64,7 +64,18 @@ class DocumentTemplatesFields {
 			if ($o_config->get($other.'_disable')) { continue; }
 			$related[] = ['tag' => "$other.preferred_labels", 'label' => IdC::_t('%1: names', self::plural($other))];
 			$related[] = ['tag' => "$other.idno", 'label' => IdC::_t('%1: identifiers', self::plural($other))];
-			$repeatable[] = ['table' => $other, 'label' => self::plural($other)];
+			// what a repeated part can be narrowed to: relationship types with the main record, record types
+			$relations = []; $types = [];
+			if (($relation_table = (string)$t_instance->getRelationshipTableName($other)) && ($t_relation = Datamodel::getInstance($relation_table, true))) {
+				$qr = (new Db())->query("SELECT t.type_code, (SELECT l.typename FROM ca_relationship_type_labels l WHERE l.type_id = t.type_id ORDER BY (l.locale_id = ?) DESC LIMIT 1) AS label
+					FROM ca_relationship_types t WHERE t.table_num = ? AND t.parent_id IS NOT NULL ORDER BY t.`rank`, t.type_id", [(int)($GLOBALS['g_ui_locale_id'] ?? 0), (int)$t_relation->tableNum()]);
+				while($qr->nextRow()) { $relations[] = ['code' => (string)$qr->get('type_code'), 'label' => (string)($qr->get('label') ?: $qr->get('type_code'))]; }
+			}
+			$t_other = Datamodel::getInstance($other, true);
+			foreach((method_exists($t_other, 'getTypeList') ? ($t_other->getTypeList() ?: []) : []) as $type) {
+				if (strlen((string)($type['idno'] ?? ''))) { $types[] = ['code' => (string)$type['idno'], 'label' => (string)($type['name_singular'] ?? $type['idno'])]; }
+			}
+			$repeatable[] = ['table' => $other, 'label' => self::plural($other), 'relations' => $relations, 'types' => $types];
 		}
 		if (sizeof($related)) { $groups[] = ['label' => IdC::_t('Related records'), 'fields' => $related]; }
 
@@ -75,7 +86,7 @@ class DocumentTemplatesFields {
 			$misc[] = ['tag' => 'user', 'label' => IdC::_t('Who produces the document')];
 		}
 		if (sizeof($misc)) { $groups[] = ['label' => IdC::_t('Other'), 'fields' => $misc]; }
-		return ['table' => $table, 'groups' => $groups, 'repeatable' => $main_table ? [] : $repeatable];
+		return ['table' => $table, 'groups' => $groups, 'repeatable' => $main_table ? [] : $repeatable, 'hierarchical' => $t_instance->hasField('parent_id')];
 	}
 	# -------------------------------------------------------
 }

@@ -204,8 +204,64 @@
 		}
 	}
 
+	/** Options written after the table of a repeated part: { relation, type, sort, direction, where, children } */
+	function blockOptions(spec) {
+		var out = {}, re = /([A-Za-z_]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))/g, m;
+		while ((m = re.exec(spec))) { out[m[1].toLowerCase()] = m[2] || m[3] || m[4] || ''; }
+		return out;
+	}
+	function fillSelect(select, items, empty, value) {
+		select.innerHTML = '';
+		var first = document.createElement('option'); first.value = ''; first.textContent = empty; select.appendChild(first);
+		var found = !value;
+		items.forEach(function(item) { var o = document.createElement('option'); o.value = item.code; o.textContent = item.label; if (item.code === value) { found = true; } select.appendChild(o); });
+		// a value written by hand in Word (several codes, a code this list does not have) is kept as it is
+		if (!found) { var kept = document.createElement('option'); kept.value = value; kept.textContent = value; select.appendChild(kept); }
+		select.value = value || '';
+	}
+	/** The options of the repeated part whose marker is selected, in the left column */
+	function showOptions() {
+		var panel = $('dteOptions'), chip = state.chip, kind = chip ? chip.getAttribute('data-kind') : '';
+		var block = (kind === 'repeat' || kind === 'end') ? blocks.filter(function(b) { return b.start === chip || b.end === chip; })[0] : null;
+		if (!block || !block.start || block.start.closest('header, footer')) { panel.style.display = 'none'; state.optionsOf = null; return; }
+		if (state.optionsOf === block.start) { panel.style.display = 'block'; return; }	// keep what the user is typing
+		state.optionsOf = block.start;
+		var raw = (block.start.getAttribute('data-spec') || '').trim(), parsed = { spec: raw, table: raw.split(' ')[0] }, options = blockOptions(raw);
+		var info = (S.catalogue.repeatable || []).filter(function(r) { return r.table === parsed.table; })[0] || { relations: [], types: [] };
+		fillSelect($('dteOptRelation'), info.relations || [], T.all, options.relation || '');
+		fillSelect($('dteOptType'), info.types || [], T.all, options.type || '');
+		var fields = [];
+		function sortable() {
+			var catalogue = catalogues[parsed.table];
+			fields = catalogue ? (catalogue.groups[0] ? catalogue.groups[0].fields.filter(function(f) { return f.tag.indexOf(parsed.table + '.') === 0; }).map(function(f) { return { code: f.tag, label: f.label }; }) : []) : [];
+			fillSelect($('dteOptSort'), fields, T.asInDatabase, options.sort || '');
+		}
+		sortable();
+		if (!catalogues[parsed.table]) { loadCatalogue(parsed.table, function() { if (state.optionsOf === block.start) { sortable(); } }); }
+		$('dteOptDirection').value = ((options.direction || '').toLowerCase() === 'desc') ? 'desc' : '';
+		$('dteOptWhere').value = options.where || '';
+		$('dteOptChildren').checked = !!options.children && options.children !== '0';
+		$('dteOptChildrenLabel').style.display = S.catalogue.hierarchical ? 'block' : 'none';
+		panel.style.display = 'block';
+	}
+	/** Rewrites the opening marker of the part with the options chosen */
+	function applyOptions() {
+		var start = state.optionsOf;
+		if (!start || state.busy) { return; }
+		var spec = (start.getAttribute('data-spec') || '').trim().split(' ')[0];
+		var where = $('dteOptWhere').value.trim();
+		if (where && !/^[A-Za-z0-9_.]+:[^\s{}"']+$/.test(where)) { say(T.badWhere); return; }
+		[['relation', $('dteOptRelation').value], ['type', $('dteOptType').value], ['sort', $('dteOptSort').value], ['direction', $('dteOptSort').value ? $('dteOptDirection').value : ''], ['where', where],
+			['children', ($('dteOptChildren').checked && S.catalogue.hierarchical) ? '1' : '']].forEach(function(o) { if (o[1]) { spec += ' ' + o[0] + '=' + o[1]; } });
+		var edit = removal(start);
+		edit.text = '{{repeat ' + spec + '}}';
+		state.optionsOf = null; state.chip = null;
+		send([edit]);
+	}
+
 	function refresh() {
 		showFields();
+		showOptions();
 		var place = state.place, insertButton = $('dteInsert'), removeButton = $('dteRemove'), status;
 		insertButton.textContent = (place && !place.collapsed) ? T.replace : T.insert;
 		insertButton.disabled = state.busy || !place || !state.field;
@@ -339,6 +395,7 @@
 	$('dteRemove').addEventListener('click', remove);
 	$('dteRepeatRow').addEventListener('click', repeatRow);
 	$('dteRepeatBlock').addEventListener('click', repeatBlock);
+	$('dteOptApply').addEventListener('click', applyOptions);
 	$('dteUndo').addEventListener('click', function() {
 		post(S.urls.undo, {}).then(function(answer) { if (answer.ok) { state.changes = Math.max(0, state.changes - 1); state.canUndo = false; render(true); } else { refresh(); } });
 	});
