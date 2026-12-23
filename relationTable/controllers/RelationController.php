@@ -55,6 +55,48 @@ class RelationController extends ActionController {
 		return ['ui' => $t_ui, 'screen' => $nav['defaultScreen']];
 	}
 	# -------------------------------------------------------
+	/** The user must be allowed to read one of the two related records, and to see its relationships with the other table */
+	private function _canReadRelationship(BaseModel $t_rel) : bool {
+		$sides = [$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()];
+		foreach($sides as $i => $t_side) {
+			if (!$t_side || !$t_side->getPrimaryKey() || (method_exists($t_side, 'isReadable') && !$t_side->isReadable($this->request))) { continue; }
+			$t_other = $sides[1 - $i];
+			if ($t_other && ($this->request->user->getBundleAccessLevel($t_side->tableName(), $t_other->tableName()) >= __CA_BUNDLE_ACCESS_READONLY__)) { return true; }
+		}
+		return false;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Placements of the interstitial screen shown as columns. The "columns" setting can keep some of them
+	 * only, in an order of its own, for the editor screen the table is shown on (the request names it by
+	 * the placement of the relationships bundle): a simple screen shows fewer columns than an advanced one.
+	 */
+	private function _columns(array $screen, BaseModel $t_rel) : array {
+		$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
+		$placements = is_array($placements) ? array_values($placements) : [];
+		$wanted = $this->_wantedColumns($t_rel->tableName());
+		if (!is_array($wanted)) { return $placements; }
+		$by_code = [];
+		foreach($placements as $placement) { $by_code[preg_replace('/^ca_attribute_/', '', (string)preg_replace('/^ca_[a-z_]+\./', '', (string)$placement['bundle_name']))] = $placement; }
+		$kept = [];
+		foreach($wanted as $code) { if (isset($by_code[(string)$code])) { $kept[] = $by_code[(string)$code]; } }
+		return $kept;
+	}
+	# -------------------------------------------------------
+	/** Columns the settings ask for on the screen of the request, null when they say nothing */
+	private function _wantedColumns(string $rel_table) : ?array {
+		static $cache = [];
+		$placement_id = (int)$this->request->getParameter('placement_id', pInteger);
+		$key = $placement_id.'/'.$rel_table;
+		if (array_key_exists($key, $cache)) { return $cache[$key]; }
+		$columns = $this->config->getAssoc('columns');
+		if (!$placement_id || !is_array($columns) || !sizeof($columns)) { return $cache[$key] = null; }
+		$qr = (new Db())->query("SELECT s.idno FROM ca_editor_ui_bundle_placements p INNER JOIN ca_editor_ui_screens s ON s.screen_id = p.screen_id WHERE p.placement_id = ?", [$placement_id]);
+		$idno = $qr->nextRow() ? (string)$qr->get('idno') : '';
+		$wanted = $columns[$idno][$rel_table] ?? null;
+		return $cache[$key] = (is_array($wanted) ? array_values(array_filter($wanted, 'strlen')) : null);
+	}
+	# -------------------------------------------------------
 	/** The user must be allowed to save one of the two related records, and to edit its relationships with the other table */
 	private function _canSaveRelationship(BaseModel $t_rel) : bool {
 		$sides = [$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()];
@@ -87,8 +129,7 @@ class RelationController extends ActionController {
 		if (!($t_rel = $this->_relInstance($this->request->getParameter('t', pString)))) { return $this->_json(['ok' => false, 'columns' => []]); }
 		$columns = [];
 		if ($screen = $this->_interstitialScreen($t_rel)) {
-			$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
-			foreach(is_array($placements) ? $placements : [] as $placement) {
+			foreach($this->_columns($screen, $t_rel) as $placement) {
 				$bundle = $placement['bundle_name'];
 				// type and effective dates are relationship intrinsics; everything else is a field of the relationship
 				$label = $t_rel->getDisplayLabel($t_rel->tableName().'.'.preg_replace('/^ca_attribute_/', '', $bundle));
@@ -109,8 +150,20 @@ class RelationController extends ActionController {
 		$ids = array_slice(array_filter(array_map('intval', explode(',', (string)$this->request->getParameter('ids', pString)))), 0, max(1, (int)$this->config->get('max_rows_per_request')));
 		$rows = [];
 		foreach($ids as $relation_id) {
-			if (!($t_rel = $this->_relInstance($table, $relation_id)) || !$this->_canSaveRelationship($t_rel)) { continue; }
+			if (!($t_rel = $this->_relInstance($table, $relation_id))) { continue; }
 			if (!($screen = $this->_interstitialScreen($t_rel))) { continue; }
+			if ($this->request->getParameter('readonly', pInteger) || !$this->_canSaveRelationship($t_rel)) {
+				// a reader, or a screen opened read-only, sees the values of the relationship as text, and nothing to type in
+				if (!$this->_canReadRelationship($t_rel)) { continue; }
+				$cells = [];
+				foreach($this->_columns($screen, $t_rel) as $placement) {
+					$code = preg_replace('/^ca_attribute_/', '', (string)preg_replace('/^ca_[a-z_]+\./', '', (string)$placement['bundle_name']));
+					$applies = in_array($code, (array)$t_rel->getApplicableElementCodes($t_rel->get('type_id'), false, false), true) || $t_rel->hasField($code);
+					$cells[] = ['bundle' => $placement['bundle_name'], 'text' => $applies ? trim(strip_tags((string)$t_rel->get($t_rel->tableName().'.'.$code, ['convertCodesToDisplayText' => true, 'delimiter' => ' ; ']))) : null];
+				}
+				$rows[$relation_id] = ['readonly' => true, 'cells' => $cells];
+				continue;
+			}
 			$form_name = 'idcRelationTable'.$t_rel->tableNum().'_'.$relation_id;
 			$elements = $t_rel->getBundleFormHTMLForScreen($screen['screen'], [
 				'request' => $this->request,
@@ -122,8 +175,7 @@ class RelationController extends ActionController {
 			$cells = [];
 			// One cell per column announced by Info, in the same order: a field that does not apply to the type
 			// of this relationship comes back empty instead of shifting the fields that follow it
-			$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
-			foreach(is_array($placements) ? $placements : [] as $placement) {
+			foreach($this->_columns($screen, $t_rel) as $placement) {
 				$cells[] = ['bundle' => $placement['bundle_name'], 'html' => (string)($elements[$placement['placement_code']] ?? '')];
 			}
 			$rows[$relation_id] = [
