@@ -34,7 +34,7 @@ class DocxEditor {
 	/**
 	 * Applies edits to a .docx and returns the new file content, or null with $error set.
 	 * An edit is one of:
-	 *   ['kind' => 'text', 'p' => paragraph rank, 'start' => n, 'end' => n, 'after_space' => bool, 'check' => text, 'text' => replacement]
+	 *   ['kind' => 'text', 'part' => body|header|footer, 'p' => paragraph rank in that part, 'start' => n, 'end' => n, 'after_space' => bool, 'check' => text, 'text' => replacement]
 	 *   ['kind' => 'block', 'p' => paragraph rank, 'check' => text, 'spec' => what is repeated]   an empty repeated part after the paragraph
 	 * Without edits the file is only brought to the form the editor works on (tags held by one run).
 	 */
@@ -43,24 +43,50 @@ class DocxEditor {
 		file_put_contents($file, $content);
 		$zip = new ZipArchive();
 		if ($zip->open($file) !== true) { @unlink($file); $error = 'not_a_docx'; return null; }
-		$editor = new DocxEditor();
-		$editor->dom = new DOMDocument();
-		$editor->dom->preserveWhiteSpace = true;
-		if (!@$editor->dom->loadXML((string)$zip->getFromName('word/document.xml'), LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE)) { $zip->close(); @unlink($file); $error = 'unreadable'; return null; }
-		$editor->xp = new DOMXPath($editor->dom);
-		$editor->xp->registerNamespace('w', self::W);
-		$editor->gather();
-		$editor->paragraphs = iterator_to_array($editor->xp->query('/w:document/w:body//w:p'));
-		// from the end of the document to its start, so that an edit never moves the place of the next one
-		usort($edits, fn($a, $b) => [(int)$b['p'], (int)($b['start'] ?? 0)] <=> [(int)$a['p'], (int)($a['start'] ?? 0)]);
-		foreach($edits as $edit) {
-			if (!$editor->edit($edit)) { $zip->close(); @unlink($file); $error = 'place_not_found'; return null; }
+		// edits are grouped by where they go: the body, a header or a footer
+		$groups = ['body' => []];
+		foreach($edits as $edit) { $groups[in_array($edit['part'] ?? 'body', ['header', 'footer'], true) ? $edit['part'] : 'body'][] = $edit; }
+		foreach($groups as $part => $part_edits) {
+			if ($part === 'body') {
+				$xml = self::editPart((string)$zip->getFromName('word/document.xml'), $part_edits, '/w:document/w:body//w:p', $error);
+				if (is_null($xml)) { $zip->close(); @unlink($file); return null; }
+				$zip->addFromString('word/document.xml', $xml);
+				continue;
+			}
+			// The browser shows one header and one footer; the file may hold several (first page, even
+			// pages). The edit goes to every one whose paragraph reads the same, so that they stay alike.
+			$done = 0;
+			for($i = 0; $i < $zip->numFiles; $i++) {
+				$name = $zip->getNameIndex($i);
+				if (!preg_match('!^word/'.$part.'\d*\.xml$!', $name)) { continue; }
+				$ignored = null;
+				$xml = self::editPart((string)$zip->getFromName($name), $part_edits, '//w:p', $ignored);
+				if (!is_null($xml)) { $zip->addFromString($name, $xml); $done++; }
+			}
+			if (!$done) { $zip->close(); @unlink($file); $error = 'place_not_found'; return null; }
 		}
-		$zip->addFromString('word/document.xml', $editor->dom->saveXML());
 		$zip->close();
 		$result = file_get_contents($file);
 		@unlink($file);
 		return $result;
+	}
+	# -------------------------------------------------------
+	/** Applies edits to one part of the package; returns its new XML, or null with $error set */
+	private static function editPart(string $xml, array $edits, string $paragraphs, ?string &$error) : ?string {
+		$editor = new DocxEditor();
+		$editor->dom = new DOMDocument();
+		$editor->dom->preserveWhiteSpace = true;
+		if (!@$editor->dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE)) { $error = 'unreadable'; return null; }
+		$editor->xp = new DOMXPath($editor->dom);
+		$editor->xp->registerNamespace('w', self::W);
+		$editor->gather($paragraphs);
+		$editor->paragraphs = iterator_to_array($editor->xp->query($paragraphs));
+		// from the end of the part to its start, so that an edit never moves the place of the next one
+		usort($edits, fn($a, $b) => [(int)$b['p'], (int)($b['start'] ?? 0)] <=> [(int)$a['p'], (int)($a['start'] ?? 0)]);
+		foreach($edits as $edit) {
+			if (!$editor->edit($edit)) { $error = 'place_not_found'; return null; }
+		}
+		return $editor->dom->saveXML();
 	}
 	# -------------------------------------------------------
 	private function paragraphOf(DOMNode $node) : ?DOMElement {
@@ -85,8 +111,8 @@ class DocxEditor {
 	}
 	# -------------------------------------------------------
 	/** A tag cut across runs by Word is brought back into the run where it starts */
-	private function gather() : void {
-		foreach($this->xp->query('/w:document/w:body//w:p') as $paragraph) {
+	private function gather(string $paragraphs) : void {
+		foreach($this->xp->query($paragraphs) as $paragraph) {
 			$nodes = $this->textNodes($paragraph);
 			if (sizeof($nodes) < 2) { continue; }
 			$joined = ''; $spans = [];

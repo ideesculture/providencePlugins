@@ -141,6 +141,14 @@
 		}
 		return null;
 	}
+	/** Part of the document a paragraph belongs to (body, header or footer) and its rank in that part */
+	function whereIs(p) {
+		if (!p) { return null; }
+		var holder = p.closest('header, footer');
+		if (holder) { return { part: holder.tagName.toLowerCase(), p: Array.prototype.indexOf.call(holder.querySelectorAll('p'), p) }; }
+		var index = paragraphs.indexOf(p);
+		return (index < 0) ? null : { part: 'body', p: index };
+	}
 	/** Where an offset of a paragraph stands for the server */
 	function offsetOf(p, container, offset) {
 		var range = document.createRange();
@@ -156,16 +164,17 @@
 		var range = selection.getRangeAt(0);
 		var node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentNode;
 		if (!node || !page.contains(node)) { return; }
-		if (node.closest('header, footer')) { state.problem = T.headerFooter; return; }
 		var p1 = node.closest('p'), endNode = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentNode, p2 = endNode ? endNode.closest('p') : null;
-		if (!p1 || paragraphs.indexOf(p1) < 0) { return; }
+		var where = whereIs(p1);
+		if (!p1 || !where) { return; }
 		if (p1 !== p2) { state.problem = T.severalParagraphs; return; }
 		var from = offsetOf(p1, range.startContainer, range.startOffset), to = offsetOf(p1, range.endContainer, range.endOffset);
-		state.place = { p: paragraphs.indexOf(p1), element: p1, start: from.count, end: to.count, afterSpace: from.afterSpace, check: strip(p1.textContent), collapsed: range.collapsed || from.count === to.count, block: blockAt(p1), row: p1.closest('tr') };
+		var inBody = (where.part === 'body');
+		state.place = { part: where.part, p: where.p, element: p1, start: from.count, end: to.count, afterSpace: from.afterSpace, check: strip(p1.textContent), collapsed: range.collapsed || from.count === to.count, block: inBody ? blockAt(p1) : null, row: inBody ? p1.closest('tr') : null, body: inBody };
 	}
 
 	function showFields() {
-		var block = state.place ? state.place.block : (state.chip ? blockAt(state.chip.closest('p')) : null);
+		var block = state.place ? state.place.block : ((state.chip && !state.chip.closest('header, footer')) ? blockAt(state.chip.closest('p')) : null);
 		var table = block ? block.table : S.table, catalogue = catalogues[table];
 		if (block && !catalogue) { loadCatalogue(table); catalogue = { groups: [] }; }
 		$('dteFieldsTitle').textContent = text(block ? T.fieldsOfBlock : T.fieldsOf, tableLabels[table] || (catalogue.groups[0] ? catalogue.groups[0].label : table));
@@ -180,7 +189,9 @@
 				item.className = 'dteField' + (state.field === f.tag ? ' dteOn' : '');
 				item.textContent = f.label;
 				var code = document.createElement('small'); code.textContent = f.tag; item.appendChild(code);
-				item.addEventListener('mousedown', function(event) { event.preventDefault(); });	// the cursor stays in the document
+				item.setAttribute('draggable', 'true');
+				item.addEventListener('dragstart', function(event) { state.dragged = f.tag; event.dataTransfer.setData('text/plain', f.label); event.dataTransfer.effectAllowed = 'copy'; });
+				item.addEventListener('dragend', function() { state.dragged = null; });
 				item.addEventListener('click', function() { state.field = f.tag; refresh(); });
 				item.addEventListener('dblclick', function() { state.field = f.tag; insert(); });
 				list.appendChild(item);
@@ -209,12 +220,13 @@
 			else if (!place) { status = T.noCaret; }
 			else if (!place.collapsed) { status = T.selection; }
 			else if (place.block) { status = text(T.inBlock, tableLabels[place.block.table] || place.block.table); }
+			else if (!place.body) { status = T.inHeaderFooter; }
 			else { status = T.inText; }
 			if (place && !state.field) { status += ' ' + T.noField; }
 		}
 		$('dteStatus').textContent = status;
-		$('dteRepeatRow').disabled = state.busy || !place || !place.row || !!place.block || !$('dteRepeatTable').value;
-		$('dteRepeatBlock').disabled = state.busy || !place || !!place.block || !$('dteRepeatTable').value;
+		$('dteRepeatRow').disabled = state.busy || !place || !place.body || !place.row || !!place.block || !$('dteRepeatTable').value;
+		$('dteRepeatBlock').disabled = state.busy || !place || !place.body || !!place.block || !$('dteRepeatTable').value;
 		$('dteUndo').disabled = state.busy || !state.canUndo;
 		$('dteChanges').textContent = state.changes ? text(T.changes, state.changes) : T.noChanges;
 		$('dtePublish').disabled = !state.changes;
@@ -245,14 +257,15 @@
 	function insert() {
 		var place = state.place;
 		if (!place || !state.field || state.busy) { return; }
-		send([{ kind: 'text', p: place.p, start: place.start, end: place.end, after_space: place.afterSpace, check: place.check, text: '{{' + state.field + '}}' }]);
+		send([{ kind: 'text', part: place.part, p: place.p, start: place.start, end: place.end, after_space: place.afterSpace, check: place.check, text: '{{' + state.field + '}}' }]);
 	}
 	/** Edit removing a chip from its paragraph */
 	function removal(chip) {
 		var p = chip.closest('p'), range = document.createRange();
 		range.selectNodeContents(p); range.setEndBefore(chip);
 		var before = range.toString(), start = strip(before).length;
-		return { kind: 'text', p: paragraphs.indexOf(p), start: start, end: start + strip(chip.textContent).length, after_space: isSpace(before.charAt(before.length - 1)), check: strip(p.textContent), text: '' };
+		var where = whereIs(p);
+		return { kind: 'text', part: where.part, p: where.p, start: start, end: start + strip(chip.textContent).length, after_space: isSpace(before.charAt(before.length - 1)), check: strip(p.textContent), text: '' };
 	}
 	function remove() {
 		var chip = state.chip;
@@ -283,7 +296,25 @@
 	}
 
 	// the document shows a cursor and a selection, and refuses everything that would change it
-	['beforeinput', 'paste', 'drop', 'cut', 'dragstart'].forEach(function(name) { page.addEventListener(name, function(event) { event.preventDefault(); }); });
+	['beforeinput', 'paste', 'cut', 'dragstart'].forEach(function(name) { page.addEventListener(name, function(event) { event.preventDefault(); }); });
+	// a field dragged from the list is dropped where the pointer stands
+	page.addEventListener('dragover', function(event) { if (state.dragged) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
+	page.addEventListener('drop', function(event) {
+		event.preventDefault();
+		if (!state.dragged || state.busy) { return; }
+		var range = document.caretRangeFromPoint ? document.caretRangeFromPoint(event.clientX, event.clientY) : null;
+		if (!range && document.caretPositionFromPoint) {
+			var position = document.caretPositionFromPoint(event.clientX, event.clientY);
+			if (position) { range = document.createRange(); range.setStart(position.offsetNode, position.offset); }
+		}
+		if (!range) { return; }
+		range.collapse(true);
+		var selection = window.getSelection();
+		selection.removeAllRanges(); selection.addRange(range);
+		state.field = state.dragged; state.dragged = null; state.chip = null;
+		readSelection();
+		if (state.place) { insert(); } else { refresh(); }
+	});
 	page.addEventListener('keydown', function(event) {
 		if (event.ctrlKey || event.metaKey || event.key.indexOf('Arrow') === 0 || ['Home', 'End', 'PageUp', 'PageDown', 'Shift', 'Tab'].indexOf(event.key) >= 0) { return; }
 		event.preventDefault();
@@ -292,7 +323,7 @@
 	// the selection events of the browser: those also fire when the document loses or regains the focus.
 	page.addEventListener('mouseup', function(event) {
 		var chip = event.target.closest ? event.target.closest('.dtChip') : null;
-		if (chip && !chip.closest('header, footer')) {
+		if (chip) {
 			state.chip = chip; state.place = null; state.problem = null;
 			refresh();
 			return;

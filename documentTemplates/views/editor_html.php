@@ -18,7 +18,7 @@ $settings = [
 		'insert' => IdC::_t('Insert here'), 'replace' => IdC::_t('Replace the selection'), 'remove' => IdC::_t('Remove this field'), 'removeBlock' => IdC::_t('Remove this repeated part'),
 		'noCaret' => IdC::_t('Click in the document to place the cursor.'), 'noField' => IdC::_t('Choose a field in the list.'),
 		'inText' => IdC::_t('Cursor in the text.'), 'inBlock' => IdC::_t('Cursor in the part repeated for each: %1.'), 'selection' => IdC::_t('Text selected: it will be replaced by the field.'),
-		'severalParagraphs' => IdC::_t('The selection must stay inside one paragraph.'), 'headerFooter' => IdC::_t('Headers and footers are changed in Word; fields typed there between double braces work.'),
+		'severalParagraphs' => IdC::_t('The selection must stay inside one paragraph.'), 'inHeaderFooter' => IdC::_t('Cursor in the header or the footer.'),
 		'chip' => IdC::_t('Field selected: %1'), 'fieldsOf' => IdC::_t('Fields: %1'), 'fieldsOfBlock' => IdC::_t('Fields of the repeated part: %1'),
 		'repeatedFor' => IdC::_t('Repeated for each: %1'), 'loading' => IdC::_t('Loading the document…'), 'failed' => IdC::_t('The document could not be shown.'),
 		'changes' => IdC::_t('%1 change(s) not saved yet'), 'noChanges' => IdC::_t('No change yet'), 'end' => IdC::_t('end'),

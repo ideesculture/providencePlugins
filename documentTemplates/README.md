@@ -91,11 +91,14 @@ pas cliqué sur « Enregistrer comme nouvelle version ».
   liste de gauche propose les champs des fiches liées et ceux de la relation.
 - « Annuler la dernière modification » revient d'un pas.
 
-Limites : l'éditeur écrit des champs, pas du texte ; il ne travaille pas dans les en-têtes et pieds de
-page (les champs qu'on y tape dans Word fonctionnent) ; une sélection reste dans un seul paragraphe ;
-pas de glisser-déposer ; un champ posé comme contrôle de contenu de Word y apparaît avec son texte d'exemple, pas comme un champ. Près de tabulations, de numéros de page ou de caractères spéciaux, l'éditeur
-peut refuser un emplacement plutôt que d'écrire au mauvais endroit : la modification se fait alors
-dans Word.
+- On peut aussi glisser un champ de la liste et le déposer dans la page.
+- En-têtes et pieds de page : les champs s'y posent et s'y retirent comme ailleurs ; les parties
+  répétées n'y ont pas cours.
+
+Limites : l'éditeur écrit des champs, pas du texte ; une sélection reste dans un seul paragraphe ; un
+champ posé comme contrôle de contenu de Word y apparaît avec son texte d'exemple, pas comme un champ.
+Près de tabulations, de numéros de page ou de caractères spéciaux, l'éditeur peut refuser un
+emplacement plutôt que d'écrire au mauvais endroit : la modification se fait alors dans Word.
 
 ## Documents longs
 
