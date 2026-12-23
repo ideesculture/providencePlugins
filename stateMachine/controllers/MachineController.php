@@ -81,7 +81,7 @@ class MachineController extends ActionController {
 			if (!$this->typesInUse($machine)) { continue; }	// every type of the machine was withdrawn from this installation
 			$machines[$code] = [
 				'machine' => $machine,
-				'svg' => StateMachineDiagram::svg($this->config, $this->engine, $machine),
+				'svg' => ($machine['kind'] === 'manual') ? '' : StateMachineDiagram::svg($this->config, $this->engine, $machine),
 				'counts' => $this->counts($machine)
 			];
 		}
@@ -153,7 +153,7 @@ class MachineController extends ActionController {
 	# -------------------------------------------------------
 	public function Redraw() {
 		$this->administer(function() {
-			foreach($this->config->machines() as $machine) { if (!$this->typesInUse($machine)) { continue; } StateMachineDiagram::svg($this->config, $this->engine, $machine, true); }
+			foreach($this->config->machines() as $machine) { if (!$this->typesInUse($machine) || ($machine['kind'] === 'manual')) { continue; } StateMachineDiagram::svg($this->config, $this->engine, $machine, true); }
 			return IdC::_t('The diagrams were drawn again');
 		});
 	}

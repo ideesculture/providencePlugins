@@ -22,8 +22,9 @@ if (!place()) { $(function() { if (place()) { load(); } }); } else { load(); }
 function load() {
 	$.getJSON(settings.position).done(function(data) {
 		if (!data || !data.ok) { $box.remove(); return; }
-		draw(data);
+		if (data.kind === 'manual') { $box.remove(); } else { draw(data); }
 		history(data.history || []);
+		if (data.locked) { lock(); }
 	}).fail(function() { $box.remove(); });
 }
 
@@ -40,8 +41,20 @@ function history(rows) {
 		html += '<tr><td class="smHistoryDate">' + esc(rows[i].date) + '</td><td>' + esc(rows[i].from) + '</td><td><b>' + esc(rows[i].to) + '</b></td><td>' + esc(rows[i].reason) + '</td><td>' + esc(rows[i].origin) + '</td></tr>';
 	}
 	html += '</tbody></table></div>';
+	// the greyed form lives beside the label, inside the label block or after it, according to the theme
 	$bundle.children().not('.bundleLabel').hide();
-	$bundle.find('.bundleLabel').after(html);
+	$label.siblings().not('script').hide();
+	$bundle.find('.bundleLabel').first().after(html);
+}
+
+// A state that closes the form: nothing can be typed or saved until the record leaves it (by a
+// button of the timeline, which stays usable). This is a guard of the screen, not of the server.
+function lock() {
+	var $form = $('#mainContent .sectionBox form').first();
+	if (!$form.length || $form.hasClass('smLocked')) { return; }
+	$form.addClass('smLocked').attr('inert', '');
+	$('#mainContent .control-box').hide();
+	$box.append('<div class="smLockNote">' + esc(settings.texts.locked) + '</div>');
 }
 
 function draw(data) {
@@ -76,8 +89,10 @@ function draw(data) {
 		html += '<span>' + esc(fill(settings.texts.waiting, data.next.to_label)) + '</span>';
 		for (i = 0; i < data.next.tests.length; i++) {
 			var test = data.next.tests[i];
-			html += '<span class="smCheck ' + (test.ok ? 'smOk' : 'smKo') + '"><i>' + (test.ok ? '✓' : '✗') + '</i>' + esc(test.label)
-				+ (test.total !== null ? ' ' + test.count + ' / ' + test.total : '') + '</span>';
+			var names = (!test.ok && test.missing && test.missing.length) ? test.missing.join(', ') + (test.missing_more ? ' ' + fill(settings.texts.more, test.missing_more) : '') : '';
+			html += '<span class="smCheck ' + (test.ok ? 'smOk' : (test.advisory ? 'smAdvice' : 'smKo')) + '"' + (test.advisory && !test.ok ? ' title="' + esc(settings.texts.advisory) + '"' : '') + '><i>' + (test.ok ? '✓' : (test.advisory ? '!' : '✗')) + '</i>' + esc(test.label)
+				+ (test.total !== null ? ' ' + test.count + ' / ' + test.total : '')
+				+ (names ? ' <a href="#" class="smNames" data-names="' + esc(names) + '">' + esc(settings.texts.which) + '</a>' : '') + '</span>';
 		}
 	}
 	if (data.buttons.length) {
@@ -99,12 +114,20 @@ function draw(data) {
 		return window.confirm(fill(settings.texts.confirm, $(this).attr('data-label')));
 	});
 	$box.find('.smHelp').on('click', function() { schema(data); return false; });
+	// the objects a count is waiting for, shown under the timeline on request
+	$box.find('.smNames').on('click', function() {
+		var $list = $box.find('.smNamesList');
+		if (!$list.length) { $list = $('<div class="smNamesList"></div>').appendTo($box); }
+		var text = $(this).attr('data-names');
+		if ($list.is(':visible') && $list.text() === text) { $list.hide(); } else { $list.text(text).show(); }
+		return false;
+	});
 }
 
 // A counter inside the current step when its next transition counts objects (32 / 40)
 function counter(tests) {
 	for (var i = 0; i < tests.length; i++) {
-		if (tests[i].total !== null && !tests[i].ok) { return ' · ' + tests[i].count + ' / ' + tests[i].total; }
+		if (tests[i].total !== null && !tests[i].ok && !tests[i].advisory) { return ' · ' + tests[i].count + ' / ' + tests[i].total; }
 	}
 	return '';
 }

@@ -3,9 +3,13 @@
  * Evaluates the conditions of a transition on a record.
  *
  * Every test returns ['ok' => bool, 'label' => string, 'count' => int|null, 'total' => int|null]:
- * count and total are set by the tests that count objects, and shown as "32 / 40".
+ * count and total are set by the tests that count objects, and shown as "32 / 40"; they then come with
+ * 'missing', the names of the first objects that do not pass. 'advisory' marks a test that informs only.
  */
 class StateMachineConditions {
+	# -------------------------------------------------------
+	/** Objects named when a count is not complete */
+	const NAMED = 8;
 	# -------------------------------------------------------
 	/**
 	 * @param BaseModel $t_record
@@ -19,17 +23,41 @@ class StateMachineConditions {
 		foreach($conditions as $code => $condition) {
 			if (!is_array($condition)) { continue; }
 			try {
+				// a condition may apply to some records only (a return date for a treatment done outside)
+				if (is_array($condition['only_if'] ?? null) && !self::applies($t_record, $condition['only_if'])) { continue; }
 				$result = self::test($t_record, $condition, $context);
 			} catch (Throwable $e) {
 				// a condition that cannot be evaluated (element removed, type retired) never holds
 				$result = ['ok' => false, 'count' => null, 'total' => null];
 			}
+			if (!empty($result['skip'])) { continue; }	// names something this installation does not have
 			if (!empty($condition['not'])) { $result['ok'] = !$result['ok']; }
 			$result['label'] = (string)($condition['label'] ?? $code);
+			// an advisory condition is shown and counted, and never holds the record back
+			$result['advisory'] = !empty($condition['advisory']);
 			$tests[(string)$code] = $result;
-			if (!$result['ok']) { $ok = false; }
+			if (!$result['ok'] && !$result['advisory']) { $ok = false; }
 		}
 		return ['ok' => $ok, 'tests' => $tests];
+	}
+	# -------------------------------------------------------
+	/** Does a record match { element = code, value_in = [codes], not = 1 }? Used by "only_if". */
+	private static function applies(BaseModel $t_record, array $spec) : bool {
+		$wanted = array_map('strval', is_array($spec['value_in'] ?? null) ? $spec['value_in'] : [(string)($spec['value_in'] ?? '')]);
+		$values = (array)$t_record->get(self::spec($t_record->tableName(), (string)($spec['element'] ?? '')), ['returnAsArray' => true, 'convertCodesToIdno' => true]);
+		$match = sizeof(array_intersect(array_map('strval', $values), $wanted)) > 0;
+		return empty($spec['not']) ? $match : !$match;
+	}
+	# -------------------------------------------------------
+	/** Ids of relationship type codes between two tables; codes that do not exist are left out */
+	private static function relationshipTypeIDs(string $table, string $other, array $codes) : array {
+		$path = Datamodel::getPath($table, $other);
+		$rel_table = (is_array($path) && (sizeof($path) === 3)) ? array_keys($path)[1] : null;
+		if (!$rel_table || !($t_rel = Datamodel::getInstance($rel_table, true))) { return []; }
+		$ids = [];
+		$qr = (new Db())->query("SELECT type_id, type_code FROM ca_relationship_types WHERE table_num = ?", [(int)$t_rel->tableNum()]);
+		while($qr->nextRow()) { if (in_array((string)$qr->get('type_code'), $codes, true)) { $ids[(string)$qr->get('type_code')] = (int)$qr->get('type_id'); } }
+		return $ids;
 	}
 	# -------------------------------------------------------
 	private static function test(BaseModel $t_record, array $condition, array $context) : array {
@@ -66,11 +94,26 @@ class StateMachineConditions {
 			$spec = (array)$condition['related'];
 			$other = (string)($spec['table'] ?? '');
 			if (!($t_other = Datamodel::getInstance($other, true))) { return $result; }
-			$options = ['returnAsArray' => true];
+			$options = [];
 			$types = array_values(array_filter((array)($spec['types'] ?? []), 'strlen'));
-			if (sizeof($types)) { $options['restrictToRelationshipTypes'] = $types; }
-			$ids = array_filter((array)$t_record->get("{$other}.".$t_other->primaryKey(), $options));
-			$result['ok'] = sizeof($ids) > 0;
+			if (sizeof($types)) {
+				// the roles named do not exist on this installation: the condition does not apply
+				if (!sizeof(self::relationshipTypeIDs($table, $other, $types))) { return ['ok' => true, 'skip' => true, 'count' => null, 'total' => null]; }
+				$options['restrictToRelationshipTypes'] = $types;
+			}
+			$relations = (array)$t_record->getRelatedItems($other, $options);
+			// "relation_filled": the relationship itself must carry a value (the date of an authorisation);
+			// ignored while that element does not exist
+			$wanted = (string)($spec['relation_filled'] ?? '');
+			$path = Datamodel::getPath($table, $other);
+			$rel_table = (is_array($path) && (sizeof($path) === 3)) ? array_keys($path)[1] : null;
+			if (!strlen($wanted) || !$rel_table || !ca_metadata_elements::getElementID($wanted)) {
+				$result['ok'] = sizeof($relations) > 0;
+				return $result;
+			}
+			foreach($relations as $relation) {
+				if (($t_rel = self::load($rel_table, (int)($relation['relation_id'] ?? 0))) && strlen(trim((string)$t_rel->get("{$rel_table}.{$wanted}")))) { $result['ok'] = true; break; }
+			}
 			return $result;
 		}
 		if (isset($condition['expression'])) {
@@ -134,6 +177,13 @@ class StateMachineConditions {
 		$options = [];
 		if (is_array($condition['through'] ?? null) && sizeof($condition['through'])) { $options['restrictToRelationshipTypes'] = $condition['through']; }
 
+		$path = Datamodel::getPath($table, 'ca_objects');
+		$rel_table = (is_array($path) && (sizeof($path) === 3)) ? array_keys($path)[1] : null;
+		// relationships whose own status says the object is out of the file (withdrawn from a loan) do not count
+		$ignored = array_map('strval', array_filter((array)($condition['ignored_statuses'] ?? []), 'strlen'));
+		$status_element = (string)($condition['status_element'] ?? '');
+		$filter = sizeof($ignored) && $rel_table && $status_element && ca_metadata_elements::getElementID($status_element);
+
 		// object_id => relationships (relation table instance ids) with the record or its children
 		$objects = [];
 		foreach($record_ids as $record_id) {
@@ -141,36 +191,44 @@ class StateMachineConditions {
 			if (!$t) { continue; }
 			foreach((array)$t->getRelatedItems('ca_objects', $options) as $rel) {
 				if (!($object_id = (int)($rel['object_id'] ?? 0))) { continue; }
+				if ($filter && ($t_rel = self::load($rel_table, (int)($rel['relation_id'] ?? 0)))
+					&& in_array((string)$t_rel->get("{$rel_table}.{$status_element}", ['convertCodesToIdno' => true]), $ignored, true)) { continue; }
 				$objects[$object_id][] = (int)($rel['relation_id'] ?? 0);
 			}
 		}
 		$total = sizeof($objects);
 		$passing = 0;
+		$passed = [];	// object_id => true
 
 		if (isset($condition['has_record']) && is_array($condition['has_record'])) {
 			$covered = self::objectsWithRecord($table, $record_ids, $condition['has_record']);
-			$passing = sizeof(array_intersect(array_keys($objects), $covered));
+			foreach(array_intersect(array_keys($objects), $covered) as $object_id) { $passed[(int)$object_id] = true; }
+			$passing = sizeof($passed);
 		} elseif (isset($condition['relation_filled']) || isset($condition['relation_date_reached'])) {
-			$path = Datamodel::getPath($table, 'ca_objects');
-			$rel_table = (is_array($path) && (sizeof($path) === 3)) ? array_keys($path)[1] : null;
 			$code = (string)($condition['relation_filled'] ?? $condition['relation_date_reached']);
-			foreach($objects as $relation_ids) {
+			foreach($objects as $object_id => $relation_ids) {
 				foreach($relation_ids as $relation_id) {
 					if (!$rel_table || !($t_rel = self::load($rel_table, $relation_id))) { continue; }
 					if (isset($condition['relation_filled'])) {
-						if (strlen(trim((string)$t_rel->get("{$rel_table}.{$code}")))) { $passing++; continue 2; }
+						if (strlen(trim((string)$t_rel->get("{$rel_table}.{$code}")))) { $passing++; $passed[(int)$object_id] = true; continue 2; }
 					} else {
 						$bounds = self::dateBounds($t_rel, "{$rel_table}.{$code}");
-						if (!is_null($bounds) && ($bounds['start'] <= time())) { $passing++; continue 2; }
+						if (!is_null($bounds) && ($bounds['start'] <= time())) { $passing++; $passed[(int)$object_id] = true; continue 2; }
 					}
 				}
 			}
 		} else {
 			$passing = $total;		// no test: the objects only have to be there
+			$passed = array_fill_keys(array_keys($objects), true);
 		}
 
 		$ok = (($condition['objects'] ?? 'all') === 'any') ? ($passing > 0) : (($total > 0) && ($passing === $total));
-		return ['ok' => $ok, 'count' => $passing, 'total' => $total];
+		// the objects still expected, by name, so that the user does not have to look for them
+		$missing = [];
+		foreach(array_slice(array_diff(array_keys($objects), array_keys($passed)), 0, self::NAMED) as $object_id) {
+			if ($t_object = self::load('ca_objects', (int)$object_id)) { $missing[] = trim((string)$t_object->getLabelForDisplay().' ('.(string)$t_object->get('ca_objects.idno').')'); }
+		}
+		return ['ok' => $ok, 'count' => $passing, 'total' => $total, 'missing' => $missing, 'missing_more' => max(0, $total - $passing - sizeof($missing))];
 	}
 	# -------------------------------------------------------
 	/** Objects covered by a record of the wanted kind linked to one of the given records */

@@ -72,7 +72,7 @@ $button = function(string $action, string $label) {
 			print "<span class='smCount' style='background:#".htmlspecialchars((string)($machine['states'][$state]['color'] ?? '607D8B'), ENT_QUOTES)."'>".htmlspecialchars($o_engine->stateLabel($machine, (string)$state), ENT_QUOTES)."<b>{$count}</b></span>";
 		}
 		print "</div>";
-		print "<div class='smDiagram'>".$info['svg']."</div>";
+		print strlen($info['svg']) ? "<div class='smDiagram'>".$info['svg']."</div>" : "<div class='smMeta'>".IdC::_t('Status typed by hand: only its history is kept.')."</div>";
 		print "</div>";
 	}
 ?>

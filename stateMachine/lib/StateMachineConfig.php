@@ -83,6 +83,8 @@ class StateMachineConfig {
 				'policy' => (string)$o_conf->get('policy'),
 				'outputs' => $o_conf->getAssoc('outputs') ?: [],
 				'rules' => $o_conf->getAssoc('rules') ?: [],
+				// relationships with objects left out of every count (an object withdrawn from a loan)
+				'object_filter' => $o_conf->getAssoc('object_filter') ?: [],
 				'states' => [],
 				'transitions' => [],
 				'watch' => $o_conf->getAssoc('watch') ?: []
@@ -91,11 +93,28 @@ class StateMachineConfig {
 			foreach($o_conf->getAssoc('states') ?: [] as $state => $info) {
 				$machine['states'][(string)$state] = is_array($info) ? $info : [];
 			}
+			// a "manual" machine only keeps the history of a status typed by hand: its states are the items of
+			// the status list, whatever they are
+			if (($machine['kind'] === 'manual') && !sizeof($machine['states'])) {
+				try {
+					$list_id = ca_metadata_elements::getElementListID($machine['status_element']);
+					foreach(($list_id ? (caExtractValuesByUserLocale((new ca_lists())->getItemsForList($list_id) ?: []) ?: []) : []) as $item) {
+						if (strlen($idno = (string)($item['idno'] ?? ''))) { $machine['states'][$idno] = ['label' => (string)($item['name_singular'] ?? $idno)]; }
+					}
+				} catch (Throwable $e) { /* list not readable yet: no state, the machine stays silent */ }
+				$machine['layout'] = 'set';
+			}
 			foreach($o_conf->getAssoc('transitions') ?: [] as $t_code => $t) {
 				if (!is_array($t) || !isset($t['to']) || !isset($machine['states'][(string)$t['to']])) { continue; }
 				$from = $t['from'] ?? array_keys($machine['states']);
 				$t['from'] = array_values(array_filter(is_array($from) ? $from : [$from], fn($s) => isset($machine['states'][(string)$s])));
 				$t['when'] = is_array($t['when'] ?? null) ? $t['when'] : [];
+				foreach($t['when'] as $c_code => $condition) {
+					if (is_array($condition) && isset($condition['objects']) && !isset($condition['ignored_statuses']) && sizeof($machine['object_filter'])) {
+						$t['when'][$c_code]['status_element'] = (string)($machine['object_filter']['status_element'] ?? '');
+						$t['when'][$c_code]['ignored_statuses'] = (array)($machine['object_filter']['ignored_statuses'] ?? []);
+					}
+				}
 				$machine['transitions'][(string)$t_code] = $t;
 			}
 			$this->machines[(string)$code] = $machine;

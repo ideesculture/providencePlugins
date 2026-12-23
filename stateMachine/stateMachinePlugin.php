@@ -164,6 +164,8 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 				'confirm' => IdC::_t('Apply this decision: %1?'),
 				'missing' => IdC::_t('Missing: %1'),
 				'here' => IdC::_t('You are here'),
+				'locked' => IdC::_t('This record is closed in its current status: use the button above to reopen it before changing it.'),
+				'which' => IdC::_t('which ones?'), 'more' => IdC::_t('and %1 more'), 'advisory' => IdC::_t('Expected, but does not hold the record back'),
 				'close' => IdC::_t('Close'),
 				'legend' => IdC::_t('Coloured: steps this record went through. Outlined: where it stands.')
 			]

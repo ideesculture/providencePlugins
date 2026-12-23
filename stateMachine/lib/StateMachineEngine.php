@@ -114,6 +114,7 @@ class StateMachineEngine {
 		if (!($machine = $this->machineFor($t_record)) || !StateMachineStore::installed()) { return false; }
 		if ($t_record->hasField('deleted') && (bool)$t_record->get('deleted')) { return false; }
 		if ($machine['kind'] === 'derived') { return $this->processDerived($t_record, $machine, $context); }
+		if ($machine['kind'] === 'manual') { return $this->processManual($t_record, $machine); }
 
 		$table_num = (int)$t_record->tableNum();
 		$row_id = (int)$t_record->getPrimaryKey();
@@ -167,7 +168,7 @@ class StateMachineEngine {
 			} else {
 				// backward: what justified the state no longer holds
 				$failing = [];
-				foreach(($replay['blocked']['tests'] ?? []) as $test) { if (!$test['ok']) { $failing[] = $test['label']; } }
+				foreach(($replay['blocked']['tests'] ?? []) as $test) { if (!$test['ok'] && empty($test['advisory'])) { $failing[] = $test['label']; } }
 				$steps[] = [
 					'from' => $position, 'to' => $target, 'mode' => 'auto', 'transition' => $replay['blocked']['transition'] ?? null,
 					'reason' => IdC::_t('No longer true: %1', join(', ', $failing) ?: '?'), 'origin' => $origin
@@ -176,6 +177,23 @@ class StateMachineEngine {
 		}
 		if (!sizeof($steps)) { return false; }
 		return $this->write($t_record, $machine, $steps);
+	}
+	# -------------------------------------------------------
+	/**
+	 * A status the users type themselves, with no rule: the machine only writes the history, one entry
+	 * each time the status found differs from the last one it saw.
+	 */
+	private function processManual(BaseModel $t_record, array $machine) : bool {
+		$table_num = (int)$t_record->tableNum();
+		$row_id = (int)$t_record->getPrimaryKey();
+		$log = StateMachineStore::logOf($table_num, $row_id);
+		$last = sizeof($log) ? end($log) : null;
+		$current = $this->stateOf($t_record, $machine);
+		if (!strlen($current) || ($last && ((string)$last['to_state'] === $current))) { return false; }
+		$user = $this->lastEditor($t_record);
+		$step = ['from' => $last ? (string)$last['to_state'] : null, 'to' => $current, 'mode' => $last ? 'manual' : 'init',
+			'reason' => $last ? IdC::_t('Status set by hand') : IdC::_t('First status'), 'origin_text' => $user['name'], 'user_id' => $user['id']];
+		return $this->write($t_record, $machine, [$step]);
 	}
 	# -------------------------------------------------------
 	private function processDerived(BaseModel $t_record, array $machine, array $context) : bool {
@@ -221,7 +239,7 @@ class StateMachineEngine {
 		$log = StateMachineStore::logOf((int)$t_record->tableNum(), (int)$t_record->getPrimaryKey());
 		$result = StateMachineConditions::evaluate($t_record, $transition['when'], $this->loopContext($log, $current));
 		if (!$result['ok']) {
-			$failing = array_map(fn($t) => $t['label'], array_filter($result['tests'], fn($t) => !$t['ok']));
+			$failing = array_map(fn($t) => $t['label'], array_filter($result['tests'], fn($t) => !$t['ok'] && empty($t['advisory'])));
 			return ['ok' => false, 'message' => IdC::_t('Missing: %1', join(', ', $failing))];
 		}
 		$sets = [];
@@ -285,6 +303,10 @@ class StateMachineEngine {
 			return false;
 		}
 		foreach($steps as $step) {
+			$report = $machine['transitions'][(string)($step['transition'] ?? '')]['report'] ?? null;
+			if (is_array($report)) { $this->report($t_record, $report); }
+		}
+		foreach($steps as $step) {
 			StateMachineStore::log([
 				'table_num' => $table_num, 'row_id' => $row_id, 'machine' => $machine['code'],
 				'from' => $step['from'] ?? null, 'to' => $step['to'], 'transition' => $step['transition'] ?? null, 'mode' => $step['mode'],
@@ -293,6 +315,44 @@ class StateMachineEngine {
 			]);
 		}
 		return true;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Copies values of a record to the records linked to it, when a transition says so (the condition
+	 * found by a report, written on the object once the report is validated).
+	 *
+	 *   report = { to = ca_objects, only_newer = proc_dates_reelles, values = { target element = source element or ^template } }
+	 *
+	 * A target element that does not exist, or is not bound to the type of the linked record, is left out.
+	 * With only_newer, a linked record whose target date is later than the date of this record is left alone.
+	 */
+	private function report(BaseModel $t_record, array $report) : void {
+		global $g_ui_locale_id;
+		$table = $t_record->tableName();
+		$other = (string)($report['to'] ?? '');
+		$values = is_array($report['values'] ?? null) ? $report['values'] : [];
+		if (!Datamodel::tableExists($other) || !sizeof($values)) { return; }
+		$date_source = (string)($report['only_newer'] ?? '');
+		$date_target = $date_source ? (string)(array_search($date_source, $values, true) ?: '') : '';
+		$own = $date_source ? StateMachineConditions::dateBounds($t_record, "{$table}.{$date_source}") : null;
+		foreach(array_unique(array_map('intval', (array)$t_record->getRelatedItems($other, ['returnAs' => 'ids']))) as $other_id) {
+			if (!($t_other = StateMachineConditions::load($other, $other_id)) || ($t_other->hasField('deleted') && (bool)$t_other->get('deleted'))) { continue; }
+			if ($own && $date_target && ($theirs = StateMachineConditions::dateBounds($t_other, "{$other}.{$date_target}")) && ($theirs['start'] > $own['start'])) { continue; }
+			$changed = false;
+			foreach($values as $target => $source) {
+				$target = (string)$target; $source = (string)$source;
+				if (!ca_metadata_elements::getElementID($target) || !$this->elementApplies($t_other, $target)) { continue; }
+				$value = (strpos($source, '^') !== false)
+					? trim(strip_tags((string)$t_record->getWithTemplate($source)))
+					: trim((string)$t_record->get("{$table}.{$source}", ['convertCodesToIdno' => true]));
+				if (!strlen($value)) { continue; }
+				$t_other->replaceAttribute(['locale_id' => $g_ui_locale_id, $target => $value], $target);
+				$changed = true;
+			}
+			if (!$changed) { continue; }
+			$t_other->update();
+			if ($t_other->numErrors()) { caLogEvent('ERR', 'stateMachine: report to '.$other.' '.$other_id.': '.join('; ', $t_other->getErrors()), 'StateMachineEngine::report'); }
+		}
 	}
 	# -------------------------------------------------------
 	/** Is an element bound to the type of a record? */
@@ -358,6 +418,8 @@ class StateMachineEngine {
 			'current' => $current, 'current_label' => $this->stateLabel($machine, $current),
 			'states' => [], 'exit' => null, 'at' => $current, 'mentions' => [], 'next' => null, 'buttons' => [], 'detail' => null,
 			'visited' => array_values(array_unique(array_filter(array_merge(array_column($log, 'from_state'), array_column($log, 'to_state'))))),
+			// a state can ask for the editing form to be closed (a validated report is reopened before it is changed)
+			'locked' => !empty($machine['states'][$current]['locked']),
 		];
 		$trunk = ($machine['layout'] === 'set') ? array_keys($machine['states']) : StateMachineConfig::trunk($machine);
 		foreach($trunk as $state) {
@@ -379,6 +441,7 @@ class StateMachineEngine {
 			$mention = (string)($machine['transitions'][$code]['mention'] ?? '') ?: IdC::_t('went back');
 			$described['mentions'][] = ($count > 1) ? IdC::_t('%1 %2 times', $mention, $count) : IdC::_t('%1 once', $mention);
 		}
+		if ($machine['kind'] === 'manual') { return $described; }
 		if ($machine['kind'] === 'derived') {
 			$parts = [];
 			foreach(['record', 'return'] as $key) {
@@ -402,7 +465,7 @@ class StateMachineEngine {
 			$result = StateMachineConditions::evaluate($t_record, $transition['when'], $this->loopContext($log, $current));
 			$described['buttons'][] = [
 				'code' => (string)$code, 'label' => (string)$transition['button'], 'style' => (string)($transition['style'] ?? ''), 'enabled' => $result['ok'],
-				'missing' => array_values(array_map(fn($t) => $t['label'], array_filter($result['tests'], fn($t) => !$t['ok'])))
+				'missing' => array_values(array_map(fn($t) => $t['label'], array_filter($result['tests'], fn($t) => !$t['ok'] && empty($t['advisory']))))
 			];
 		}
 		return $described;
