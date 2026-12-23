@@ -94,6 +94,31 @@ class TrackingViewsEngine {
 		return $sql;
 	}
 	# -------------------------------------------------------
+	/**
+	 * SQL keeping the records linked to the person the connected user is: { related = ca_entities, through = [roles] }.
+	 * The person is the entity attached to the user account (ca_users.entity_id); without one, nothing is kept.
+	 */
+	private function mineSql(BaseModel $t_instance, array $mine) : string {
+		$t_related = Datamodel::getInstance((string)($mine['related'] ?? 'ca_entities'), true);
+		$relation = $t_related ? (string)$t_instance->getRelationshipTableName($t_related->tableName()) : '';
+		$own_id = ($this->user && $this->user->hasField('entity_id')) ? (int)$this->user->get('entity_id') : 0;
+		if (!$t_related || !$relation || !$own_id || ($t_related->tableName() !== 'ca_entities')) { return ' AND 0'; }
+		$pk = $t_instance->primaryKey(); $related_pk = $t_related->primaryKey();
+		$sql = " AND EXISTS (SELECT 1 FROM $relation m WHERE m.$pk = t.$pk AND m.$related_pk = $own_id";
+		if (sizeof($through = array_values(array_filter((array)($mine['through'] ?? []), 'strlen')))) {
+			$type_ids = [];
+			$qr = $this->db->query("SELECT type_id, type_code FROM ca_relationship_types WHERE table_num = ?", [(int)Datamodel::getTableNum($relation)]);
+			while($qr->nextRow()) { if (in_array($qr->get('type_code'), $through, true)) { $type_ids[] = (int)$qr->get('type_id'); } }
+			$sql .= " AND m.type_id IN (".(sizeof($type_ids) ? join(',', $type_ids) : '0').")";
+		}
+		return $sql.')';
+	}
+	# -------------------------------------------------------
+	/** True when a view is about the connected user and the account is attached to no person */
+	public function needsPerson(string $code) : bool {
+		return is_array($this->views[$code]['mine'] ?? null) && !(($this->user && $this->user->hasField('entity_id')) ? (int)$this->user->get('entity_id') : 0);
+	}
+	# -------------------------------------------------------
 	/** SQL expression giving the due date of a row, 'NULL' when the view has none */
 	private function dueSql(array $view, int $table_num, string $row, string $on) : string {
 		$due = is_array($view['due'] ?? null) ? $view['due'] : [];
@@ -112,6 +137,7 @@ class TrackingViewsEngine {
 		$kind = (string)($view['kind'] ?? 'records');
 		$types = array_values(array_filter((array)($view['types'] ?? []), 'strlen'));
 		$where = $this->typeSql($table, 't', $types).$this->whereSql((array)($view['where'] ?? []), $table_num, "t.$pk");
+		if (is_array($view['mine'] ?? null)) { $where .= $this->mineSql($t_instance, $view['mine']); }
 		$rows = [];
 		if ($kind === 'records') {
 			$qr = $this->db->query("SELECT t.$pk AS record_id, ".$this->dueSql($view, $table_num, "t.$pk", 'record')." AS due FROM $table t WHERE 1 $where");

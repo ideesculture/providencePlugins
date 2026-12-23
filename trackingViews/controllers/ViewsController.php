@@ -26,7 +26,7 @@ class ViewsController extends ActionController {
 		$views = [];
 		foreach($this->engine->views() as $code => $view) {
 			if (!is_array($view)) { continue; }
-			$views[$code] = ['label' => (string)($view['label'] ?? $code), 'comment' => (string)($view['comment'] ?? '')] + $this->engine->count((string)$code);
+			$views[$code] = ['label' => (string)($view['label'] ?? $code), 'comment' => (string)($view['comment'] ?? '').($this->engine->needsPerson((string)$code) ? ' '.IdC::_t('No person is attached to your user account: nothing can be listed for you.') : '')] + $this->engine->count((string)$code);
 		}
 		$this->view->setVar('views', $views);
 		$this->render('index_html.php');
@@ -44,6 +44,7 @@ class ViewsController extends ActionController {
 		$this->view->setVar('code', $code);
 		$this->view->setVar('definition', $views[$code]);
 		$this->view->setVar('table', $table);
+		$this->view->setVar('needs_person', $this->engine->needsPerson($code));
 		$this->render('show_html.php');
 	}
 	# -------------------------------------------------------

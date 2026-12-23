@@ -11,6 +11,9 @@ $group = ($table['kind'] === 'group');
 	<div class="tvCrumb"><a href="<?= $e(caNavUrl($this->request, 'trackingViews', 'Views', 'Index')); ?>">← <?= $e(IdC::_t('Follow-up')); ?></a></div>
 	<h1><?= $e($definition['label'] ?? $code); ?> <span class="tvTotal"><?= (int)$table['total']; ?></span></h1>
 	<p class="tvMuted"><?= $e($definition['comment'] ?? ''); ?></p>
+<?php if ($this->getVar('needs_person')) { ?>
+	<p class="tvMuted"><strong><?= $e(IdC::_t('No person is attached to your user account: nothing can be listed for you.')); ?></strong> <?= $e(IdC::_t("An administrator can attach one in your user record.")); ?></p>
+<?php } ?>
 	<div class="tvBar">
 		<a class="tvButton" href="<?= $e(caNavUrl($this->request, 'trackingViews', 'Views', 'Csv', ['view' => $code])); ?>"><?= $e(IdC::_t('Export (CSV)')); ?></a>
 <?php if (sizeof($table['lines']) < $table['total']) { ?><span class="tvMuted"><?= $e(IdC::_t('The first %1 rows are shown; the export holds them all.', sizeof($table['lines']))); ?></span><?php } ?>
