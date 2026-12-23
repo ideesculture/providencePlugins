@@ -1,0 +1,38 @@
+.dtAdmin { padding: 10px 20px 40px 20px; }
+.dtAdmin h1 { font-size: 20px; margin: 0 0 6px 0; }
+.dtAdmin h2 { font-size: 16px; margin: 34px 0 8px 0; padding-top: 14px; border-top: 1px solid #ddd; }
+.dtAdmin h3 { font-size: 14px; margin: 22px 0 4px 0; }
+.dtAdmin .dtIntro { color: #444; max-width: 760px; }
+.dtAdmin .dtMuted { color: #666; font-size: 12px; }
+.dtAdmin .dtCrumb { font-size: 12px; margin-bottom: 8px; }
+.dtAdmin .dtBar { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+.dtAdmin .dtButton { display: inline-block; border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; padding: 7px 12px; font-size: 12px; cursor: pointer; text-decoration: none; }
+.dtAdmin .dtButton.dtDanger { background: #b3261e; }
+.dtAdmin .dtLink { border: 0; background: none; color: #1b6f7a; cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline; }
+.dtAdmin .dtTable { width: 100%; table-layout: auto; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.dtAdmin .dtTable th { text-align: left; font-weight: 600; font-size: 12px; color: #555; border-bottom: 2px solid #ccc; padding: 6px 8px; }
+.dtAdmin .dtTable td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; vertical-align: top; }
+.dtAdmin .dtTable code { background: #f3f3f3; padding: 1px 4px; border-radius: 2px; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+.dtAdmin .dtHelp td:first-child { white-space: nowrap; }
+.dtAdmin .dtEmpty { color: #777; font-style: italic; }
+.dtAdmin .dtActions { text-align: right; white-space: nowrap; }
+.dtAdmin .dtActions form { display: inline; margin-left: 10px; }
+.dtAdmin .dtTag { display: inline-block; border-radius: 10px; background: #e6e6e6; color: #444; font-size: 11px; padding: 1px 8px; }
+.dtAdmin .dtTag.dtTagOn { background: #2e7d32; color: #fff; }
+.dtAdmin .dtWarning { background: #fff3cd; border: 1px solid #e0c36a; padding: 8px 12px; border-radius: 3px; margin: 10px 0; }
+.dtAdmin .dtOk { background: #e6f4ea; border: 1px solid #9ccc9f; padding: 8px 12px; border-radius: 3px; margin: 10px 0; }
+.dtAdmin .dtProblem { color: #b3261e; margin: 4px 0; }
+.dtAdmin .dtRowProblem td { background: #fdecea; }
+.dtAdmin .dtIndent { color: #888; padding-left: 14px; }
+.dtAdmin .dtField { display: flex; gap: 14px; margin: 10px 0; align-items: flex-start; }
+.dtAdmin .dtField > label { width: 150px; flex: none; font-weight: 600; padding-top: 4px; }
+.dtAdmin .dtField input[type=text], .dtAdmin .dtPreview input[type=text] { padding: 5px 6px; border: 1px solid #bbb; border-radius: 3px; }
+.dtAdmin .dtField input[name=note] { margin-top: 6px; display: block; }
+.dtAdmin .dtChecks label { display: inline-block; margin: 3px 14px 3px 0; font-weight: normal; }
+.dtAdmin .dtPreview { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.dtAdmin .dtSamples { font-size: 12px; margin: 6px 0; }
+.dtAdmin .dtSamples a { display: inline-block; margin: 3px 6px 3px 0; padding: 3px 9px; border: 1px solid #1b6f7a; border-radius: 12px; color: #1b6f7a; text-decoration: none; }
+.dtAdmin .dtStatus { display: inline-block; border-radius: 10px; padding: 1px 9px; font-size: 11px; color: #fff; background: #78909c; }
+.dtAdmin .dtStatus_done { background: #2e7d32; }
+.dtAdmin .dtStatus_error { background: #b3261e; }
+.dtAdmin .dtStatus_running { background: #ef6c00; }

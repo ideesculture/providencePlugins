@@ -1,0 +1,114 @@
+<?php
+/**
+ * documentTemplates: documents produced from Word templates the museum prepares itself.
+ *
+ * A template is a .docx file holding tags (see lib/DocxMerger.php and the README). It is uploaded from
+ * the "Document templates" screen, every upload keeps the earlier versions, and the document is
+ * produced from the inspector of a record, as PDF or as Word. No type, list or element is written in
+ * the code: a template names its table and record types, its tags name the fields.
+ */
+require_once(__DIR__.'/lib/DocumentTemplatesConfig.php');
+require_once(__DIR__.'/lib/DocumentTemplatesStore.php');
+require_once(__DIR__.'/lib/DocxMerger.php');
+require_once(__DIR__.'/lib/DocumentTemplatesResolver.php');
+require_once(__DIR__.'/lib/DocumentTemplatesConverter.php');
+require_once(__DIR__.'/lib/DocumentTemplatesGenerator.php');
+require_once(__DIR__.'/lib/DocxEditor.php');
+require_once(__DIR__.'/lib/DocumentTemplatesFields.php');
+
+class documentTemplatesPlugin extends BaseApplicationPlugin {
+	# -------------------------------------------------------
+	/** @var DocumentTemplatesConfig */
+	private $opo_config;
+	/** @var string */
+	private $ops_plugin_path;
+	# -------------------------------------------------------
+	public function __construct($ps_plugin_path) {
+		$this->ops_plugin_path = $ps_plugin_path;
+		$this->description = _t('Produces documents (loan agreement, list of works, condition reports) from Word templates the museum prepares itself.');
+		parent::__construct();
+		$this->opo_config = DocumentTemplatesConfig::instance($ps_plugin_path);
+		self::loadTranslations($ps_plugin_path);
+	}
+	# -------------------------------------------------------
+	public static function loadTranslations(string $plugin_path) : void {
+		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
+		if (!IdC::registered('documentTemplates')) { IdC::registerFile('documentTemplates', $plugin_path.'/conf/documentTemplates_translations.conf'); }
+	}
+	# -------------------------------------------------------
+	/** Called while plugins load: no model may be used here */
+	public function checkStatus() {
+		return [
+			'description' => $this->getDescription(),
+			'errors' => [],
+			'warnings' => [],
+			'available' => $this->opo_config->enabled()
+		];
+	}
+	# -------------------------------------------------------
+	/** Documents waiting in the background are produced by the periodic task of CollectiveAccess */
+	public function hookPeriodicTask(&$pa_params) {
+		if (!$this->opo_config->enabled() || !DocumentTemplatesStore::installed()) { return true; }
+		try {
+			DocumentTemplatesGenerator::runJobs($this->opo_config);
+		} catch (Throwable $e) {
+			// the task queue must go on with the other plugins
+		}
+		return true;
+	}
+	# -------------------------------------------------------
+	/** Inspector of a record: the templates of its type, each with one link per format */
+	public function hookAppendToEditorInspector(array $pa_params = []) {
+		$t_item = $pa_params['t_item'] ?? null;
+		if (!$this->opo_config->enabled() || !($t_item instanceof BaseModel) || !$t_item->getPrimaryKey()) { return $pa_params; }
+		if (!($o_request = $this->getRequest()) || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_use_document_templates')) { return $pa_params; }
+		if (!sizeof($templates = DocumentTemplatesStore::templatesFor($t_item))) { return $pa_params; }
+
+		$labels = ['pdf' => 'PDF', 'docx' => 'Word'];
+		$buf = "<div class='documentTemplates' style='margin:10px 0;'>"
+			."<div style='font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8;margin-bottom:3px;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."</div>";
+		foreach($templates as $template) {
+			$links = [];
+			foreach($template['formats'] as $format) {
+				if (!isset($labels[$format])) { continue; }
+				$url = caNavUrl($o_request, 'documentTemplates', 'Templates', 'Generate', ['template_id' => (int)$template['template_id'], 'id' => (int)$t_item->getPrimaryKey(), 'format' => $format]);
+				$links[] = "<a href='".htmlspecialchars($url, ENT_QUOTES)."' ".($template['background'] ? '' : "target='_blank' ")
+					."style='display:inline-block;margin-left:4px;padding:2px 8px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;text-decoration:none;'>".$labels[$format]."</a>";
+			}
+			$buf .= "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid rgba(128,128,128,.45);border-radius:3px;font-size:12px;line-height:1.3;'>"
+				."<span>".htmlspecialchars($template['name'], ENT_QUOTES).($template['background'] ? " <span style='opacity:.7'>(".htmlspecialchars(IdC::_t('in the background'), ENT_QUOTES).")</span>" : '')."</span>"
+				."<span style='white-space:nowrap;'>".join('', $links)."</span></div>";
+		}
+		$buf .= "</div>";
+		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
+		return $pa_params;
+	}
+	# -------------------------------------------------------
+	/** Entry of the menu leading to the templates */
+	public function hookRenderMenuBar($pa_menu_bar) {
+		if (!$this->opo_config->enabled() || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
+		if (!$o_request->user->canDoAction('can_use_document_templates') && !$o_request->user->canDoAction('can_edit_document_templates')) { return $pa_menu_bar; }
+		$menu = (string)($this->opo_config->get('menu') ?: 'manage');
+		if (isset($pa_menu_bar[$menu]['navigation'])) {
+			$pa_menu_bar[$menu]['navigation']['documentTemplates'] = [
+				'displayName' => IdC::_t('Document templates'),
+				'default' => ['module' => 'documentTemplates', 'controller' => 'Templates', 'action' => 'Index']
+			];
+		}
+		return $pa_menu_bar;
+	}
+	# -------------------------------------------------------
+	static function getRoleActionList() {
+		return [
+			'can_use_document_templates' => [
+				'label' => _t('Can produce documents from templates'),
+				'description' => _t('User can produce a document (PDF or Word) from a record, with the templates of its type.')
+			],
+			'can_edit_document_templates' => [
+				'label' => _t('Can manage document templates'),
+				'description' => _t('User can create a template, upload a new version of its Word file, go back to an earlier version and delete a template.')
+			]
+		];
+	}
+	# -------------------------------------------------------
+}

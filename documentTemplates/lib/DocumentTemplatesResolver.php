@@ -1,0 +1,143 @@
+<?php
+/**
+ * Gives the values of a template from a record of CollectiveAccess.
+ *
+ * A field tag is a bundle (ca_loans.idno) or a display template of CollectiveAccess
+ * (^ca_loans.idno, <unit relativeTo="ca_entities">^ca_entities.preferred_labels</unit>): nothing new
+ * to learn for who already writes display templates.
+ *
+ * Inside a repeated part, a tag that starts with the related table is read on the related record, one
+ * that starts with the relationship table (ca_loans_x_objects.rel_valeur_objet) on the relationship,
+ * and any other one on the main record.
+ *
+ *   {{repeat ca_objects relation=prete type=tableau sort=ca_objects.idno where=field:value}}
+ *   {{image medium width=5cm}}     primary representation of the record (of the related record in a repeated part)
+ *   {{today}}  {{user}}  {{position}} (rank of the row in a repeated part)
+ */
+class DocumentTemplatesResolver implements DocxMergerResolver {
+	# -------------------------------------------------------
+	/** @var BaseModel main record */
+	private $record;
+	/** @var ca_users|null */
+	private $user;
+	/** @var string */
+	private $date_format;
+	# -------------------------------------------------------
+	public function __construct(BaseModel $t_record, $t_user=null, string $date_format='d/m/Y') {
+		$this->record = $t_record;
+		$this->user = $t_user;
+		$this->date_format = $date_format;
+	}
+	# -------------------------------------------------------
+	/** Display template of a field tag */
+	public static function template(string $spec) : string {
+		return ((strpos($spec, '^') !== false) || (strpos($spec, '<') !== false)) ? $spec : '^'.$spec;
+	}
+	# -------------------------------------------------------
+	/** First table a tag names, '' when it names none */
+	public static function tableOf(string $spec) : string {
+		return preg_match('/(?:^|[\^\s"\'=>])(ca_[a-z_]+)\./', ' '.$spec, $m) ? $m[1] : '';
+	}
+	# -------------------------------------------------------
+	private function text(string $html) : string {
+		$text = preg_replace('!<br\s*/?>|</p>|</div>|</li>!i', "\n", $html);
+		return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+	# -------------------------------------------------------
+	public function value(string $spec, ?array $context) : string {
+		$word = mb_strtolower($spec);
+		if (in_array($word, ['today', 'aujourdhui', "aujourd'hui"], true)) { return date($this->date_format); }
+		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
+		if ($word === 'position') { return (string)($context['position'] ?? ''); }
+
+		$table = $this->record->tableName(); $id = (int)$this->record->getPrimaryKey();
+		if ($context) {
+			$named = self::tableOf($spec);
+			if (($named === $context['relation_table']) && $context['relation_id']) { $table = $context['relation_table']; $id = (int)$context['relation_id']; }
+			elseif (($named === $context['table']) || ($named === '') || ($named !== $table)) { $table = $context['table']; $id = (int)$context['id']; }
+		}
+		$value = caProcessTemplateForIDs(self::template($spec), $table, [$id], ['returnAsArray' => false, 'delimiter' => ', ', 'requireLinkTags' => true]);
+		return $this->text((string)$value);
+	}
+	# -------------------------------------------------------
+	public function rows(string $spec) : array {
+		$parsed = DocxMerger::options($spec);
+		$table = (string)($parsed['words'][0] ?? '');
+		if (!Datamodel::tableExists($table)) { return []; }
+		$o = $parsed['options'];
+		$list = fn($key) => strlen($o[$key] ?? '') ? array_values(array_filter(array_map('trim', explode(',', $o[$key])))) : null;
+		$options = ['returnAs' => 'array'];
+		if ($types = $list('type')) { $options['restrictToTypes'] = $types; }
+		if ($relations = $list('relation')) { $options['restrictToRelationshipTypes'] = $relations; }
+		if ($sort = $list('sort')) { $options['sort'] = $sort; $options['sortDirection'] = (strtolower($o['direction'] ?? 'asc') === 'desc') ? 'DESC' : 'ASC'; }
+		$related = $this->record->getRelatedItems($table, $options);
+		if (!is_array($related)) { return []; }
+		$relation_table = (string)$this->record->getRelationshipTableName($table);
+		$pk = Datamodel::primaryKey($table);
+		$where = null;
+		if (strlen($o['where'] ?? '') && (strpos($o['where'], ':') !== false)) { $where = array_map('trim', explode(':', $o['where'], 2)); }
+		$rows = [];
+		foreach($related as $item) {
+			if (!($id = (int)($item[$pk] ?? 0))) { continue; }
+			// records of a type the user has no access to stay out of the document, as they stay out of the lists
+			if ($this->user && !empty($item['item_type_id']) && method_exists($this->user, 'getTypeAccessLevel')
+				&& ((int)$this->user->getTypeAccessLevel($table, (int)$item['item_type_id']) < __CA_BUNDLE_ACCESS_READONLY__)) { continue; }
+			if ($where) {
+				$t_related = Datamodel::getInstance($table, false);
+				if (!$t_related->load($id)) { continue; }
+				$values = array_map('trim', explode(';', (string)$t_related->get($table.'.'.$where[0], ['convertCodesToIdno' => true, 'delimiter' => ';'])));
+				if (!in_array($where[1], $values, true)) { continue; }
+			}
+			$rows[] = ['table' => $table, 'id' => $id, 'relation_table' => $relation_table, 'relation_id' => (int)($item['relation_id'] ?? 0)];
+		}
+		return $rows;
+	}
+	# -------------------------------------------------------
+	public function image(string $spec, ?array $context) : ?array {
+		$parsed = DocxMerger::options($spec);
+		$version = (string)($parsed['words'][0] ?? 'medium');
+		$t_record = $this->record;
+		if ($context) {
+			$t_record = Datamodel::getInstance($context['table'], false);
+			if (!$t_record || !$t_record->load((int)$context['id'])) { return null; }
+		}
+		if (!method_exists($t_record, 'getPrimaryRepresentation')) { return null; }
+		$representation = $t_record->getPrimaryRepresentation([$version]);
+		$path = (string)($representation['paths'][$version] ?? '');
+		return is_readable($path) ? ['path' => $path] : null;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Checks the tags of a template against the data model, for the "test my template" list.
+	 * Returns the tags with a 'problem' key: '' when recognised, a short code otherwise.
+	 */
+	public static function check(array $tags, string $main_table) : array {
+		$t_main = Datamodel::getInstance($main_table, true);
+		foreach($tags as $i => $tag) {
+			$problem = '';
+			if ($tag['kind'] === 'repeat') {
+				$table = (string)(DocxMerger::options($tag['spec'])['words'][0] ?? '');
+				if (!Datamodel::tableExists($table)) { $problem = 'unknown_table'; }
+				elseif (!$t_main->getRelationshipTableName($table) && ($table !== $main_table)) { $problem = 'not_related'; }
+			} elseif ($tag['kind'] === 'field') {
+				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur'], true)) { $tags[$i]['problem'] = ''; continue; }
+				if (mb_strtolower($tag['spec']) === 'position') { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
+				preg_match_all('/\^?(ca_[a-z_]+)\.([A-Za-z0-9_]+)/', self::template($tag['spec']), $matches, PREG_SET_ORDER);
+				if (!sizeof($matches)) { $problem = 'unknown_field'; }
+				foreach($matches as $m) {
+					if (!Datamodel::tableExists($m[1])) { $problem = 'unknown_table'; break; }
+					$t_instance = Datamodel::getInstance($m[1], true);
+					$known = $t_instance->hasField($m[2]) || in_array($m[2], ['preferred_labels', 'nonpreferred_labels', 'parent', 'children', 'hierarchy', 'related', 'created', 'lastModified', 'media', 'siblings'], true)
+						|| (method_exists($t_instance, 'hasElement') ? $t_instance->hasElement($m[2], null, true) : (bool)ca_metadata_elements::getElementID($m[2]));
+					if (!$known) { $problem = 'unknown_field'; break; }
+				}
+			} elseif ($tag['kind'] === 'image') {
+				$t_holder = $tag['repeat'] ? Datamodel::getInstance((string)(DocxMerger::options($tag['repeat'])['words'][0] ?? ''), true) : $t_main;
+				if (!$t_holder || !method_exists($t_holder, 'getPrimaryRepresentation')) { $problem = 'no_images'; }
+			}
+			$tags[$i]['problem'] = $problem;
+		}
+		return $tags;
+	}
+	# -------------------------------------------------------
+}
