@@ -50,7 +50,7 @@ class TemplatesController extends ActionController {
 	private function tables() : array {
 		$tables = [];
 		foreach(['ca_objects', 'ca_object_lots', 'ca_loans', 'ca_occurrences', 'ca_movements', 'ca_collections', 'ca_entities', 'ca_storage_locations', 'ca_places'] as $table) {
-			if (($t_instance = Datamodel::getInstance($table, true)) && !$this->request->config->get($table.'_disable')) { $tables[$table] = (string)$t_instance->getProperty('NAME_PLURAL'); }
+			if (($t_instance = Datamodel::getInstance($table, true)) && !$this->request->config->get($table.'_disable')) { $tables[$table] = (string)_t((string)$t_instance->getProperty('NAME_PLURAL')); }	// the property may have been read before the language was known: translated again here
 		}
 		return $tables;
 	}
@@ -100,7 +100,10 @@ class TemplatesController extends ActionController {
 		if (!$this->canUse() && !$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$this->view->setVar('installed', DocumentTemplatesStore::installed());
 		$this->view->setVar('templates', DocumentTemplatesStore::templates());
-		$this->view->setVar('tables', $this->tables());
+		$this->view->setVar('tables', $tables = $this->tables());
+		$type_names = [];
+		foreach(array_keys($tables) as $table) { $type_names[$table] = $this->types($table); }
+		$this->view->setVar('type_names', $type_names);
 		$this->view->setVar('can_edit', $this->canEdit());
 		$this->view->setVar('jobs', DocumentTemplatesStore::jobsOf((int)$this->request->getUserID()));
 		$this->view->setVar('keep_hours', (int)($this->config->get('keep_results_hours') ?: 48));

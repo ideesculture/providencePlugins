@@ -4,6 +4,7 @@
  */
 $templates = $this->getVar('templates');
 $tables = $this->getVar('tables');
+$type_names = $this->getVar('type_names') ?: [];
 $can_edit = (bool)$this->getVar('can_edit');
 $jobs = $this->getVar('jobs');
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
@@ -32,7 +33,7 @@ $waiting = (bool)sizeof(array_filter($jobs, fn($j) => in_array($j['status'], ['q
 			$table = Datamodel::getTableName((int)$template['table_num']); ?>
 			<tr>
 				<td><b><?= $e($template['name']); ?></b><?= $template['background'] ? " <span class='dtTag'>".$e(IdC::_t('in the background'))."</span>" : ''; ?></td>
-				<td><?= $e($tables[$table] ?? $table); ?><?= sizeof($template['type_codes']) ? ' : '.$e(join(', ', $template['type_codes'])) : ''; ?></td>
+				<td><?= sizeof($template['type_codes']) ? $e(join(', ', array_map(fn($code) => (string)($type_names[$table][$code] ?? $code), $template['type_codes']))) : $e($tables[$table] ?? $table); ?></td>
 				<td><?= $e(join(', ', array_map(fn($f) => $formats[$f] ?? $f, $template['formats']))); ?></td>
 				<td><?= $template['version_id'] ? $e($template['filename']).' <span class="dtMuted">(v'.(int)$template['version_no'].', '.date('d/m/Y H:i', (int)$template['version_on']).')</span>' : '—'; ?></td>
 				<td class="dtActions"><?php if ($can_edit) { ?><a href="<?= $e(caNavUrl($this->request, 'documentTemplates', 'Templates', 'Form', ['template_id' => (int)$template['template_id']])); ?>"><?= $e(IdC::_t('Open')); ?></a><?php } ?></td>
