@@ -88,8 +88,11 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 	public function hookRenderMenuBar($pa_menu_bar) {
 		if (!$this->opo_config->enabled() || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
 		if (!$o_request->user->canDoAction('can_use_document_templates') && !$o_request->user->canDoAction('can_edit_document_templates')) { return $pa_menu_bar; }
-		$menu = (string)($this->opo_config->get('menu') ?: 'manage');
-		if (isset($pa_menu_bar[$menu]['navigation'])) {
+		$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');
+		// The menu shared by the plugins is created by the first one that needs it
+		if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = ['displayName' => (string)($this->opo_config->get('menu_label') ?: IdC::_t('Tools')), 'navigation' => []]; }
+		if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = []; }
+		if (true) {
 			$pa_menu_bar[$menu]['navigation']['documentTemplates'] = [
 				'displayName' => IdC::_t('Document templates'),
 				'default' => ['module' => 'documentTemplates', 'controller' => 'Templates', 'action' => 'Index']
