@@ -7,6 +7,10 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
 	/** Application variable holding, per table, the type codes movements are not offered for */
 	const MOVEMENTS_VAR = 'profileSetup_no_movements';
+	/** Application variable holding the types withdrawn from this screen: [table][code] => ['item_id', 'label', 'parent_id', 'user', 'date'] */
+	const WITHDRAWN_VAR = 'profileSetup_withdrawn';
+	/** Application variable holding the journal of withdrawals and restorations (latest last) */
+	const LOG_VAR = 'profileSetup_log';
 	/** Words that tell, in a menu entry, which table it is about (most specific first) */
 	const TABLE_WORDS = ['ca_object_lots' => 'lot', 'ca_occurrences' => 'occurrence', 'ca_loans' => 'loan', 'ca_movements' => 'movement', 'ca_objects' => 'object', 'ca_entities' => 'entit', 'ca_collections' => 'collection'];
 	private $ops_plugin_path;
@@ -34,7 +38,8 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		$list = fn($key) => array_values(array_filter(($local && is_array($v = $local->getList($key)) && sizeof($v)) ? $v : ($base->getList($key) ?: []), 'strlen'));
 		return $settings[$path] = [
 			'enabled' => (bool)$scalar('enabled'), 'setup_open' => (bool)$scalar('setup_open'), 'setup_user_id' => (int)($scalar('setup_user_id') ?: 1),
-			'tables' => $list('tables'), 'menus' => $list('menus'), 'menu' => (string)($scalar('menu') ?: 'idc_tools'), 'menu_label' => (string)$scalar('menu_label')
+			'tables' => $list('tables'), 'menus' => $list('menus'),
+			'locked_types' => array_filter(($local && is_array($v = $local->getAssoc('locked_types')) && sizeof($v)) ? $v : ($base->getAssoc('locked_types') ?: []), 'is_array'), 'menu' => (string)($scalar('menu') ?: 'idc_tools'), 'menu_label' => (string)$scalar('menu_label')
 		];
 	}
 	# -------------------------------------------------------
@@ -43,7 +48,10 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		return ['description' => $this->getDescription(), 'errors' => [], 'warnings' => [], 'available' => self::settings($this->ops_plugin_path)['enabled']];
 	}
 	# -------------------------------------------------------
-	/** Types of a table: [code => ['item_id', 'label', 'parent_id', 'enabled']], withdrawn ones included */
+	/**
+	 * Types of a table that exist: [code => ['item_id', 'label', 'parent_id', 'group']]. A group is a type
+	 * that cannot be chosen (is_enabled = 0, the native way to make a heading of a list value).
+	 */
 	public static function types(string $table) : array {
 		$t_instance = Datamodel::getInstance($table, true);
 		if (!$t_instance || !method_exists($t_instance, 'getTypeListCode') || !($list_code = $t_instance->getTypeListCode())) { return []; }
@@ -56,9 +64,40 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 			ORDER BY i.rank, i.item_id", [(int)ca_locales::codeToID('fr_FR'), $list_code]);
 		$types = [];
 		while($qr->nextRow()) {
-			$types[(string)$qr->get('idno')] = ['item_id' => (int)$qr->get('item_id'), 'label' => (string)($qr->get('label') ?: $qr->get('idno')), 'parent_id' => (int)$qr->get('parent_id'), 'enabled' => (bool)$qr->get('is_enabled')];
+			$types[(string)$qr->get('idno')] = ['item_id' => (int)$qr->get('item_id'), 'label' => (string)($qr->get('label') ?: $qr->get('idno')), 'parent_id' => (int)$qr->get('parent_id'), 'group' => !(bool)$qr->get('is_enabled')];
 		}
 		return $types;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Types withdrawn from the setup screen, still restorable: [table => [code => entry]].
+	 * A withdrawn type is logically deleted (deleted = 1): nothing in the application lists it any more.
+	 * Entries whose list item was purged or restored by other means are left out.
+	 */
+	public static function withdrawnTypes(?ApplicationVars $o_vars=null) : array {
+		$o_vars = $o_vars ?: new ApplicationVars();
+		$stored = $o_vars->getVar(self::WITHDRAWN_VAR);
+		if (!is_array($stored) || !sizeof($stored)) { return []; }
+		$ids = [];
+		foreach($stored as $entries) { foreach((array)$entries as $entry) { if (!empty($entry['item_id'])) { $ids[] = (int)$entry['item_id']; } } }
+		if (!sizeof($ids)) { return []; }
+		$o_db = new Db();
+		$qr = $o_db->query("SELECT item_id FROM ca_list_items WHERE item_id IN (?) AND deleted = 1", [$ids]);
+		$still = [];
+		while($qr->nextRow()) { $still[(int)$qr->get('item_id')] = true; }
+		$withdrawn = [];
+		foreach($stored as $table => $entries) {
+			foreach((array)$entries as $code => $entry) { if (isset($still[(int)($entry['item_id'] ?? 0)])) { $withdrawn[(string)$table][(string)$code] = $entry; } }
+		}
+		return $withdrawn;
+	}
+	# -------------------------------------------------------
+	/** Adds a line to the journal held by an ApplicationVars the caller saves (one instance only: two would overwrite each other) */
+	public static function log(ApplicationVars $o_vars, string $action, string $table, string $code, string $label, string $user) : void {
+		$log = $o_vars->getVar(self::LOG_VAR);
+		$log = is_array($log) ? array_slice($log, -199) : [];
+		$log[] = ['date' => time(), 'user' => $user, 'action' => $action, 'table' => $table, 'code' => $code, 'label' => $label];
+		$o_vars->setVar(self::LOG_VAR, $log);
 	}
 	# -------------------------------------------------------
 	/** Withdrawn type codes per table, for the tables of the configuration */
@@ -66,8 +105,10 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		static $withdrawn = null;
 		if (is_array($withdrawn)) { return $withdrawn; }
 		$withdrawn = [];
-		foreach(self::settings($this->ops_plugin_path)['tables'] as $table) {
-			foreach(self::types($table) as $code => $type) { if (!$type['enabled']) { $withdrawn[$table][$code] = true; } }
+		$tables = self::settings($this->ops_plugin_path)['tables'];
+		foreach(self::withdrawnTypes() as $table => $entries) {
+			if (!in_array($table, $tables, true)) { continue; }
+			foreach(array_keys($entries) as $code) { $withdrawn[$table][$code] = true; }
 		}
 		return $withdrawn;
 	}

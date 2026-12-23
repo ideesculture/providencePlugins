@@ -20,9 +20,19 @@ class RecordChain {
 			if (($chain['from_table'] ?? null) !== $t_origin->tableName()) { continue; }
 			$types = $chain['from_types'] ?? null;
 			if (is_array($types) && sizeof($types) && !in_array($t_origin->getTypeCode(), $types, true)) { continue; }
+			if (!self::typeExists((string)($chain['create_table'] ?? ''), (string)($chain['create_type'] ?? ''))) { continue; }		// type withdrawn from this installation
 			$found[$code] = $chain;
 		}
 		return $found;
+	}
+	# -------------------------------------------------------
+	/** True when a type code of a table is still in use: not deleted (withdrawn types are logically deleted) */
+	private static function typeExists(string $table, string $code) : bool {
+		$t_instance = Datamodel::getInstance($table, true);
+		if (!$t_instance || !method_exists($t_instance, 'getTypeListCode') || !($list_code = $t_instance->getTypeListCode())) { return false; }
+		$o_db = new Db();
+		$qr = $o_db->query("SELECT COUNT(*) AS n FROM ca_list_items i INNER JOIN ca_lists l ON l.list_id = i.list_id WHERE l.list_code = ? AND i.idno = ? AND i.deleted = 0", [$list_code, $code]);
+		return $qr->nextRow() && ((int)$qr->get('n') > 0);
 	}
 	# -------------------------------------------------------
 	/** Objects of the origin a chain applies to */

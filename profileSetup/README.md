@@ -19,3 +19,16 @@ plugin (`enabled = 0`) laisse les types retirés hors des listes de types, mais 
 et les panneaux de mouvements reviennent.
 
 Clés : `tables` (tables dont les types se règlent), `menus` (menus nettoyés), `menu` (où ranger l'écran).
+
+## Retrait d'un type : suppression logique
+
+Un type retiré depuis l'écran est **supprimé logiquement** (`deleted = 1` sur la valeur de liste), et non simplement désactivé : c'est le seul filtre que toute l'application applique, aujourd'hui comme demain, dans le cœur comme dans les plugins. Conséquences :
+
+- le retrait est **refusé tant qu'il existe des fiches** du type (leur nombre est affiché), ou des types rangés dessous ;
+- les types listés dans `locked_types` (ceux dont dépendent d'autres outils du socle) ne se retirent pas ;
+- une confirmation liste les types qui vont disparaître ;
+- chaque retrait et chaque rétablissement est consigné (qui, quand) et affiché en bas de l'écran ;
+- un type retiré se rétablit depuis la liste « Types retirés », avec tous ses réglages, tant que la corbeille n'a pas été purgée ;
+- les menus d'une session déjà ouverte ne changent qu'à la reconnexion.
+
+Les regroupements (types non saisissables, `is_enabled = 0`) ne se retirent pas : ils disparaissent des menus quand ils ne contiennent plus rien.
