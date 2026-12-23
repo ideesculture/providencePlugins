@@ -101,6 +101,17 @@ class trackingViewsPlugin extends BaseApplicationPlugin {
 		return $written;
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin: figures and the next due dates (ViewsController::Info) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!$this->opo_config->enabled()) { return $pa_widgets_config; }
+		$pa_widgets_config['trackingViewsInfo'] = [
+			'domain' => ['module' => 'trackingViews', 'controller' => 'Views'],
+			'handler' => ['module' => 'trackingViews', 'controller' => 'Views', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	static function getRoleActionList() {
 		self::loadTranslations(__DIR__);
 		return [

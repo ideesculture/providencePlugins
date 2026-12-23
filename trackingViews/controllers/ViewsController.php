@@ -2,7 +2,7 @@
 /**
  * Index (GET)   every view with its count
  * Show (GET)    one view as a table
- * Calendar (GET) the due dates of every view, month by month
+ * Calendar (GET) the due dates of every view: by month, by week, as a list or over a year
  * Csv (GET)     one view as a CSV file, every row
  */
 class ViewsController extends ActionController {
@@ -48,12 +48,9 @@ class ViewsController extends ActionController {
 		$this->render('show_html.php');
 	}
 	# -------------------------------------------------------
-	public function Calendar() {
-		$month = (string)$this->request->getParameter('month', pString);
-		if (!preg_match('/^(\d{4})-(\d{2})$/', $month, $m) || !checkdate((int)$m[2], 1, (int)$m[1])) { $m = [null, date('Y'), date('m')]; }
-		$from = mktime(0, 0, 0, (int)$m[2], 1, (int)$m[1]);
-		$to = mktime(0, 0, 0, (int)$m[2] + 1, 1, (int)$m[1]);
-		$days = []; $legend = []; $n = 0;
+	/** Due dates of the views that have one, over a period: ['items' => [...], 'legend' => [code => [label, color, count]]] */
+	private function dueItems(int $from, int $to) : array {
+		$items = []; $legend = []; $n = 0;
 		foreach($this->engine->views() as $code => $view) {
 			// a view that only repeats the late rows of another one would show every date twice
 			if (!is_array($view) || !is_array($view['due'] ?? null) || !empty($view['late_only']) || (isset($view['calendar']) && !$view['calendar'])) { continue; }
@@ -61,20 +58,79 @@ class ViewsController extends ActionController {
 			$color = ['1b6f7a', 'ef6c00', '5c6bc0', '2e7d32', 'ad1457', '6d4c41'][$n++ % 6];
 			$legend[$code] = ['label' => (string)($view['label'] ?? $code), 'color' => $color, 'count' => $table ? sizeof($table['lines']) : 0];
 			foreach(($table['lines'] ?? []) as $line) {
-				$days[(int)date('j', $line['due'])][] = ['text' => (string)($line['cells'][0] ?? ''), 'view' => (string)$code, 'color' => $color, 'late' => $line['late'], 'table' => $line['related_table'] ?: $line['table'], 'id' => $line['related_id'] ?: $line['id']];
+				$items[] = ['due' => (int)$line['due'], 'text' => (string)($line['cells'][0] ?? ''), 'more' => (string)($line['cells'][1] ?? ''), 'view' => (string)$code, 'color' => $color, 'late' => $line['late'], 'table' => $line['related_table'] ?: $line['table'], 'id' => $line['related_id'] ?: $line['id']];
 			}
 		}
+		usort($items, fn($a, $b) => $a['due'] <=> $b['due']);
+		return ['items' => $items, 'legend' => $legend];
+	}
+	# -------------------------------------------------------
+	/**
+	 * The calendar, in four shapes: mode = month (default) | week | list | year, around the day "date"
+	 * (Y-m-d; the older "month" parameter, Y-m, is still read).
+	 */
+	public function Calendar() {
+		$mode = (string)$this->request->getParameter('mode', pString);
+		if (!in_array($mode, ['month', 'week', 'list', 'year'], true)) { $mode = 'month'; }
+		$date = (string)$this->request->getParameter('date', pString);
+		$month = (string)$this->request->getParameter('month', pString);
+		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) { $anchor = mktime(0, 0, 0, (int)$m[2], (int)$m[3], (int)$m[1]); }
+		elseif (preg_match('/^(\d{4})-(\d{2})$/', $month, $m) && checkdate((int)$m[2], 1, (int)$m[1])) { $anchor = mktime(0, 0, 0, (int)$m[2], 1, (int)$m[1]); }
+		else { $anchor = mktime(0, 0, 0); }
+		[$y, $mo, $d] = [(int)date('Y', $anchor), (int)date('n', $anchor), (int)date('j', $anchor)];
+		switch($mode) {
+			case 'week':
+				$from = mktime(0, 0, 0, $mo, $d - ((int)date('N', $anchor) - 1), $y);
+				$to = strtotime('+7 days', $from); $previous = strtotime('-7 days', $from); $next = $to;
+				break;
+			case 'list':
+				// what is coming: three months from the day asked for
+				$from = $anchor; $to = mktime(0, 0, 0, $mo + 3, $d, $y);
+				$previous = mktime(0, 0, 0, $mo - 3, $d, $y); $next = $to;
+				break;
+			case 'year':
+				$from = mktime(0, 0, 0, 1, 1, $y); $to = mktime(0, 0, 0, 1, 1, $y + 1);
+				$previous = mktime(0, 0, 0, 1, 1, $y - 1); $next = $to;
+				break;
+			default:
+				$from = mktime(0, 0, 0, $mo, 1, $y); $to = mktime(0, 0, 0, $mo + 1, 1, $y);
+				$previous = mktime(0, 0, 0, $mo - 1, 1, $y); $next = $to;
+		}
+		$due = $this->dueItems($from, $to);
+		$this->view->setVar('mode', $mode);
 		$this->view->setVar('from', $from);
-		$this->view->setVar('days', $days);
-		$this->view->setVar('legend', $legend);
-		$this->view->setVar('previous', date('Y-m', mktime(0, 0, 0, (int)$m[2] - 1, 1, (int)$m[1])));
-		$this->view->setVar('next', date('Y-m', $to));
+		$this->view->setVar('to', $to);
+		$this->view->setVar('items', $due['items']);
+		$this->view->setVar('legend', $due['legend']);
+		$this->view->setVar('previous', date('Y-m-d', $previous));
+		$this->view->setVar('next', date('Y-m-d', $next));
 		$this->render('calendar_html.php');
 	}
 	# -------------------------------------------------------
 	/** A cell a spreadsheet would read as a formula (it starts with = + - @) is written as text */
 	private static function csvCell($value) {
 		return (is_string($value) && !is_numeric($value) && preg_match('/^[=+\\-@\t\r]/', $value)) ? "'".$value : $value;
+	}
+	# -------------------------------------------------------
+	/** Left column: what is late view by view, and what is due in the next thirty days */
+	public function Info($pa_parameters) {
+		$bars = []; $late_total = 0; $largest = 1;
+		foreach($this->engine->views() as $code => $view) {
+			if (!is_array($view) || !empty($view['late_only']) || (($view['kind'] ?? '') === 'group')) { continue; }
+			$count = $this->engine->count((string)$code);
+			if (!$count['ok'] || !$count['rows']) { continue; }
+			$bars[$code] = ['label' => (string)($view['label'] ?? $code), 'rows' => (int)$count['rows'], 'late' => (int)$count['late']];
+			$late_total += (int)$count['late']; $largest = max($largest, (int)$count['rows']);
+		}
+		$today = mktime(0, 0, 0);
+		$due = $this->dueItems($today, strtotime('+30 days', $today));
+		$this->view->setVar('bars', $bars);
+		$this->view->setVar('largest', $largest);
+		$this->view->setVar('late_total', $late_total);
+		$this->view->setVar('next', array_slice($due['items'], 0, 6));
+		$this->view->setVar('next_total', sizeof($due['items']));
+		$this->view->setVar('legend', $due['legend']);
+		return $this->render('widget_info_html.php', true);
 	}
 	# -------------------------------------------------------
 	public function Csv() {

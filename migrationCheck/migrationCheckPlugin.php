@@ -41,6 +41,17 @@ class migrationCheckPlugin extends BaseApplicationPlugin {
 		return ['description' => $this->getDescription(), 'errors' => [], 'warnings' => [], 'available' => self::settings($this->ops_plugin_path)['enabled']];
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!(self::settings($this->ops_plugin_path)['enabled'])) { return $pa_widgets_config; }
+		$pa_widgets_config['migrationCheckInfo'] = [
+			'domain' => ['module' => 'migrationCheck', 'controller' => 'Check'],
+			'handler' => ['module' => 'migrationCheck', 'controller' => 'Check', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookRenderMenuBar($pa_menu_bar) {
 		$settings = self::settings($this->ops_plugin_path);
 		if (!$settings['enabled'] || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_check_migration')) { return $pa_menu_bar; }

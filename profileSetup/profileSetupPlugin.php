@@ -150,6 +150,17 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		return $navigation;
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!(self::settings($this->ops_plugin_path)['enabled'])) { return $pa_widgets_config; }
+		$pa_widgets_config['profileSetupInfo'] = [
+			'domain' => ['module' => 'profileSetup', 'controller' => 'Setup'],
+			'handler' => ['module' => 'profileSetup', 'controller' => 'Setup', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookRenderMenuBar($pa_menu_bar) {
 		$settings = self::settings($this->ops_plugin_path);
 		if (!$settings['enabled'] || !is_array($pa_menu_bar)) { return $pa_menu_bar; }

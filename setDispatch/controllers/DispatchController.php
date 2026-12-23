@@ -70,6 +70,11 @@ class DispatchController extends ActionController {
 		}
 	}
 	# -------------------------------------------------------
+	/** Left column: what the dispatch does and does not do */
+	public function Info($pa_parameters) {
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Choose() {
 		$t_instance = Datamodel::getInstance((string)$this->target['table'], true);
 		$table = $t_instance->tableName(); $pk = $t_instance->primaryKey();

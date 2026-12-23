@@ -69,6 +69,15 @@ class CheckController extends ActionController {
 		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------
+	/** Left column: how many works are back, how many are late, and how to check them in */
+	public function Info($pa_parameters) {
+		$rows = $this->check->rows($this->record, $this->file);
+		$this->view->setVar('total', sizeof($rows));
+		$this->view->setVar('back', sizeof(array_filter($rows, fn($r) => !is_null($r['returned']))));
+		$this->view->setVar('late', sizeof(array_filter($rows, fn($r) => !empty($r['late']))));
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Apply() {
 		$this->requirePost();
 		global $g_ui_locale_id;

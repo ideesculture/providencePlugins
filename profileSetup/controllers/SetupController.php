@@ -72,6 +72,11 @@ class SetupController extends ActionController {
 	 * applies: no list, search, menu or plugin shows it afterwards. It is refused while records of the type
 	 * exist, and undone by restoring the list item.
 	 */
+	/** Left column: what withdrawing a type does */
+	public function Info($pa_parameters) {
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Save() {
 		$this->requirePost();
 		$offered = $this->request->getParameter('offered', pArray) ?: [];

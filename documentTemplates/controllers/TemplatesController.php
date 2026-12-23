@@ -111,6 +111,23 @@ class TemplatesController extends ActionController {
 		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------
+	/** Left column of the templates screens: figures, and how a field is written in the Word file */
+	public function Info($pa_parameters) {
+		if (!DocumentTemplatesStore::installed()) { return ''; }
+		$tables = $this->tables();
+		$per_table = [];
+		foreach(DocumentTemplatesStore::templates() as $template) {
+			$table = Datamodel::getTableName((int)$template['table_num']);
+			$per_table[$table] = ($per_table[$table] ?? 0) + 1;
+		}
+		arsort($per_table);
+		$this->view->setVar('per_table', $per_table);
+		$this->view->setVar('tables', $tables);
+		$this->view->setVar('can_edit', $this->canEdit());
+		$this->view->setVar('jobs', sizeof(DocumentTemplatesStore::jobsOf((int)$this->request->getUserID())));
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Form() {
 		if (!$this->canEdit() || !DocumentTemplatesStore::installed()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$template_id = (int)$this->request->getParameter('template_id', pInteger);

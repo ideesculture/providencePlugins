@@ -156,6 +156,23 @@ class MachineController extends ActionController {
 		$this->response->setRedirect(caNavUrl($this->request, 'stateMachine', 'Machine', 'Index'));
 	}
 	# -------------------------------------------------------
+	/** Left column of the processes screen: where the records of each process stand, and how statuses move */
+	public function Info($pa_parameters) {
+		if (!$this->request->user->canDoAction('can_view_state_machines')) { return ''; }
+		$machines = [];
+		foreach($this->config->machines() as $code => $machine) {
+			if (!$this->typesInUse($machine)) { continue; }
+			$machines[$code] = ['machine' => $machine, 'counts' => $this->counts($machine)];
+		}
+		$o_vars = new ApplicationVars();
+		$state = $o_vars->getVar(stateMachinePlugin::STATE_VAR);
+		$this->view->setVar('machines', $machines);
+		$this->view->setVar('engine', $this->engine);
+		$this->view->setVar('queue_length', StateMachineStore::queueLength());
+		$this->view->setVar('last_run', is_array($state) ? ($state['last_run'] ?? null) : null);
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Run() {
 		$this->requirePost();
 		$this->administer(function() {

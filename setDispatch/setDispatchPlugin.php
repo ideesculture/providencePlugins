@@ -37,6 +37,17 @@ class setDispatchPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/** On a set: one button per target the set can be poured into */
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!(self::settings($this->ops_plugin_path)['enabled'])) { return $pa_widgets_config; }
+		$pa_widgets_config['setDispatchInfo'] = [
+			'domain' => ['module' => 'setDispatch', 'controller' => 'Dispatch'],
+			'handler' => ['module' => 'setDispatch', 'controller' => 'Dispatch', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookAppendToEditorInspector(array $pa_params = []) {
 		$t_item = $pa_params['t_item'] ?? null;
 		$settings = self::settings($this->ops_plugin_path);

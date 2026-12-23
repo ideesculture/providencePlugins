@@ -94,6 +94,17 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/** Entry of the menu leading to the templates */
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!($this->opo_config->enabled())) { return $pa_widgets_config; }
+		$pa_widgets_config['documentTemplatesInfo'] = [
+			'domain' => ['module' => 'documentTemplates', 'controller' => 'Templates'],
+			'handler' => ['module' => 'documentTemplates', 'controller' => 'Templates', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookRenderMenuBar($pa_menu_bar) {
 		if (!$this->opo_config->enabled() || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
 		if (!$o_request->user->canDoAction('can_use_document_templates') && !$o_request->user->canDoAction('can_edit_document_templates')) { return $pa_menu_bar; }

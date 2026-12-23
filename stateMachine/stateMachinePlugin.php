@@ -179,6 +179,17 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/** Entry of the menu leading to the Processes screen */
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!($this->opo_config->enabled())) { return $pa_widgets_config; }
+		$pa_widgets_config['stateMachineInfo'] = [
+			'domain' => ['module' => 'stateMachine', 'controller' => 'Machine'],
+			'handler' => ['module' => 'stateMachine', 'controller' => 'Machine', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookRenderMenuBar($pa_menu_bar) {
 		if (!$this->opo_config->enabled() || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_view_state_machines')) { return $pa_menu_bar; }
 		$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');

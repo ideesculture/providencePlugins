@@ -62,6 +62,11 @@ class CheckController extends ActionController {
 		$this->render('check_html.php');
 	}
 	# -------------------------------------------------------
+	/** Left column: how to prepare the file and how to read the result */
+	public function Info($pa_parameters) {
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 	public function Run() {
 		$this->requirePost();
 		$tables = $this->tables();

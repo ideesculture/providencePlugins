@@ -42,6 +42,17 @@ class returnCheckPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/** On a file: a button to the screen, with the number of objects still away */
+	/** Left column of the screens of the plugin (action Info of its controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!(self::settings($this->ops_plugin_path)['enabled'])) { return $pa_widgets_config; }
+		$pa_widgets_config['returnCheckInfo'] = [
+			'domain' => ['module' => 'returnCheck', 'controller' => 'Check'],
+			'handler' => ['module' => 'returnCheck', 'controller' => 'Check', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 	public function hookAppendToEditorInspector(array $pa_params = []) {
 		$t_item = $pa_params['t_item'] ?? null;
 		$settings = self::settings($this->ops_plugin_path);
