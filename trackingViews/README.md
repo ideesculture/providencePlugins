@@ -1,0 +1,39 @@
+# trackingViews
+
+Vues de suivi de la régie : œuvres parties et non revenues, retours en retard, constats à faire, prêts
+et interventions en cours, charge par restaurateur. Chaque vue est une question posée tous les jours,
+avec son compteur sur l'écran d'accueil (« Outils › Suivi de régie »), sa liste et son export CSV.
+
+Les vues sont déclarées dans `conf/trackingViews.conf` : aucun type, liste ou champ n'est écrit dans le
+code. Pour adapter une installation, créer `conf/local/trackingViews.conf` avec les clés à changer ; la
+clé `views` y est remplacée en bloc.
+
+## Installation
+
+1. `conf/local/trackingViews.conf` avec `enabled = 1`, puis `caUtils clear-caches`.
+2. Donner le droit `can_use_tracking_views` aux rôles concernés.
+
+Aucune table n'est créée.
+
+## Déclarer une vue
+
+| Clé | Rôle |
+| --- | --- |
+| `label`, `comment` | Ce que lit l'utilisateur |
+| `kind` | `records` : des fiches ; `relations` : des liens entre fiches (une œuvre dans un prêt) ; `group` : des fiches comptées par fiche liée (interventions par restaurateur) |
+| `table`, `types` | Les fiches concernées |
+| `related`, `through` | L'autre côté du lien, et les types de relation retenus |
+| `where` | Conditions sur la fiche : `{ c1 = { element, test, values } }` |
+| `relation_where` | Conditions sur le lien lui-même |
+| `due`, `late_only` | Date qui trie les lignes ; une date passée marque la ligne en retard ; `late_only = 1` ne garde que celles-là |
+| `columns` | `{ c1 = { label, on = record / related / relation, template } }`, avec des modèles d'affichage de CollectiveAccess |
+
+Tests : `filled`, `empty`, `in` et `not_in` (codes de valeurs de liste), `before_today`, `from_today`.
+
+Le format de configuration de CollectiveAccess n'accepte pas les listes de blocs : conditions et
+colonnes sont des blocs nommés (`c1`, `c2`…), lus dans l'ordre.
+
+## Droits d'accès
+
+Les fiches d'un type auquel l'utilisateur n'a pas accès sont écartées, des deux côtés d'un lien. Les
+contrôles d'accès fiche par fiche ne sont pas appliqués.
