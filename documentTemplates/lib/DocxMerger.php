@@ -324,11 +324,12 @@ class DocxMerger {
 	}
 	# -------------------------------------------------------
 	/** Fills the template and writes the result. Returns false when the template cannot be read. */
-	public function merge(DocxMergerResolver $resolver, string $output_path) : bool {
+	public function merge(DocxMergerResolver $resolver, string $output_path, ?callable $closing_note=null) : bool {
 		if (!@copy($this->source, $output_path)) { $this->errors[] = ['part' => '', 'error' => 'not_writable', 'tag' => '']; return false; }
 		$zip = new ZipArchive();
 		if ($zip->open($output_path) !== true) { $this->errors[] = ['part' => '', 'error' => 'not_a_docx', 'tag' => '']; return false; }
 		$this->media = []; $this->relationships = [];
+		$filled = [];
 		foreach($this->parts($zip) as $part) {
 			if (!($dom = $this->prepare((string)$zip->getFromName($part), $part))) { continue; }
 			$xp = $this->xpath($dom);
@@ -348,11 +349,39 @@ class DocxMerger {
 				foreach($nodes as $node) { $node->parentNode->removeChild($node); }
 			}
 			$this->fill($dom, $xp, $dom->documentElement, $resolver, null, $part);
-			$zip->addFromString($part, $dom->saveXML());
+			$filled[$part] = $dom;
 		}
+		// the note is asked for once every part is filled: it may depend on what was met while filling
+		if ($closing_note && isset($filled['word/document.xml']) && strlen($note = trim((string)$closing_note()))) {
+			$this->appendNote($filled['word/document.xml'], $note);
+		}
+		foreach($filled as $part => $dom) { $zip->addFromString($part, $dom->saveXML()); }
 		$this->writeMedia($zip);
 		$zip->close();
 		return true;
+	}
+	# -------------------------------------------------------
+	/** Adds a small paragraph at the very end of the document body */
+	private function appendNote(DOMDocument $dom, string $note) : void {
+		$xp = $this->xpath($dom);
+		if (!($body = $xp->query('/w:document/w:body')->item(0))) { return; }
+		$p = $dom->createElementNS(self::W, 'w:p');
+		$ppr = $p->appendChild($dom->createElementNS(self::W, 'w:pPr'));
+		$spacing = $ppr->appendChild($dom->createElementNS(self::W, 'w:spacing'));
+		$spacing->setAttributeNS(self::W, 'w:before', '360');
+		$run = $p->appendChild($dom->createElementNS(self::W, 'w:r'));
+		$rpr = $run->appendChild($dom->createElementNS(self::W, 'w:rPr'));
+		$rpr->appendChild($dom->createElementNS(self::W, 'w:i'));
+		$color = $rpr->appendChild($dom->createElementNS(self::W, 'w:color'));
+		$color->setAttributeNS(self::W, 'w:val', '666666');
+		$size = $rpr->appendChild($dom->createElementNS(self::W, 'w:sz'));
+		$size->setAttributeNS(self::W, 'w:val', '16');
+		$t = $run->appendChild($dom->createElementNS(self::W, 'w:t'));
+		$t->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+		$t->appendChild($dom->createTextNode($note));
+		// the section properties must stay the last child of the body
+		$section = $xp->query('w:sectPr', $body)->item(0);
+		if ($section) { $body->insertBefore($p, $section); } else { $body->appendChild($p); }
 	}
 	# -------------------------------------------------------
 	/** Replaces the tags found under a node by their values */

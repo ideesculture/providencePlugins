@@ -26,8 +26,12 @@ class DocumentTemplatesGenerator {
 		$source = $dir.'/template.docx'; $filled = $dir.'/document.docx';
 		file_put_contents($source, $version['content']);
 		$merger = new DocxMerger($source);
-		$resolver = new DocumentTemplatesResolver($t_record, $t_user, (string)($config->get('date_format') ?: 'd/m/Y'));
-		if (!$merger->merge($resolver, $filled)) {
+		$resolver = new DocumentTemplatesResolver($t_record, $t_user, (string)($config->get('date_format') ?: 'd/m/Y'), is_array($follows = $config->get('field_access_follows')) ? $follows : []);
+		$note = function() use ($resolver) {
+			$withheld = $resolver->withheld();
+			return sizeof($withheld) ? IdC::_t('Not shown in this document, your access rights do not cover it: %1.', join(', ', $withheld)) : '';
+		};
+		if (!$merger->merge($resolver, $filled, $note)) {
 			DocumentTemplatesConverter::removeDirectory($dir);
 			return ['ok' => false, 'error' => 'template unreadable'];
 		}

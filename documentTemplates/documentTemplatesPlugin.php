@@ -10,6 +10,7 @@
 require_once(__DIR__.'/lib/DocumentTemplatesConfig.php');
 require_once(__DIR__.'/lib/DocumentTemplatesStore.php');
 require_once(__DIR__.'/lib/DocxMerger.php');
+require_once(__DIR__.'/lib/DocumentTemplatesAccess.php');
 require_once(__DIR__.'/lib/DocumentTemplatesResolver.php');
 require_once(__DIR__.'/lib/DocumentTemplatesConverter.php');
 require_once(__DIR__.'/lib/DocumentTemplatesGenerator.php');

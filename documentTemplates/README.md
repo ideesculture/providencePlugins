@@ -100,6 +100,21 @@ champ posé comme contrôle de contenu de Word y apparaît avec son texte d'exem
 Près de tabulations, de numéros de page ou de caractères spéciaux, l'éditeur peut refuser un
 emplacement plutôt que d'écrire au mauvais endroit : la modification se fait alors dans Word.
 
+## Confidentialité
+
+Un document ne montre jamais ce que les écrans cachent à la personne qui le demande. Un champ reste
+vide dans le document quand :
+
+- le niveau d'accès de la personne à ce champ est « aucun accès » (réglage des rôles) ;
+- ou tous les écrans de saisie qui portent ce champ lui sont fermés.
+
+Une ligne en fin de document nomme les champs laissés vides. Les fiches liées d'un type auquel la
+personne n'a pas accès sont absentes des parties répétées.
+
+Les champs portés par une relation n'ont pas de réglage d'accès propre : la clé `field_access_follows`
+en rattache un à un champ qui en a un (la valeur d'un objet dans un prêt suit la valeur de l'objet).
+Un document produit en arrière-plan applique les droits de la personne qui l'a demandé.
+
 ## Documents longs
 
 Un modèle marqué « en arrière-plan » n'est pas produit pendant que l'utilisateur attend : la demande

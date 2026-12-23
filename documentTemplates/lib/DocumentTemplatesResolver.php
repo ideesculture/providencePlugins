@@ -22,11 +22,19 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	private $user;
 	/** @var string */
 	private $date_format;
+	/** @var DocumentTemplatesAccess what the user may read */
+	private $access;
 	# -------------------------------------------------------
-	public function __construct(BaseModel $t_record, $t_user=null, string $date_format='d/m/Y') {
+	public function __construct(BaseModel $t_record, $t_user=null, string $date_format='d/m/Y', array $follows=[]) {
 		$this->record = $t_record;
 		$this->user = $t_user;
 		$this->date_format = $date_format;
+		$this->access = new DocumentTemplatesAccess($t_user, $follows);
+	}
+	# -------------------------------------------------------
+	/** Labels of the fields left empty because the user may not read them */
+	public function withheld() : array {
+		return $this->access->withheld();
 	}
 	# -------------------------------------------------------
 	/** Display template of a field tag */
@@ -56,6 +64,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 			if (($named === $context['relation_table']) && $context['relation_id']) { $table = $context['relation_table']; $id = (int)$context['relation_id']; }
 			elseif (($named === $context['table']) || ($named === '') || ($named !== $table)) { $table = $context['table']; $id = (int)$context['id']; }
 		}
+		// a field the screens hide from the user stays empty in the document
+		if (!$this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null])) { return ''; }
 		$value = caProcessTemplateForIDs(self::template($spec), $table, [$id], ['returnAsArray' => false, 'delimiter' => ', ', 'requireLinkTags' => true]);
 		return $this->text((string)$value);
 	}
