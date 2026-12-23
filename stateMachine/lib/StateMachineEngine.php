@@ -326,6 +326,27 @@ class StateMachineEngine {
 	 *
 	 * @return array|null null when the record follows no machine
 	 */
+	/**
+	 * Status history of a record as the users read it, newest first:
+	 * [['date' => ..., 'from' => ..., 'to' => ..., 'reason' => ..., 'origin' => ...]]
+	 */
+	public function history(BaseModel $t_record, int $limit=200) : array {
+		$history = (string)$this->config->get('history_element');
+		$fields = $this->config->getAssoc('history_fields');
+		if (!$history || !ca_metadata_elements::getElementID($history)) { return []; }
+		$values = $t_record->get($t_record->tableName().'.'.$history, ['returnWithStructure' => true, 'convertCodesToDisplayText' => true]);
+		$rows = [];
+		foreach((is_array($values) ? $values : []) as $attributes) {
+			foreach((is_array($attributes) ? $attributes : []) as $attribute_id => $attribute) {
+				$row = ['id' => (int)$attribute_id];
+				foreach(['date', 'from', 'to', 'reason', 'origin'] as $key) { $row[$key] = trim(strip_tags((string)($attribute[(string)($fields[$key] ?? '')] ?? ''))); }
+				$rows[] = $row;
+			}
+		}
+		usort($rows, fn($a, $b) => $b['id'] <=> $a['id']);
+		return array_slice($rows, 0, $limit);
+	}
+	# -------------------------------------------------------
 	public function describe(BaseModel $t_record) : ?array {
 		if (!($machine = $this->machineFor($t_record))) { return null; }
 		$table_num = (int)$t_record->tableNum();

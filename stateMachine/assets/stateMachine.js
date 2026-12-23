@@ -23,7 +23,25 @@ function load() {
 	$.getJSON(settings.position).done(function(data) {
 		if (!data || !data.ok) { $box.remove(); return; }
 		draw(data);
+		history(data.history || []);
 	}).fail(function() { $box.remove(); });
+}
+
+// The status history is a read-only container: CollectiveAccess shows it as a greyed form. It is shown
+// here as a table instead; the form stays in the page, hidden, and is ignored when the record is saved.
+function history(rows) {
+	if (!settings.history_element) { return; }
+	var $label = $('[id^="ca_attribute_"]').filter(function() { return this.id.slice(-settings.history_element.length - 1) === '_' + settings.history_element; }).first();
+	var $bundle = $label.closest('span[id$="_bundle"]');
+	if (!$bundle.length || $bundle.find('.smHistory').length) { return; }
+	var t = settings.texts, html = '<div class="smHistory"><table><thead><tr><th>' + esc(t.h_date) + '</th><th>' + esc(t.h_from) + '</th><th>' + esc(t.h_to) + '</th><th>' + esc(t.h_reason) + '</th><th>' + esc(t.h_origin) + '</th></tr></thead><tbody>';
+	if (!rows.length) { html += '<tr><td colspan="5" class="smHistoryEmpty">' + esc(t.h_empty) + '</td></tr>'; }
+	for (var i = 0; i < rows.length; i++) {
+		html += '<tr><td class="smHistoryDate">' + esc(rows[i].date) + '</td><td>' + esc(rows[i].from) + '</td><td><b>' + esc(rows[i].to) + '</b></td><td>' + esc(rows[i].reason) + '</td><td>' + esc(rows[i].origin) + '</td></tr>';
+	}
+	html += '</tbody></table></div>';
+	$bundle.children().not('.bundleLabel').hide();
+	$bundle.find('.bundleLabel').after(html);
 }
 
 function draw(data) {

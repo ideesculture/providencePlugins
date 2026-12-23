@@ -44,3 +44,10 @@
 #smOverlay svg.smSituated .sm-node.smHere rect { fill-opacity: 1; stroke: #111; stroke-width: 3.5; stroke-dasharray: none; }
 #smOverlay svg.smSituated .sm-node.smHere text { fill: #fff; }
 #smTimeline.smSet { min-height: 0; }
+
+.smHistory { margin: 4px 0 14px 0; max-height: 320px; overflow-y: auto; border: 1px solid #ddd; border-radius: 3px; }
+.smHistory table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.smHistory th { position: sticky; top: 0; background: #f1f1f1; text-align: left; padding: 5px 8px; font-weight: 600; color: #444; }
+.smHistory td { padding: 5px 8px; border-top: 1px solid #e6e6e6; vertical-align: top; }
+.smHistory .smHistoryDate { white-space: nowrap; }
+.smHistory .smHistoryEmpty { color: #777; font-style: italic; }

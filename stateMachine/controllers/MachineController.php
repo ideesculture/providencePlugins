@@ -48,6 +48,7 @@ class MachineController extends ActionController {
 		$can_decide = $this->request->user->canDoAction('can_decide_state_machines') && (!method_exists($t_record, 'isSaveable') || $t_record->isSaveable($this->request));
 		if (!$can_decide) { $described['buttons'] = []; }
 		$described['ok'] = true;
+		$described['history'] = $this->engine->history($t_record);
 		$described['table'] = $t_record->tableName();
 		$described['id'] = (int)$t_record->getPrimaryKey();
 		$described['pending'] = StateMachineStore::isQueued((int)$t_record->tableNum(), (int)$t_record->getPrimaryKey());

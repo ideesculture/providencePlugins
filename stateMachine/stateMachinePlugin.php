@@ -154,7 +154,10 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 			'position' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Position', ['table' => $t_item->tableName(), 'id' => (int)$t_item->getPrimaryKey()]),
 			'schema' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Schema'),
 			'decide' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Decide'),
+			'history_element' => (string)$this->opo_config->get('history_element'),
 			'texts' => [
+				'h_date' => IdC::_t('Date'), 'h_from' => IdC::_t('From'), 'h_to' => IdC::_t('To'), 'h_reason' => IdC::_t('Reason'), 'h_origin' => IdC::_t('Origin'),
+				'h_empty' => IdC::_t('No status change yet.'),
 				'schema' => IdC::_t('See the whole process'),
 				'waiting' => IdC::_t('Waiting for: %1'),
 				'pending' => IdC::_t('Recalculation pending'),
