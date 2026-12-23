@@ -73,11 +73,13 @@ class RecordChain {
 	/**
 	 * Creates the missing records of a chain.
 	 *
+	 * @param array|null $only_objects for a chain that creates one record per object: the objects to create records for (default: all)
 	 * @return array ['created' => ids of the new records, 'errors' => messages]
 	 */
-	public function run(BaseModel $t_origin, array $chain) : array {
+	public function run(BaseModel $t_origin, array $chain, ?array $only_objects=null) : array {
 		$result = ['created' => [], 'errors' => []];
 		$plan = $this->plan($t_origin, $chain);
+		if (is_array($only_objects) && !empty($chain['per_object'])) { $plan['missing'] = array_values(array_intersect($plan['missing'], array_map('intval', $only_objects))); }
 		$batches = empty($chain['per_object']) ? ($plan['single_missing'] ? [$plan['objects']] : []) : array_map(fn($id) => [$id], $plan['missing']);
 		$max = max(1, (int)$this->config->get('max_records_per_run'));
 		if (sizeof($batches) > $max) {

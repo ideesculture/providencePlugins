@@ -20,6 +20,7 @@ class StateMachineHistoryResolver {
 				if (($entry['status'] ?? null) === 'FUTURE') { continue; }
 				if (!($rule = self::matchingRule($entry, $machine['rules']))) { continue; }
 				if (self::ignoredByStatus($entry, $rule)) { continue; }		// not started, refused, closed...
+				if (self::arrived($entry, $rule)) { continue; }				// a movement that reached its destination
 				$end = self::endOf($entry, $rule);
 				// The relationship between the record and the entry may say more than the entry: this object
 				// came back earlier than the others, or is expected back on a date of its own
@@ -64,6 +65,14 @@ class StateMachineHistoryResolver {
 		if (!($t = StateMachineConditions::load((string)$rule['table'], (int)($entry['current_row_id'] ?? 0)))) { return false; }
 		$status = (string)$t->get($rule['table'].'.'.$element, ['convertCodesToIdno' => true]);
 		return ($status !== '') && in_array($status, array_map('strval', $ignored), true);
+	}
+	# -------------------------------------------------------
+	/** True when the record behind the entry is linked to a record of the table named by the rule key over_when_related */
+	private static function arrived(array $entry, array $rule) : bool {
+		$other = (string)($rule['over_when_related'] ?? '');
+		if (($other === '') || !($t_other = Datamodel::getInstance($other, true))) { return false; }
+		if (!($t = StateMachineConditions::load((string)$rule['table'], (int)($entry['current_row_id'] ?? 0)))) { return false; }
+		return sizeof(array_filter((array)$t->get("{$other}.".$t_other->primaryKey(), ['returnAsArray' => true]))) > 0;
 	}
 	# -------------------------------------------------------
 	/** End of the record behind a history entry: ['timestamp' => unix time or null, 'text' => displayable date or null] */
