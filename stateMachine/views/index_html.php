@@ -25,6 +25,14 @@ $button = function(string $action, string $label) {
 	.smAdmin .smDiagram { overflow-x: auto; background: #fafafa; border: 1px solid #e3e3e3; border-radius: 4px; padding: 10px; }
 	.smAdmin .smDiagram svg { max-width: 100%; height: auto; }
 	.smAdmin .smWarning { background: #fff3cd; border: 1px solid #e0c36a; padding: 8px 12px; border-radius: 3px; margin: 10px 0; }
+	.smAdmin .smTabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0 0 0; border-bottom: 2px solid #1b6f7a; }
+	.smAdmin .smTab { border: 1px solid #ddd; border-bottom: 0; border-radius: 4px 4px 0 0; background: #f4f4f4; color: #333; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+	.smAdmin .smTab[aria-selected='true'] { background: #1b6f7a; border-color: #1b6f7a; color: #fff; }
+	.smAdmin .smTab:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+	.smAdmin .smTabCount { display: inline-block; min-width: 16px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: rgba(0,0,0,.12); font-size: 11px; text-align: center; }
+	.smAdmin .smTab[aria-selected='true'] .smTabCount { background: rgba(255,255,255,.25); }
+	.smAdmin.smTabbed .smPanel[hidden] { display: none; }
+	.smAdmin.smTabbed .smPanel h2 { border-top: 0; margin-top: 12px; padding-top: 0; }
 </style>
 <div class="smAdmin">
 	<h1><?= IdC::_t('Processes and statuses'); ?></h1>
@@ -44,8 +52,19 @@ $button = function(string $action, string $label) {
 		print $button('Redraw', IdC::_t('Draw the diagrams again'));
 		print "</div>";
 	}
+	// One tab per process; without JavaScript every panel stays visible, one under the other
+	$tab_id = fn($code) => 'smTab_'.preg_replace('/[^A-Za-z0-9_]/', '_', (string)$code);
+	print "<div class='smTabs' role='tablist' aria-label='".htmlspecialchars(IdC::_t('Processes and statuses'), ENT_QUOTES)."'>";
+	foreach($machines as $code => $info) {
+		$id = $tab_id($code);
+		print "<button type='button' class='smTab' role='tab' id='{$id}' aria-controls='{$id}_panel' aria-selected='false' tabindex='-1'>"
+			.htmlspecialchars($info['machine']['label'], ENT_QUOTES)." <span class='smTabCount'>".(int)array_sum($info['counts'])."</span></button>";
+	}
+	print "</div>";
 	foreach($machines as $code => $info) {
 		$machine = $info['machine'];
+		$id = $tab_id($code);
+		print "<div class='smPanel' role='tabpanel' id='{$id}_panel' aria-labelledby='{$id}'>";
 		print "<h2>".htmlspecialchars($machine['label'], ENT_QUOTES)."</h2>";
 		print "<div class='smMeta'>".htmlspecialchars($machine['table'].(sizeof($machine['types']) ? ' : '.join(', ', $machine['types']) : ''), ENT_QUOTES)." — ".htmlspecialchars(basename($machine['file']), ENT_QUOTES)."</div>";
 		print "<div class='smCounts'>";
@@ -54,6 +73,38 @@ $button = function(string $action, string $label) {
 		}
 		print "</div>";
 		print "<div class='smDiagram'>".$info['svg']."</div>";
+		print "</div>";
 	}
 ?>
 </div>
+<script type="text/javascript">
+	// Tabs of the processes screen: click or arrow keys; the tab shown is kept in the address (#code)
+	(function() {
+		var root = document.querySelector('.smAdmin'); if (!root) { return; }
+		var tabs = Array.prototype.slice.call(root.querySelectorAll('.smTab')); if (!tabs.length) { return; }
+		root.classList.add('smTabbed');
+		function show(tab, focus) {
+			tabs.forEach(function(t) {
+				var on = (t === tab);
+				t.setAttribute('aria-selected', on ? 'true' : 'false');
+				t.tabIndex = on ? 0 : -1;
+				document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+			});
+			if (focus) { tab.focus(); }
+			if (window.history && history.replaceState) { history.replaceState(null, '', '#' + tab.id); }
+		}
+		tabs.forEach(function(tab, i) {
+			tab.addEventListener('click', function() { show(tab, false); });
+			tab.addEventListener('keydown', function(e) {
+				var to = null;
+				if (e.key === 'ArrowRight') { to = tabs[(i + 1) % tabs.length]; }
+				else if (e.key === 'ArrowLeft') { to = tabs[(i + tabs.length - 1) % tabs.length]; }
+				else if (e.key === 'Home') { to = tabs[0]; }
+				else if (e.key === 'End') { to = tabs[tabs.length - 1]; }
+				if (to) { e.preventDefault(); show(to, true); }
+			});
+		});
+		var wanted = document.getElementById((window.location.hash || '').slice(1));
+		show((wanted && tabs.indexOf(wanted) >= 0) ? wanted : tabs[0], false);
+	})();
+</script>
