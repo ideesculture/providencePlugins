@@ -330,7 +330,7 @@ class TemplatesController extends ActionController {
 		$this->view->setVar('template', $template);
 		$this->view->setVar('table', $table);
 		$this->view->setVar('changes', (int)$draft['changes']);
-		$this->view->setVar('can_undo', !is_null($draft['previous']));
+		$this->view->setVar('can_undo', DocumentTemplatesStore::undoSteps((int)$template['template_id']) > 0);
 		$this->view->setVar('samples', $samples);
 		$this->view->setVar('catalogue', DocumentTemplatesFields::catalogue($table, null, $template['type_codes']));
 		$this->view->setVar('plugin_url', __CA_URL_ROOT__.'/app/plugins/documentTemplates');
@@ -383,7 +383,8 @@ class TemplatesController extends ActionController {
 	public function Undo() {
 		$this->requirePost();
 		$template = $this->edited();
-		$this->json(['ok' => DocumentTemplatesStore::undoDraft((int)$template['template_id']), 'token' => caGenerateCSRFToken($this->request)]);
+		$ok = DocumentTemplatesStore::undoDraft((int)$template['template_id']);
+		$this->json(['ok' => $ok, 'can_undo' => DocumentTemplatesStore::undoSteps((int)$template['template_id']) > 0, 'token' => caGenerateCSRFToken($this->request)]);
 	}
 	# -------------------------------------------------------
 	public function Publish() {

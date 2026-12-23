@@ -16,7 +16,7 @@ $settings = [
 	'token' => caGenerateCSRFToken($this->request),
 	'texts' => [
 		'insert' => IdC::_t('Insert here'), 'replace' => IdC::_t('Replace the selection'), 'remove' => IdC::_t('Remove this field'), 'removeBlock' => IdC::_t('Remove this repeated part'),
-		'noCaret' => IdC::_t('Click in the document to place the cursor.'), 'noField' => IdC::_t('Choose a field in the list.'),
+		'noCaret' => IdC::_t('Click in the document to place the cursor.'), 'repeatNeedsRow' => IdC::_t('Place the cursor in a table row first.'), 'repeatInBlock' => IdC::_t('The cursor is already in a repeated part.'), 'noField' => IdC::_t('Choose a field in the list.'),
 		'inText' => IdC::_t('Cursor in the text.'), 'inBlock' => IdC::_t('Cursor in the part repeated for each: %1.'), 'selection' => IdC::_t('Text selected: it will be replaced by the field.'),
 		'severalParagraphs' => IdC::_t('The selection must stay inside one paragraph.'), 'inHeaderFooter' => IdC::_t('Cursor in the header or the footer.'),
 		'chip' => IdC::_t('Field selected: %1'), 'fieldsOf' => IdC::_t('Fields: %1'), 'fieldsOfBlock' => IdC::_t('Fields of the repeated part: %1'),

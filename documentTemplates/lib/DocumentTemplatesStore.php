@@ -252,11 +252,33 @@ class DocumentTemplatesStore {
 		return $qr->nextRow() ? $qr->getRow() : null;
 	}
 	# -------------------------------------------------------
-	/** Writes the file being edited; what it replaces is kept to undo one step. $changes counts the edits. */
+	/** Steps the visual editor can go back */
+	const UNDO_DEPTH = 20;
+	/** Marks the "previous" column as a pile of earlier states (it used to hold one Word file) */
+	const UNDO_MARK = "IDC-UNDO-1\n";
+	# -------------------------------------------------------
+	/** Earlier states kept for a draft, oldest first */
+	private static function undoPile(?string $previous) : array {
+		if (is_null($previous) || ($previous === '')) { return []; }
+		if (strpos($previous, self::UNDO_MARK) !== 0) { return [$previous]; }	// a draft written before the pile existed
+		$pile = @unserialize(substr($previous, strlen(self::UNDO_MARK)), ['allowed_classes' => false]);
+		return is_array($pile) ? array_values(array_filter($pile, 'is_string')) : [];
+	}
+	# -------------------------------------------------------
+	/** Number of steps that can be undone on the draft of a template */
+	public static function undoSteps(int $template_id) : int {
+		$draft = self::draft($template_id);
+		return $draft ? sizeof(self::undoPile($draft['previous'])) : 0;
+	}
+	# -------------------------------------------------------
+	/** Writes the file being edited; what it replaces is piled up to be undone, step by step. $changes counts the edits. */
 	public static function setDraft(int $template_id, string $content, ?int $user_id, bool $is_edit=true) : void {
 		$o_db = new Db();
-		if (self::draft($template_id)) {
-			$o_db->query("UPDATE ".self::DRAFTS." SET previous = content, content = ?, changes = changes + ?, user_id = ?, updated_on = ? WHERE template_id = ?", [$content, $is_edit ? 1 : 0, $user_id, time(), $template_id]);
+		if ($draft = self::draft($template_id)) {
+			$pile = self::undoPile($draft['previous']);
+			$pile[] = (string)$draft['content'];
+			$pile = array_slice($pile, -self::UNDO_DEPTH);
+			$o_db->query("UPDATE ".self::DRAFTS." SET previous = ?, content = ?, changes = changes + ?, user_id = ?, updated_on = ? WHERE template_id = ?", [self::UNDO_MARK.serialize($pile), $content, $is_edit ? 1 : 0, $user_id, time(), $template_id]);
 		} else {
 			$o_db->query("INSERT INTO ".self::DRAFTS." (template_id, content, previous, changes, user_id, updated_on) VALUES (?, ?, NULL, ?, ?, ?)", [$template_id, $content, $is_edit ? 1 : 0, $user_id, time()]);
 		}
@@ -265,9 +287,11 @@ class DocumentTemplatesStore {
 	/** Goes back one edit; false when there is nothing to go back to */
 	public static function undoDraft(int $template_id) : bool {
 		$draft = self::draft($template_id);
-		if (!$draft || is_null($draft['previous'])) { return false; }
+		$pile = $draft ? self::undoPile($draft['previous']) : [];
+		if (!sizeof($pile)) { return false; }
+		$content = array_pop($pile);
 		$o_db = new Db();
-		$o_db->query("UPDATE ".self::DRAFTS." SET content = previous, previous = NULL, changes = IF(changes > 0, changes - 1, 0), updated_on = ? WHERE template_id = ?", [time(), $template_id]);
+		$o_db->query("UPDATE ".self::DRAFTS." SET content = ?, previous = ?, changes = IF(changes > 0, changes - 1, 0), updated_on = ? WHERE template_id = ?", [$content, sizeof($pile) ? self::UNDO_MARK.serialize($pile) : null, time(), $template_id]);
 		return true;
 	}
 	# -------------------------------------------------------

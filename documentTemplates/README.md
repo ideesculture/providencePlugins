@@ -92,7 +92,7 @@ pas cliqué sur « Enregistrer comme nouvelle version ».
 - « Répéter pour chaque … cette ligne de tableau » transforme la ligne où se trouve le curseur ;
   « une nouvelle partie ici » ajoute une partie vide sous le paragraphe. Dans une partie répétée, la
   liste de gauche propose les champs des fiches liées et ceux de la relation.
-- « Annuler la dernière modification » revient d'un pas.
+- « Annuler la dernière modification » revient d'un pas à chaque clic, jusqu'à vingt pas.
 
 - On peut aussi glisser un champ de la liste et le déposer dans la page.
 - En-têtes et pieds de page : les champs s'y posent et s'y retirent comme ailleurs ; les parties

@@ -55,3 +55,6 @@
 #dtEditor .dteOptions .dteOptCheck { display: block; margin-top: 8px; }
 #dtEditor .dteOptions .dteButton { margin-top: 10px; width: 100%; }
 #dtEditor .dteOptions input[type=text], #dtEditor .dteOptions .dteButton { max-width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+
+/* a table wider than the text area (it reaches into the margin in Word) stays inside the page */
+#dtEditor #dtePage section.docx table { max-width: 100%; }

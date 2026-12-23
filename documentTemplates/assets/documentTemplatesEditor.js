@@ -42,7 +42,17 @@
 		if (parsed.kind === 'repeat') { return '⟳ ' + text(T.repeatedFor, tableLabels[parsed.table] || parsed.table); }
 		if (parsed.kind === 'end') { return '⟳ ' + T.end; }
 		if (parsed.kind === 'image') { return '▣ ' + (labels[parsed.spec] || labels['image medium width=4cm'] || 'image'); }
-		return labels[parsed.spec] || parsed.spec;
+		return labels[parsed.spec] || unitLabel(parsed.spec) || parsed.spec;
+	}
+	/** Name of a display template that reads related records: "people (borrower): name" in place of its markup */
+	function unitLabel(spec) {
+		var m = /<unit\b[^>]*relativeTo\s*=\s*["']([A-Za-z_.]+)["'][^>]*>([\s\S]*)<\/unit>/i.exec(spec);
+		if (!m) { return ''; }
+		var table = m[1].split('.')[0], types = /restrictToRelationshipTypes\s*=\s*["']([^"']+)["']/i.exec(spec);
+		var fields = [], re = /\^([A-Za-z_]+(?:\.[A-Za-z0-9_]+)+)/g, f;
+		var own = (tableLabels[table] || table) + ' : ';
+		while ((f = re.exec(m[2]))) { var name = labels[f[1]] || f[1].split('.').pop(); if (name.indexOf(own) === 0) { name = name.substr(own.length); } if (fields.indexOf(name) < 0) { fields.push(name); } }
+		return (tableLabels[table] || table) + (types ? ' (' + types[1].replace(/,/g, ', ') + ')' : '') + (fields.length ? ' : ' + fields.join(', ') : '');
 	}
 
 	/** Tags of the rendered document become chips; their text stays in place, so that counting characters still works */
@@ -283,6 +293,10 @@
 		$('dteStatus').textContent = status;
 		$('dteRepeatRow').disabled = state.busy || !place || !place.body || !place.row || !!place.block || !$('dteRepeatTable').value;
 		$('dteRepeatBlock').disabled = state.busy || !place || !place.body || !!place.block || !$('dteRepeatTable').value;
+		var whyRow = !place ? T.noCaret : (place.block ? T.repeatInBlock : (!place.body ? T.inHeaderFooter : (!place.row ? T.repeatNeedsRow : '')));
+		var whyBlock = !place ? T.noCaret : (place.block ? T.repeatInBlock : (!place.body ? T.inHeaderFooter : ''));
+		$('dteRepeatRow').title = $('dteRepeatRow').disabled ? whyRow : '';
+		$('dteRepeatBlock').title = $('dteRepeatBlock').disabled ? whyBlock : '';
 		$('dteUndo').disabled = state.busy || !state.canUndo;
 		$('dteChanges').textContent = state.changes ? text(T.changes, state.changes) : T.noChanges;
 		$('dtePublish').disabled = !state.changes;
@@ -397,7 +411,7 @@
 	$('dteRepeatBlock').addEventListener('click', repeatBlock);
 	$('dteOptApply').addEventListener('click', applyOptions);
 	$('dteUndo').addEventListener('click', function() {
-		post(S.urls.undo, {}).then(function(answer) { if (answer.ok) { state.changes = Math.max(0, state.changes - 1); state.canUndo = false; render(true); } else { refresh(); } });
+		post(S.urls.undo, {}).then(function(answer) { if (answer.ok) { state.changes = Math.max(0, state.changes - 1); state.canUndo = !!answer.can_undo; render(true); } else { refresh(); } });
 	});
 	$('dtePreview').addEventListener('click', function() {
 		var record = $('dteRecord').value;
