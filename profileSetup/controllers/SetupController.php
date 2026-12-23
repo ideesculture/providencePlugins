@@ -27,6 +27,17 @@ class SetupController extends ActionController {
 		return $counts;
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Index() {
 		$off = profileSetupPlugin::noMovements();
 		$withdrawn = profileSetupPlugin::withdrawnTypes();
@@ -62,6 +73,7 @@ class SetupController extends ActionController {
 	 * exist, and undone by restoring the list item.
 	 */
 	public function Save() {
+		$this->requirePost();
 		$offered = $this->request->getParameter('offered', pArray) ?: [];
 		$restore = $this->request->getParameter('restore', pArray) ?: [];
 		$movements = $this->request->getParameter('movements', pArray) ?: [];

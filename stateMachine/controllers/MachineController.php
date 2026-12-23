@@ -43,6 +43,17 @@ class MachineController extends ActionController {
 		$this->response->addContent(json_encode($data, JSON_UNESCAPED_UNICODE));
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Position() {
 		if (!($t_record = $this->record()) || !($described = $this->engine->describe($t_record))) { $this->json(['ok' => false], 404); return; }
 		$can_decide = $this->request->user->canDoAction('can_decide_state_machines') && (!method_exists($t_record, 'isSaveable') || $t_record->isSaveable($this->request));
@@ -64,6 +75,7 @@ class MachineController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Decide() {
+		$this->requirePost();
 		if (!$this->request->user->canDoAction('can_decide_state_machines') || !($t_record = $this->record(true))) { throw new ApplicationException(_t('Access denied'), 403); }
 		$result = $this->engine->decide($t_record, (string)$this->request->getParameter('transition', pString), $this->request->user);
 		if ($result['ok']) {
@@ -145,6 +157,7 @@ class MachineController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Run() {
+		$this->requirePost();
 		$this->administer(function() {
 			$result = stateMachinePlugin::runOnce($this->config);
 			return IdC::_t('%1 queued record(s) handled, %2 changed; %3 record(s) gone over again, %4 changed', $result['queue']['processed'], $result['queue']['changed'], $result['sweep']['processed'], $result['sweep']['changed']);
@@ -152,6 +165,7 @@ class MachineController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Redraw() {
+		$this->requirePost();
 		$this->administer(function() {
 			foreach($this->config->machines() as $machine) { if (!$this->typesInUse($machine) || ($machine['kind'] === 'manual')) { continue; } StateMachineDiagram::svg($this->config, $this->engine, $machine, true); }
 			return IdC::_t('The diagrams were drawn again');
@@ -159,6 +173,7 @@ class MachineController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Install() {
+		$this->requirePost();
 		$this->administer(function() {
 			return StateMachineStore::install() ? IdC::_t('The tables of the plugin are in place') : IdC::_t('The tables could not be created');
 		});

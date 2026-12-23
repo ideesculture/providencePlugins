@@ -85,6 +85,17 @@ class TemplatesController extends ActionController {
 		readfile($path);
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Index() {
 		if (!$this->canUse() && !$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$this->view->setVar('installed', DocumentTemplatesStore::installed());
@@ -141,6 +152,7 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Save() {
+		$this->requirePost();
 		if (!$this->canEdit() || !DocumentTemplatesStore::installed()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$template_id = (int)$this->request->getParameter('template_id', pInteger) ?: null;
 		$template = $template_id ? DocumentTemplatesStore::template($template_id) : null;
@@ -192,6 +204,7 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Restore() {
+		$this->requirePost();
 		if (!$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$template_id = (int)$this->request->getParameter('template_id', pInteger);
 		$ok = DocumentTemplatesStore::template($template_id) && DocumentTemplatesStore::restore($template_id, (int)$this->request->getParameter('version_id', pInteger));
@@ -200,6 +213,7 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Delete() {
+		$this->requirePost();
 		if (!$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$template_id = (int)$this->request->getParameter('template_id', pInteger);
 		if (DocumentTemplatesStore::template($template_id)) { DocumentTemplatesStore::deleteTemplate($template_id); }
@@ -250,6 +264,7 @@ class TemplatesController extends ActionController {
 		$format = (string)$this->request->getParameter('format', pString);
 		if (!in_array($format, $template['formats'], true)) { $format = (string)$template['formats'][0]; }
 		if ($template['background']) {
+			$this->requirePost();	// the request is written in the database
 			DocumentTemplatesStore::addJob($template, (int)$t_record->tableNum(), (int)$t_record->getPrimaryKey(), $format, (int)$this->request->getUserID());
 			$this->notification->addNotification(IdC::_t('The document is being prepared. It will be available in a few minutes in Document templates, under "My documents".'), __NOTIFICATION_TYPE_INFO__);
 			$this->response->setRedirect(caEditorUrl($this->request, $t_record->tableName(), $t_record->getPrimaryKey()));
@@ -338,6 +353,7 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Edit() {
+		$this->requirePost();
 		$template = $this->edited();
 		$draft = $this->draftOf($template);
 		$edits = json_decode((string)($_POST['edits'] ?? ''), true);	// read as sent: the text of the paragraphs must reach the comparison untouched
@@ -362,11 +378,13 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Undo() {
+		$this->requirePost();
 		$template = $this->edited();
 		$this->json(['ok' => DocumentTemplatesStore::undoDraft((int)$template['template_id']), 'token' => caGenerateCSRFToken($this->request)]);
 	}
 	# -------------------------------------------------------
 	public function Publish() {
+		$this->requirePost();
 		$template = $this->edited();
 		$template_id = (int)$template['template_id'];
 		$draft = DocumentTemplatesStore::draft($template_id);
@@ -378,12 +396,14 @@ class TemplatesController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Discard() {
+		$this->requirePost();
 		$template = $this->edited();
 		DocumentTemplatesStore::clearDraft((int)$template['template_id']);
 		$this->back(IdC::_t('The changes were dropped.'), true, (int)$template['template_id']);
 	}
 	# -------------------------------------------------------
 	public function Install() {
+		$this->requirePost();
 		if (!$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$this->back(DocumentTemplatesStore::install() ? IdC::_t('The tables of the plugin are in place.') : IdC::_t('The tables could not be created.'));
 	}

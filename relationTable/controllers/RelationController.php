@@ -21,6 +21,7 @@ class RelationController extends ActionController {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
 		$this->config = relationTablePlugin::loadConfig(__CA_APP_DIR__.'/plugins/relationTable');
 		if (!$this->config->get('enabled')) { throw new ApplicationException(_t('relationTable is not enabled'), 404); }
+		if (!$this->request->isLoggedIn()) { throw new ApplicationException(_t('Access denied'), 403); }
 	}
 	# -------------------------------------------------------
 	private function _json(array $data) : void {
@@ -54,10 +55,14 @@ class RelationController extends ActionController {
 		return ['ui' => $t_ui, 'screen' => $nav['defaultScreen']];
 	}
 	# -------------------------------------------------------
-	/** Same rule as the core interstitial editor: the user must be allowed to save one of the two related records */
+	/** The user must be allowed to save one of the two related records, and to edit its relationships with the other table */
 	private function _canSaveRelationship(BaseModel $t_rel) : bool {
-		foreach([$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()] as $t_side) {
-			if ($t_side && $t_side->getPrimaryKey() && (!method_exists($t_side, 'isSaveable') || $t_side->isSaveable($this->request))) { return true; }
+		$sides = [$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()];
+		foreach($sides as $i => $t_side) {
+			if (!$t_side || !$t_side->getPrimaryKey() || (method_exists($t_side, 'isSaveable') && !$t_side->isSaveable($this->request))) { continue; }
+			// and, as for a creation, the relationships bundle of that record must be open to the user for editing
+			$t_other = $sides[1 - $i];
+			if ($t_other && ($this->request->user->getBundleAccessLevel($t_side->tableName(), $t_other->tableName()) == __CA_BUNDLE_ACCESS_EDIT__)) { return true; }
 		}
 		return false;
 	}
@@ -67,6 +72,17 @@ class RelationController extends ActionController {
 	 * Parameters: t = relationship table name
 	 * Returns: { ok, table, columns: [{ bundle, label }] } ; no columns means no interstitial fields are configured.
 	 */
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Info() {
 		if (!($t_rel = $this->_relInstance($this->request->getParameter('t', pString)))) { return $this->_json(['ok' => false, 'columns' => []]); }
 		$columns = [];
@@ -137,6 +153,7 @@ class RelationController extends ActionController {
 	 * Returns: { ok, relation_id } or { ok: false, errors: [...] }
 	 */
 	public function Create() {
+		$this->requirePost();
 		$subject = $this->request->getParameter('subject', pString);
 		$related = $this->request->getParameter('related', pString);
 		$subject_id = (int)$this->request->getParameter('subject_id', pInteger);
@@ -180,6 +197,7 @@ class RelationController extends ActionController {
 	 * Returns: { ok } or { ok: false, errors: [...] }
 	 */
 	public function SetType() {
+		$this->requirePost();
 		$type = (string)$this->request->getParameter('type_id', pString);
 		$direction = null;
 		if (preg_match('/^(ltor|rtol)_(\d+)$/', $type, $m)) { $direction = $m[1]; $type = $m[2]; }

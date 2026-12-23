@@ -2,8 +2,8 @@
 /** Calendar of the follow-up: one month, the due dates of every view on their day */
 $from = (int)$this->getVar('from'); $days = $this->getVar('days'); $legend = $this->getVar('legend');
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-$months = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-$week = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+$months = array_combine(range(1, 12), array_map(fn($m) => IdC::_t($m), ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']));
+$week = array_map(fn($d) => IdC::_t($d), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
 $count = (int)date('t', $from); $offset = ((int)date('N', $from)) - 1;
 $today = (date('Y-m') === date('Y-m', $from)) ? (int)date('j') : 0;
 $url = fn($month) => caNavUrl($this->request, 'trackingViews', 'Views', 'Calendar', ['month' => $month]);

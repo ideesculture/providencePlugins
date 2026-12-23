@@ -44,6 +44,17 @@ class CheckController extends ActionController {
 		return mb_strtolower(preg_replace('/\s+/u', ' ', trim($value)));
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Index() {
 		$this->view->setVar('tables', $this->tables());
 		$this->view->setVar('result', null);
@@ -52,6 +63,7 @@ class CheckController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Run() {
+		$this->requirePost();
 		$tables = $this->tables();
 		$table = (string)$this->request->getParameter('table', pString);
 		$field = (string)$this->request->getParameter('field', pString);
@@ -124,6 +136,11 @@ class CheckController extends ActionController {
 		$this->render('check_html.php');
 	}
 	# -------------------------------------------------------
+	/** A cell a spreadsheet would read as a formula (it starts with = + - @) is written as text */
+	private static function csvCell($value) {
+		return (is_string($value) && !is_numeric($value) && preg_match('/^[=+\\-@\t\r]/', $value)) ? "'".$value : $value;
+	}
+	# -------------------------------------------------------
 	public function Csv() {
 		$list = (string)$this->request->getParameter('list', pString);
 		$result = json_decode((string)@file_get_contents($this->store()), true);
@@ -131,7 +148,7 @@ class CheckController extends ActionController {
 		$out = fopen('php://temp', 'w+');
 		fwrite($out, "\xEF\xBB\xBF");
 		fputcsv($out, [IdC::_t('Identifier'), IdC::_t('Record number')], ';');
-		foreach(($result['lists'][$list] ?? []) as $row) { fputcsv($out, [$row[0], $row[1] ?? ''], ';'); }
+		foreach(($result['lists'][$list] ?? []) as $row) { fputcsv($out, array_map([self::class, 'csvCell'], [$row[0], $row[1] ?? '']), ';'); }
 		rewind($out);
 		$this->response->addHeader('Content-Type', 'text/csv; charset=utf-8');
 		$this->response->addHeader('Content-Disposition', 'attachment; filename="rapprochement_'.$list.'_'.date('Y-m-d').'.csv"');

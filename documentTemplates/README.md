@@ -22,7 +22,7 @@ ses champs nomment les champs de l'installation.
 2. Vider le cache (`caUtils clear-caches`), puis donner les droits aux rôles :
    - `can_use_document_templates` : produire un document depuis une fiche ;
    - `can_edit_document_templates` : créer, modifier et supprimer les modèles.
-3. Ouvrir « Modèles de documents » (menu Gérer par défaut, clé `menu`) et cliquer sur « Installer » :
+3. Ouvrir « Modèles de documents » (menu Outils par défaut, clé `menu`) et cliquer sur « Installer » :
    les quatre tables `plugin_doctpl_*` sont créées, sans toucher au reste de la base.
 4. Pour le PDF : LibreOffice sur le serveur (`soffice`, cherché dans les emplacements habituels, ou clé
    `soffice_path`). Sans lui, les documents ne sortent qu'en Word. Les polices des modèles doivent être

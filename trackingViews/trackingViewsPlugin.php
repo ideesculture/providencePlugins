@@ -42,10 +42,11 @@ class trackingViewsPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_use_tracking_views' => [
-				'label' => _t('Can use the follow-up views'),
-				'description' => _t('User can open the follow-up views (works not returned, late returns, condition reports to do...) and export them.')
+				'label' => IdC::_t('Can use the follow-up views'),
+				'description' => IdC::_t('User can open the follow-up views (works not returned, late returns, condition reports to do...) and export them.')
 			]
 		];
 	}

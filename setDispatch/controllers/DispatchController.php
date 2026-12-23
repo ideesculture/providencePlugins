@@ -59,6 +59,17 @@ class DispatchController extends ActionController {
 		return $parts;
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Choose() {
 		$t_instance = Datamodel::getInstance((string)$this->target['table'], true);
 		$table = $t_instance->tableName(); $pk = $t_instance->primaryKey();
@@ -66,7 +77,14 @@ class DispatchController extends ActionController {
 		if (sizeof($this->codes('types'))) { $criteria['type_id'] = ['IN', sizeof($types = $this->typeIDs($t_instance, $this->codes('types'))) ? $types : [0]]; }
 		$qr = call_user_func([$table, 'find'], $criteria, ['returnAs' => 'searchResult', 'sort' => $table.'.'.$pk, 'sortDirection' => 'desc', 'limit' => 200]);
 		$records = [];
+		// only what the user may read: type access, and item access when the installation checks it
+		$item_level = (bool)$this->request->config->get('perform_item_level_access_checking') && method_exists($t_instance, 'checkACLAccessForUser');
 		while($qr && $qr->nextHit() && (sizeof($records) < 200)) {
+			if (method_exists($this->request->user, 'getTypeAccessLevel') && ((int)$this->request->user->getTypeAccessLevel($table, (int)$qr->get($table.'.type_id')) < __CA_BUNDLE_ACCESS_READONLY__)) { continue; }
+			if ($item_level) {
+				$t_one = Datamodel::getInstance($table, false);
+				if (!$t_one->load((int)$qr->get($table.'.'.$pk)) || ((int)$t_one->checkACLAccessForUser($this->request->user) < __CA_ACL_READONLY_ACCESS__)) { continue; }
+			}
 			$records[(int)$qr->get($table.'.'.$pk)] = ['idno' => (string)$qr->get($table.'.idno'), 'label' => (string)$qr->get($table.'.preferred_labels')];
 		}
 		$this->view->setVar('records', $records);
@@ -109,6 +127,7 @@ class DispatchController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Apply() {
+		$this->requirePost();
 		if (!($t_record = $this->record())) { throw new ApplicationException(_t('Access denied'), 403); }
 		$parts = $this->parts($t_record);
 		$set_table = (string)$this->target['set_table'];

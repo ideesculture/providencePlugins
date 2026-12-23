@@ -33,6 +33,16 @@ class RecordChainConfig {
 
 class recordChainPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
+	/** Texts of the buttons and messages, by code */
+	const MESSAGES = [
+		'to_create_one' => '1 to create',
+		'to_create_many' => '%1 to create',
+		'nothing_to_create' => 'nothing to create',
+		'created' => '%1: %2 record(s) created',
+		'nothing_created' => '%1: nothing to create',
+		'too_many' => '%1 records would be created, more than the %2 allowed at once'
+	];
+	# -------------------------------------------------------
 	/** @var Configuration */
 	private $opo_config;
 	# -------------------------------------------------------
@@ -49,10 +59,19 @@ class recordChainPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
 	/** Text of a message of the configuration, with its %1, %2… replaced */
 	public static function message($config, string $key, ...$args) : string {
+		self::loadTranslations(__DIR__);
 		$messages = $config->getAssoc('messages');
-		$text = (string)($messages[$key] ?? $key);
-		foreach($args as $i => $arg) { $text = str_replace('%'.($i + 1), (string)$arg, $text); }
-		return $text;
+		// a text of the "messages" key of the configuration wins; otherwise the text of the plugin, translated
+		if (strlen($text = (string)($messages[$key] ?? ''))) {
+			foreach($args as $i => $arg) { $text = str_replace('%'.($i + 1), (string)$arg, $text); }
+			return $text;
+		}
+		return isset(self::MESSAGES[$key]) ? IdC::_t(self::MESSAGES[$key], ...$args) : $key;
+	}
+	# -------------------------------------------------------
+	public static function loadTranslations(string $plugin_path) : void {
+		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
+		if (!IdC::registered('recordChain')) { IdC::registerFile('recordChain', $plugin_path.'/conf/recordChain_translations.conf'); }
 	}
 	# -------------------------------------------------------
 	/** Called while plugins load: no model may be used here */
@@ -99,10 +118,11 @@ class recordChainPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_use_record_chains' => [
-				'label' => _t('Can create the next records of a process'),
-				'description' => _t('User can create, from a record, the records that follow it in a process (for instance the condition reports of a loan).')
+				'label' => IdC::_t('Can create the next records of a process'),
+				'description' => IdC::_t('User can create, from a record, the records that follow it in a process (for instance the condition reports of a loan).')
 			]
 		];
 	}

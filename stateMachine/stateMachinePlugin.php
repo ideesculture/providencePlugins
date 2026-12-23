@@ -195,18 +195,19 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_view_state_machines' => [
-				'label' => _t('Can see the processes'),
-				'description' => _t('User can open the screen showing the diagram of every process and the number of records at each step.')
+				'label' => IdC::_t('Can see the processes'),
+				'description' => IdC::_t('User can open the screen showing the diagram of every process and the number of records at each step.')
 			],
 			'can_decide_state_machines' => [
-				'label' => _t('Can take the decisions of a process'),
-				'description' => _t('User can use the decision buttons of the timeline (grant or refuse a loan, accept a quote...), on the records they may edit.')
+				'label' => IdC::_t('Can take the decisions of a process'),
+				'description' => IdC::_t('User can use the decision buttons of the timeline (grant or refuse a loan, accept a quote...), on the records they may edit.')
 			],
 			'can_run_state_machines' => [
-				'label' => _t('Can run the recalculation of statuses'),
-				'description' => _t('User can run the recalculation of statuses at once, redraw the diagrams and install the tables of the plugin.')
+				'label' => IdC::_t('Can run the recalculation of statuses'),
+				'description' => IdC::_t('User can run the recalculation of statuses at once, redraw the diagrams and install the tables of the plugin.')
 			]
 		];
 	}

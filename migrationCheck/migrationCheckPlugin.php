@@ -52,10 +52,11 @@ class migrationCheckPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_check_migration' => [
-				'label' => _t('Can reconcile a migration'),
-				'description' => _t('User can compare a list of identifiers of the former system with the records of the database. The lists show identifiers of every record, whatever the access of the user.')
+				'label' => IdC::_t('Can reconcile a migration'),
+				'description' => IdC::_t('User can compare a list of identifiers of the former system with the records of the database. The lists show identifiers of every record, whatever the access of the user.')
 			]
 		];
 	}

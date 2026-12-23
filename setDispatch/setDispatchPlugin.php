@@ -59,10 +59,11 @@ class setDispatchPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_dispatch_sets' => [
-				'label' => _t('Can pour a set into a record'),
-				'description' => _t('User can link every record of a set to a record or to its parts (the objects of a set to the rooms of an exhibition), on the records they may edit.')
+				'label' => IdC::_t('Can pour a set into a record'),
+				'description' => IdC::_t('User can link every record of a set to a record or to its parts (the objects of a set to the rooms of an exhibition), on the records they may edit.')
 			]
 		];
 	}

@@ -120,7 +120,7 @@
 		if (!keepScroll) { page.textContent = T.loading; }
 		return fetch(S.urls.draft + '/t/' + Date.now(), { credentials: 'same-origin' }).then(function(r) { return r.arrayBuffer(); }).then(function(buffer) {
 			var holder = document.createElement('div');
-			return docx.renderAsync(buffer, holder, null, { inWrapper: true, breakPages: false, ignoreLastRenderedPageBreak: true, renderHeaders: true, renderFooters: true }).then(function() {
+			return docx.renderAsync(buffer, holder, null, { renderAltChunks: false, inWrapper: true, breakPages: false, ignoreLastRenderedPageBreak: true, renderHeaders: true, renderFooters: true }).then(function() {
 				page.innerHTML = '';
 				while (holder.firstChild) { page.appendChild(holder.firstChild); }
 				decorate();

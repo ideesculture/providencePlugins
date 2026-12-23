@@ -12,10 +12,19 @@ class trackingViewsWidget extends BaseWidget implements IWidget {
 	static $s_widget_settings = [];
 	# -------------------------------------------------------
 	public function __construct($ps_widget_path, $pa_settings) {
-		$this->title = 'Suivi de régie';
-		$this->description = 'Œuvres non revenues, retours en retard, constats à faire : les compteurs des vues de suivi.';
+		$this->title = self::text('Registrar follow-up');
+		$this->description = self::text('Works not returned, late returns, condition reports to do: the counts of the follow-up views.');
 		parent::__construct($ps_widget_path, $pa_settings);
 		$this->opo_config = Configuration::load($ps_widget_path.'/conf/trackingViewsWidget.conf');
+	}
+	# -------------------------------------------------------
+	/** A text of the widget, translated with the texts of the trackingViews plugin when it is there */
+	public static function text(string $text, ...$args) : string {
+		$path = __CA_APP_DIR__.'/plugins/trackingViews';
+		if (!class_exists('IdC', false) && file_exists($path.'/lib/IdC.php')) { require_once($path.'/lib/IdC.php'); }
+		if (!class_exists('IdC', false)) { foreach($args as $i => $arg) { $text = str_replace('%'.($i + 1), (string)$arg, $text); } return $text; }
+		if (!IdC::registered('trackingViews') && file_exists($path.'/conf/trackingViews_translations.conf')) { IdC::registerFile('trackingViews', $path.'/conf/trackingViews_translations.conf'); }
+		return IdC::_t($text, ...$args);
 	}
 	# -------------------------------------------------------
 	/** Path of the trackingViews plugin when it is installed and enabled, null otherwise */

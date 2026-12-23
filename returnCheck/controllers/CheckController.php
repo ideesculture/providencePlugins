@@ -44,6 +44,17 @@ class CheckController extends ActionController {
 		$this->response->setRedirect(caNavUrl($this->request, 'returnCheck', 'Check', 'Index', ['table' => $this->record->tableName(), 'id' => (int)$this->record->getPrimaryKey()]));
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Index() {
 		$table = $this->record->tableName();
 		$this->view->setVar('record', $this->record);
@@ -59,6 +70,7 @@ class CheckController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Apply() {
+		$this->requirePost();
 		global $g_ui_locale_id;
 		$o_notification = new NotificationManager($this->request);
 		$rows = $this->check->rows($this->record, $this->file);

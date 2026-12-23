@@ -71,6 +71,11 @@ class ViewsController extends ActionController {
 		$this->render('calendar_html.php');
 	}
 	# -------------------------------------------------------
+	/** A cell a spreadsheet would read as a formula (it starts with = + - @) is written as text */
+	private static function csvCell($value) {
+		return (is_string($value) && !is_numeric($value) && preg_match('/^[=+\\-@\t\r]/', $value)) ? "'".$value : $value;
+	}
+	# -------------------------------------------------------
 	public function Csv() {
 		$code = (string)$this->request->getParameter('view', pString);
 		$views = $this->engine->views();
@@ -84,7 +89,7 @@ class ViewsController extends ActionController {
 		foreach($table['lines'] as $line) {
 			$cells = $line['cells'];
 			if ($table['kind'] === 'group') { $cells[] = $line['count']; } elseif ($table['has_due']) { $cells[] = $line['days'] ?? ''; }
-			fputcsv($out, $cells, ';');
+			fputcsv($out, array_map([self::class, 'csvCell'], $cells), ';');
 		}
 		rewind($out);
 		$this->response->addHeader('Content-Type', 'text/csv; charset=utf-8');

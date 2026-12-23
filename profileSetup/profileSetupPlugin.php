@@ -61,7 +61,7 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 				(SELECT l.name_singular FROM ca_list_item_labels l WHERE l.item_id = i.item_id AND l.is_preferred = 1 ORDER BY (l.locale_id = ?) DESC LIMIT 1) AS label
 			FROM ca_list_items i INNER JOIN ca_lists ls ON ls.list_id = i.list_id
 			WHERE ls.list_code = ? AND i.deleted = 0 AND i.parent_id IS NOT NULL
-			ORDER BY i.rank, i.item_id", [(int)ca_locales::codeToID('fr_FR'), $list_code]);
+			ORDER BY i.rank, i.item_id", [(int)($GLOBALS['g_ui_locale_id'] ?? 0) ?: (int)ca_locales::getDefaultCataloguingLocaleID(), $list_code]);
 		$types = [];
 		while($qr->nextRow()) {
 			$types[(string)$qr->get('idno')] = ['item_id' => (int)$qr->get('item_id'), 'label' => (string)($qr->get('label') ?: $qr->get('idno')), 'parent_id' => (int)$qr->get('parent_id'), 'group' => !(bool)$qr->get('is_enabled')];

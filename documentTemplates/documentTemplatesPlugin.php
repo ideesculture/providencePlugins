@@ -73,12 +73,20 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 			foreach($template['formats'] as $format) {
 				if (!isset($labels[$format])) { continue; }
 				$url = caNavUrl($o_request, 'documentTemplates', 'Templates', 'Generate', ['template_id' => (int)$template['template_id'], 'id' => (int)$t_item->getPrimaryKey(), 'format' => $format]);
-				$links[] = "<a href='".htmlspecialchars($url, ENT_QUOTES)."' ".($template['background'] ? '' : "target='_blank' ")
+				if ($template['background']) {
+					// asking for a document in the background writes a request: a form sent by POST, with the token of the session
+					$form_id = 'documentTemplates_'.(int)$template['template_id'].'_'.$format;
+					$links[] = caFormTag($o_request, 'Generate', $form_id, 'documentTemplates/Templates', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true])
+						.caHTMLHiddenInput('template_id', ['value' => (int)$template['template_id']]).caHTMLHiddenInput('id', ['value' => (int)$t_item->getPrimaryKey()]).caHTMLHiddenInput('format', ['value' => $format])
+						."<button type='submit' style='display:inline-block;margin:0 0 0 4px;padding:2px 8px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;line-height:inherit;cursor:pointer;width:auto;min-width:0;height:auto;'>".$labels[$format]."</button></form>";
+					continue;
+				}
+				$links[] = "<a href='".htmlspecialchars($url, ENT_QUOTES)."' target='_blank' "
 					."style='display:inline-block;margin-left:4px;padding:2px 8px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;text-decoration:none;'>".$labels[$format]."</a>";
 			}
 			$buf .= "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid rgba(128,128,128,.45);border-radius:3px;font-size:12px;line-height:1.3;'>"
 				."<span>".htmlspecialchars($template['name'], ENT_QUOTES).($template['background'] ? " <span style='opacity:.7'>(".htmlspecialchars(IdC::_t('in the background'), ENT_QUOTES).")</span>" : '')."</span>"
-				."<span style='white-space:nowrap;'>".join('', $links)."</span></div>";
+				."<span style='white-space:nowrap;display:inline-flex;align-items:center;'>".join('', $links)."</span></div>";
 		}
 		$buf .= "</div>";
 		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
@@ -103,14 +111,15 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
 		return [
 			'can_use_document_templates' => [
-				'label' => _t('Can produce documents from templates'),
-				'description' => _t('User can produce a document (PDF or Word) from a record, with the templates of its type.')
+				'label' => IdC::_t('Can produce documents from templates'),
+				'description' => IdC::_t('User can produce a document (PDF or Word) from a record, with the templates of its type.')
 			],
 			'can_edit_document_templates' => [
-				'label' => _t('Can manage document templates'),
-				'description' => _t('User can create a template, upload a new version of its Word file, go back to an earlier version and delete a template.')
+				'label' => IdC::_t('Can manage document templates'),
+				'description' => IdC::_t('User can create a template, upload a new version of its Word file, go back to an earlier version and delete a template.')
 			]
 		];
 	}

@@ -18,7 +18,19 @@ class ChainController extends ActionController {
 		if (!$this->config->get('enabled')) { throw new ApplicationException(_t('recordChain is not enabled'), 404); }
 	}
 	# -------------------------------------------------------
+	/**
+	 * A writing action runs on POST, with the security token of the session. The dispatcher of the
+	 * IdéesCulture fork already refuses anything else (POST_ONLY_ACTIONS); checked here too, so that the
+	 * plugin does not depend on it.
+	 */
+	private function requirePost() : void {
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) {
+			throw new ApplicationException(_t('Access denied'), 403);
+		}
+	}
+	# -------------------------------------------------------
 	public function Run() {
+		$this->requirePost();
 		$table = (string)$this->request->getParameter('table', pString);
 		$id = (int)$this->request->getParameter('id', pInteger);
 		$code = (string)$this->request->getParameter('chain', pString);
