@@ -26,8 +26,10 @@ class StateMachineHistoryResolver {
 				// came back earlier than the others, or is expected back on a date of its own
 				$own = self::relationDates($t_record->tableName(), $entry, $rule);
 				if (!empty($rule['relation_end']) && (int)($entry['relation_id'] ?? 0)) {
-					// the actual return is tracked object by object: a late object is still away, whatever the planned end
-					if (!is_null($own['end']['timestamp']) && ($own['end']['timestamp'] < $now)) { continue; }
+					// the actual return is tracked object by object: a late object is still away, whatever the planned end.
+					// A return dated today has happened: the object is back as soon as that day has begun, as the
+					// count of returned works of the loan says (the timestamp is the last second of the day).
+					if (!is_null($own['end']['timestamp']) && (($own['end']['timestamp'] - 86399) <= $now)) { continue; }
 				} elseif (!is_null($end['timestamp']) && ($end['timestamp'] < $now)) {
 					continue;		// over: look at older entries
 				}

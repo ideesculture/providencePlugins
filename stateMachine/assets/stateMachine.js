@@ -106,6 +106,12 @@ function draw(data) {
 				+ '<button type="submit" class="smButton' + (b.style === 'danger' ? ' smDanger' : '') + '"' + (b.enabled ? '' : ' disabled title="' + esc(fill(settings.texts.missing, b.missing.join(', '))) + '"') + '>' + esc(b.label) + '</button></form>';
 		}
 		html += '</span>';
+		// a button that cannot be used yet says why in plain sight: a tooltip on a disabled button is easy to miss
+		for (i = 0; i < data.buttons.length; i++) {
+			if (!data.buttons[i].enabled && data.buttons[i].missing && data.buttons[i].missing.length) {
+				html += '<div class="smWhy">' + esc(data.buttons[i].label) + ' — ' + esc(fill(settings.texts.missing, data.buttons[i].missing.join(', '))) + '</div>';
+			}
+		}
 	}
 	html += '</div>';
 	$box.html(html);

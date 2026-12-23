@@ -161,7 +161,7 @@ class StateMachineEngine {
 					$transition = $machine['transitions'][$code];
 					$steps[] = [
 						'from' => $states[$i - 1], 'to' => $states[$i], 'mode' => 'auto', 'transition' => $code,
-						'reason' => (string)($transition['reason'] ?? '') ?: join(', ', array_map(fn($c, $k) => (string)($c['label'] ?? $k), $transition['when'], array_keys($transition['when']))),
+						'reason' => (string)($transition['reason'] ?? '') ?: join(', ', array_filter(array_map(fn($c, $k) => empty($c['advisory']) ? (string)($c['label'] ?? $k) : '', $transition['when'], array_keys($transition['when'])), 'strlen')),	// advisory conditions do not make the step: they stay out of its reason
 						'origin' => $origin
 					];
 				}
