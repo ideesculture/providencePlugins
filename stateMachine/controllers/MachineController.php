@@ -78,6 +78,7 @@ class MachineController extends ActionController {
 		if (!$this->request->user->canDoAction('can_view_state_machines')) { throw new ApplicationException(_t('Access denied'), 403); }
 		$machines = [];
 		foreach($this->config->machines() as $code => $machine) {
+			if (!$this->typesInUse($machine)) { continue; }	// every type of the machine was withdrawn from this installation
 			$machines[$code] = [
 				'machine' => $machine,
 				'svg' => StateMachineDiagram::svg($this->config, $this->engine, $machine),
@@ -94,6 +95,13 @@ class MachineController extends ActionController {
 		$this->view->setVar('last_result', is_array($state) ? ($state['last_result'] ?? null) : null);
 		$this->view->setVar('can_run', $this->request->user->canDoAction('can_run_state_machines'));
 		$this->render('index_html.php');
+	}
+	# -------------------------------------------------------
+	/** False when a machine names record types and none of them exists any more (withdrawn types are logically deleted) */
+	private function typesInUse(array $machine) : bool {
+		if (!sizeof($machine['types']) || !($t_instance = Datamodel::getInstance($machine['table'], true)) || !method_exists($t_instance, 'getTypeIDForCode')) { return true; }
+		foreach($machine['types'] as $code) { if ((int)$t_instance->getTypeIDForCode($code) > 0) { return true; } }
+		return false;
 	}
 	# -------------------------------------------------------
 	/** Number of records at each state of a machine: state code => count */
@@ -145,7 +153,7 @@ class MachineController extends ActionController {
 	# -------------------------------------------------------
 	public function Redraw() {
 		$this->administer(function() {
-			foreach($this->config->machines() as $machine) { StateMachineDiagram::svg($this->config, $this->engine, $machine, true); }
+			foreach($this->config->machines() as $machine) { if (!$this->typesInUse($machine)) { continue; } StateMachineDiagram::svg($this->config, $this->engine, $machine, true); }
 			return IdC::_t('The diagrams were drawn again');
 		});
 	}

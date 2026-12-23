@@ -46,6 +46,10 @@ class setDispatchPlugin extends BaseApplicationPlugin {
 		$buf = '';
 		foreach($settings['targets'] as $code => $target) {
 			if ((string)($target['set_table'] ?? '') !== $set_table) { continue; }
+			// a target whose record types were all withdrawn from this installation is not offered
+			$types = array_values(array_filter((array)($target['types'] ?? []), 'strlen'));
+			if (sizeof($types) && ($t_target = Datamodel::getInstance((string)($target['table'] ?? ''), true)) && method_exists($t_target, 'getTypeIDForCode')
+				&& !sizeof(array_filter(array_map(fn($c) => (int)$t_target->getTypeIDForCode($c), $types)))) { continue; }
 			$url = caNavUrl($o_request, 'setDispatch', 'Dispatch', 'Choose', ['set_id' => (int)$t_item->getPrimaryKey(), 'target' => $code]);
 			$buf .= "<a href='".htmlspecialchars($url, ENT_QUOTES)."' style='display:block;box-sizing:border-box;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;text-decoration:none;'>"
 				.htmlspecialchars((string)($target['label'] ?? $code), ENT_QUOTES)."</a>";

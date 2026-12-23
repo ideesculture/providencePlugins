@@ -43,7 +43,8 @@ class DispatchController extends ActionController {
 	private function record() : ?BaseModel {
 		$t_record = Datamodel::getInstance((string)$this->target['table'], false);
 		if (!$t_record || !$t_record->load((int)$this->request->getParameter('record_id', pInteger)) || $t_record->get('deleted')) { return null; }
-		if (sizeof($types = $this->typeIDs($t_record, $this->codes('types'))) && !in_array((int)$t_record->get('type_id'), $types, true)) { return null; }
+		// types are named and none exists any more (withdrawn from this installation): nothing to pour into
+		if (sizeof($this->codes('types')) && !in_array((int)$t_record->get('type_id'), $this->typeIDs($t_record, $this->codes('types')), true)) { return null; }
 		if (method_exists($t_record, 'isSaveable') && !$t_record->isSaveable($this->request)) { return null; }
 		return $t_record;
 	}
@@ -62,7 +63,7 @@ class DispatchController extends ActionController {
 		$t_instance = Datamodel::getInstance((string)$this->target['table'], true);
 		$table = $t_instance->tableName(); $pk = $t_instance->primaryKey();
 		$criteria = ['deleted' => 0];
-		if (sizeof($types = $this->typeIDs($t_instance, $this->codes('types')))) { $criteria['type_id'] = ['IN', $types]; }
+		if (sizeof($this->codes('types'))) { $criteria['type_id'] = ['IN', sizeof($types = $this->typeIDs($t_instance, $this->codes('types'))) ? $types : [0]]; }
 		$qr = call_user_func([$table, 'find'], $criteria, ['returnAs' => 'searchResult', 'sort' => $table.'.'.$pk, 'sortDirection' => 'desc', 'limit' => 200]);
 		$records = [];
 		while($qr && $qr->nextHit() && (sizeof($records) < 200)) {

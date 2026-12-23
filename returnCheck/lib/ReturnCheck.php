@@ -107,6 +107,7 @@ class ReturnCheck {
 		$file_table = $t_file->tableName(); $file_id = (int)$t_file->getPrimaryKey();
 		$title = trim(strtr((string)($movement['title'] ?? '^file'), ['^file_idno' => (string)$t_file->get("{$file_table}.idno"), '^file' => (string)$t_file->getLabelForDisplay()]));
 		$t_movement = new ca_movements();
+		if (!(int)$t_movement->getTypeIDForCode((string)$movement['type'])) { return null; }	// movement type withdrawn from this installation
 		$t_movement->set('type_id', (string)$movement['type']);
 		if ($t_movement->hasField('access')) { $t_movement->set('access', 0); }
 		if ($t_movement->hasField('status')) { $t_movement->set('status', 0); }

@@ -16,9 +16,20 @@ class TrackingViewsEngine {
 	private $db;
 	# -------------------------------------------------------
 	public function __construct(array $views, $t_user=null) {
-		$this->views = $views;
+		$this->views = array_filter($views, fn($view) => is_array($view) && self::typesInUse($view));
 		$this->user = $t_user;
 		$this->db = new Db();
+	}
+	# -------------------------------------------------------
+	/**
+	 * False when a view names record types and none of them exists any more: a type withdrawn from the
+	 * installation is logically deleted, and a view about it has nothing left to show.
+	 */
+	private static function typesInUse(array $view) : bool {
+		$types = array_values(array_filter((array)($view['types'] ?? []), 'strlen'));
+		if (!sizeof($types) || !($t_instance = Datamodel::getInstance((string)($view['table'] ?? ''), true)) || !method_exists($t_instance, 'getTypeIDForCode')) { return true; }
+		foreach($types as $code) { if ((int)$t_instance->getTypeIDForCode($code) > 0) { return true; } }
+		return false;
 	}
 	# -------------------------------------------------------
 	public function views() : array {
