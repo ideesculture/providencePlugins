@@ -19,12 +19,17 @@ class StateMachineHistoryResolver {
 			foreach($entries as $entry) {
 				if (($entry['status'] ?? null) === 'FUTURE') { continue; }
 				if (!($rule = self::matchingRule($entry, $machine['rules']))) { continue; }
+				if (self::ignoredByStatus($entry, $rule)) { continue; }		// not started, refused, closed...
 				$end = self::endOf($entry, $rule);
-				if (!is_null($end['timestamp']) && ($end['timestamp'] < $now)) { continue; }		// over: look at older entries
 				// The relationship between the record and the entry may say more than the entry: this object
 				// came back earlier than the others, or is expected back on a date of its own
 				$own = self::relationDates($t_record->tableName(), $entry, $rule);
-				if (!is_null($own['end']['timestamp']) && ($own['end']['timestamp'] < $now)) { continue; }
+				if (!empty($rule['relation_end']) && (int)($entry['relation_id'] ?? 0)) {
+					// the actual return is tracked object by object: a late object is still away, whatever the planned end
+					if (!is_null($own['end']['timestamp']) && ($own['end']['timestamp'] < $now)) { continue; }
+				} elseif (!is_null($end['timestamp']) && ($end['timestamp'] < $now)) {
+					continue;		// over: look at older entries
+				}
 				if (!is_null($own['return']['text'])) { $end = $own['return']; }
 				return [
 					'state' => (string)$rule['state'],
@@ -49,6 +54,16 @@ class StateMachineHistoryResolver {
 			return $rule;
 		}
 		return null;
+	}
+	# -------------------------------------------------------
+	/** True when the status of the record behind the entry says the entry does not count (rule keys status_element, ignored_statuses) */
+	private static function ignoredByStatus(array $entry, array $rule) : bool {
+		$element = (string)($rule['status_element'] ?? '');
+		$ignored = array_filter((array)($rule['ignored_statuses'] ?? []), 'strlen');
+		if (($element === '') || !sizeof($ignored)) { return false; }
+		if (!($t = StateMachineConditions::load((string)$rule['table'], (int)($entry['current_row_id'] ?? 0)))) { return false; }
+		$status = (string)$t->get($rule['table'].'.'.$element, ['convertCodesToIdno' => true]);
+		return ($status !== '') && in_array($status, array_map('strval', $ignored), true);
 	}
 	# -------------------------------------------------------
 	/** End of the record behind a history entry: ['timestamp' => unix time or null, 'text' => displayable date or null] */

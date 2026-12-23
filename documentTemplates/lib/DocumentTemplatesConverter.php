@@ -15,6 +15,39 @@ class DocumentTemplatesConverter {
 	}
 	# -------------------------------------------------------
 	/**
+	 * Fonts a Word file asks for that the server would replace by an unrelated one when making the PDF.
+	 * A font replaced by its metric-compatible twin (Calibri by Carlito...) is not reported.
+	 *
+	 * @return array [asked font => font used instead]
+	 */
+	public static function missingFonts(string $docx_content) : array {
+		if (!is_executable('/usr/bin/fc-match')) { return []; }
+		$file = tempnam(sys_get_temp_dir(), 'fnt');
+		file_put_contents($file, $docx_content);
+		$zip = new ZipArchive(); $xml = '';
+		if ($zip->open($file) === true) {
+			for($i = 0; $i < $zip->numFiles; $i++) {
+				$name = (string)$zip->getNameIndex($i);
+				if (preg_match('!^word/(document|header\d*|footer\d*|styles)\.xml$!', $name)) { $xml .= (string)$zip->getFromIndex($i); }
+			}
+			$zip->close();
+		}
+		@unlink($file);
+		if (!preg_match_all('/w:(?:ascii|hAnsi)="([^"]+)"/', $xml, $m)) { return []; }
+		$twins = ['calibri' => 'carlito', 'cambria' => 'caladea', 'arial' => 'liberation sans', 'helvetica' => 'liberation sans', 'times new roman' => 'liberation serif', 'courier new' => 'liberation mono', 'courier' => 'nimbus mono ps', 'symbol' => 'opensymbol'];
+		$missing = [];
+		foreach(array_unique($m[1]) as $font) {
+			$font = html_entity_decode($font, ENT_QUOTES | ENT_XML1);
+			$used = trim((string)@shell_exec('/usr/bin/fc-match -f '.escapeshellarg('%{family[0]}').' '.escapeshellarg($font).' 2>/dev/null'));
+			if ($used === '') { continue; }
+			$asked = mb_strtolower($font); $got = mb_strtolower($used);
+			if (($asked === $got) || (($twins[$asked] ?? null) === $got)) { continue; }
+			$missing[$font] = $used;
+		}
+		return $missing;
+	}
+	# -------------------------------------------------------
+	/**
 	 * Returns the path of the PDF, written next to the .docx, or null. $error receives what LibreOffice said.
 	 * Each conversion gets a profile directory of its own: the web server has no home directory to
 	 * write to, and two conversions sharing a profile block each other.

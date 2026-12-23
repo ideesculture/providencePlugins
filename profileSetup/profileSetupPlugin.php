@@ -82,22 +82,28 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 	private function prune(array $navigation, array $withdrawn) : array {
 		foreach($navigation as $key => $entry) {
 			if (!is_array($entry)) { continue; }
-			$type = (string)($entry['parameters']['type_id'] ?? '');
-			if ($type !== '') {
-				$where = strtolower((string)($entry['default']['module'] ?? '').' '.(string)($entry['default']['controller'] ?? ''));
-				foreach(self::TABLE_WORDS as $table => $word) {
-					if (strpos($where, $word) === false) { continue; }
-					if (isset($withdrawn[$table][$type])) { unset($navigation[$key]); continue 2; }
-					break;
-				}
-			}
+			// children first: a group whose own type cannot be entered is kept as long as it holds something
+			$has_children = false; $kept_children = 0;
 			foreach([['navigation'], ['submenu', 'navigation']] as $path) {
 				$children = (sizeof($path) === 1) ? ($entry['navigation'] ?? null) : ($entry['submenu']['navigation'] ?? null);
 				if (!is_array($children) || !sizeof($children)) { continue; }
+				$has_children = true;
 				$kept = $this->prune($children, $withdrawn);
+				$kept_children += sizeof($kept);
 				if (sizeof($path) === 1) { $navigation[$key]['navigation'] = $kept; } else { $navigation[$key]['submenu']['navigation'] = $kept; }
+			}
+			if ($has_children) {
 				// a group that only held withdrawn types goes with them
-				if (!sizeof($kept) && ($type === '')) { unset($navigation[$key]); continue 2; }
+				if (!$kept_children) { unset($navigation[$key]); }
+				continue;
+			}
+			$type = (string)($entry['parameters']['type_id'] ?? '');
+			if ($type === '') { continue; }
+			$where = strtolower((string)($entry['default']['module'] ?? '').' '.(string)($entry['default']['controller'] ?? ''));
+			foreach(self::TABLE_WORDS as $table => $word) {
+				if (strpos($where, $word) === false) { continue; }
+				if (isset($withdrawn[$table][$type])) { unset($navigation[$key]); }
+				break;
 			}
 		}
 		return $navigation;

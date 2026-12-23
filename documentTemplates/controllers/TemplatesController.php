@@ -114,6 +114,9 @@ class TemplatesController extends ActionController {
 			$tags = DocumentTemplatesResolver::check($merger->scan(), $table);
 			$errors = $merger->errors();
 			@unlink($file);
+			foreach(DocumentTemplatesConverter::missingFonts((string)$version['content']) as $font => $used) {
+				$errors[] = ['part' => '', 'error' => IdC::_t('The font %1 is not on the server: the PDF will use %2 instead, and its layout may differ from the Word file.', $font, $used), 'tag' => ''];
+			}
 			// latest records of the template's types, offered for the preview
 			$t_instance = Datamodel::getInstance($table, true);
 			$criteria = $t_instance->hasField('deleted') ? ['deleted' => 0] : [];
@@ -176,16 +179,23 @@ class TemplatesController extends ActionController {
 			'type_codes' => array_values(array_intersect($types, array_map('strval', $wanted_types))),
 			'formats' => $formats, 'background' => (bool)$this->request->getParameter('background', pInteger)
 		], (int)$this->request->getUserID());
+		$dropped = false;
 		if (!is_null($content)) {
+			// a draft of the visual editor was started from the former file: publishing it would bring that file back
+			$dropped = (bool)DocumentTemplatesStore::draft($template_id);
 			DocumentTemplatesStore::addVersion($template_id, $filename, $content, (int)$this->request->getUserID(), trim((string)$this->request->getParameter('note', pString)));
+			DocumentTemplatesStore::clearDraft($template_id);
 		}
-		$this->back(is_null($content) ? IdC::_t('Template saved.') : IdC::_t('Template saved with its new Word file. Check the list of fields below.'), true, $template_id);
+		$message = is_null($content) ? IdC::_t('Template saved.') : IdC::_t('Template saved with its new Word file. Check the list of fields below.');
+		if ($dropped) { $message .= ' '.IdC::_t('The changes in progress in the visual editor were dropped: they started from the former file.'); }
+		$this->back($message, true, $template_id);
 	}
 	# -------------------------------------------------------
 	public function Restore() {
 		if (!$this->canEdit()) { throw new ApplicationException(_t('Access denied'), 403); }
 		$template_id = (int)$this->request->getParameter('template_id', pInteger);
 		$ok = DocumentTemplatesStore::template($template_id) && DocumentTemplatesStore::restore($template_id, (int)$this->request->getParameter('version_id', pInteger));
+		if ($ok) { DocumentTemplatesStore::clearDraft($template_id); }		// the draft started from another version
 		$this->back($ok ? IdC::_t('This version is the one in use again.') : IdC::_t('This version no longer exists.'), $ok, $template_id);
 	}
 	# -------------------------------------------------------

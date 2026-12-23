@@ -61,6 +61,18 @@ class StateMachineConditions {
 			$result['ok'] = sizeof(array_intersect(array_map('strval', $values), $wanted)) > 0;
 			return $result;
 		}
+		if (isset($condition['related'])) {
+			// a record of another table is linked, optionally through given relationship types (the author of a report)
+			$spec = (array)$condition['related'];
+			$other = (string)($spec['table'] ?? '');
+			if (!($t_other = Datamodel::getInstance($other, true))) { return $result; }
+			$options = ['returnAsArray' => true];
+			$types = array_values(array_filter((array)($spec['types'] ?? []), 'strlen'));
+			if (sizeof($types)) { $options['restrictToRelationshipTypes'] = $types; }
+			$ids = array_filter((array)$t_record->get("{$other}.".$t_other->primaryKey(), $options));
+			$result['ok'] = sizeof($ids) > 0;
+			return $result;
+		}
 		if (isset($condition['expression'])) {
 			$result['ok'] = (bool)caEvaluateExpression($t_record, (string)$condition['expression']);
 			return $result;
