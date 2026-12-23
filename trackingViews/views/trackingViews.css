@@ -20,3 +20,17 @@
 .tvPage .tvRowLate td { background: #fdecea; }
 .tvPage .tvActions { white-space: nowrap; font-size: 12px; text-align: right; }
 .tvPage .tvEmpty { color: #777; font-style: italic; }
+.tvPage .tvCalHead { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px 0; }
+.tvPage .tvCalHead h1 { margin: 0; min-width: 190px; text-align: center; }
+.tvPage .tvCalToday { font-size: 12px; margin-left: 8px; }
+.tvPage .tvLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin-bottom: 10px; }
+.tvPage .tvLegend a { color: #333; text-decoration: none; }
+.tvPage .tvLegend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.tvPage .tvCal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid #d5d9dd; border-top: 1px solid #d5d9dd; }
+.tvPage .tvCalDayName { font-size: 11px; color: #555; text-align: center; padding: 4px 0; border-right: 1px solid #d5d9dd; border-bottom: 1px solid #d5d9dd; background: #f4f5f6; }
+.tvPage .tvCalCell { min-height: 86px; border-right: 1px solid #d5d9dd; border-bottom: 1px solid #d5d9dd; padding: 3px; }
+.tvPage .tvCalOut { background: #fafafa; }
+.tvPage .tvCalNow { background: #eef7f8; }
+.tvPage .tvCalNum { font-size: 11px; color: #666; text-align: right; }
+.tvPage .tvCalItem { display: block; font-size: 11px; line-height: 1.25; margin: 2px 0; padding: 2px 4px; border-left: 4px solid #1b6f7a; background: #f3f3f3; color: #222; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvPage .tvCalLate { background: #fdecea; }

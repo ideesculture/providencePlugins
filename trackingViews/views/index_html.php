@@ -6,6 +6,7 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 <style><?= file_get_contents(__DIR__.'/trackingViews.css'); ?></style>
 <div class="tvPage">
 	<h1><?= $e(IdC::_t('Follow-up')); ?></h1>
+	<div class="tvBar"><a class="tvButton" href="<?= $e(caNavUrl($this->request, 'trackingViews', 'Views', 'Calendar')); ?>"><?= $e(IdC::_t('Calendar of due dates')); ?></a></div>
 	<div class="tvTiles">
 <?php foreach($views as $code => $view) { ?>
 		<a class="tvTile<?= $view['late'] ? ' tvTileLate' : ''; ?>" href="<?= $e(caNavUrl($this->request, 'trackingViews', 'Views', 'Show', ['view' => $code])); ?>">

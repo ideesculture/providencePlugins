@@ -33,6 +33,12 @@ Tests : `filled`, `empty`, `in` et `not_in` (codes de valeurs de liste), `before
 Le format de configuration de CollectiveAccess n'accepte pas les listes de blocs : conditions et
 colonnes sont des blocs nommés (`c1`, `c2`…), lus dans l'ordre.
 
+## Calendrier
+
+« Calendrier des échéances » montre, mois par mois, les lignes de chaque vue à la date de leur échéance
+(clé `due`). Une vue `late_only`, qui ne fait que répéter les retards d'une autre, n'y figure pas ;
+`calendar = 0` sur une vue l'en retire.
+
 ## Droits d'accès
 
 Les fiches d'un type auquel l'utilisateur n'a pas accès sont écartées, des deux côtés d'un lien. Les

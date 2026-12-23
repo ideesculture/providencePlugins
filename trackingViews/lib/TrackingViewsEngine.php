@@ -145,9 +145,11 @@ class TrackingViewsEngine {
 	/**
 	 * A view ready to show: ['columns' => labels, 'lines' => [['cells' => [text], 'late' => bool, 'days' => n|null, 'count' => n, 'table' => ..., 'id' => ...]]]
 	 */
-	public function table(string $code, ?int $limit=null) : ?array {
+	public function table(string $code, ?int $limit=null, ?int $from=null, ?int $to=null) : ?array {
 		$rows = $this->rows($code);
 		if (is_null($rows)) { return null; }
+		// only the rows due in a period, for the calendar
+		if ($from && $to) { $rows = array_values(array_filter($rows, fn($r) => !is_null($r['due']) && ($r['due'] >= $from) && ($r['due'] < $to))); }
 		$view = $this->views[$code];
 		$total = sizeof($rows);
 		if ($limit) { $rows = array_slice($rows, 0, $limit); }
@@ -167,7 +169,7 @@ class TrackingViewsEngine {
 				$cells[] = trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 			}
 			$lines[] = [
-				'cells' => $cells, 'late' => !empty($row['late']), 'count' => (int)$row['count'],
+				'cells' => $cells, 'late' => !empty($row['late']), 'count' => (int)$row['count'], 'due' => $row['due'],
 				'days' => (!empty($row['late']) && $row['due']) ? (int)round(($today - $row['due']) / 86400) : null,
 				'table' => $row['record'] ? $table : $related, 'id' => $row['record'] ?: $row['related'],
 				'related_table' => $row['record'] ? $related : null, 'related_id' => $row['record'] ? $row['related'] : null
