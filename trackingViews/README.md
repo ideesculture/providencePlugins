@@ -43,3 +43,19 @@ colonnes sont des blocs nommés (`c1`, `c2`…), lus dans l'ordre.
 
 Les fiches d'un type auquel l'utilisateur n'a pas accès sont écartées, des deux côtés d'un lien. Les
 contrôles d'accès fiche par fiche ne sont pas appliqués.
+
+## Alertes
+
+Les lignes en retard de certaines vues peuvent être portées, une seule fois chacune, dans la boîte de
+réception des notifications (widget « Boîte de réception des notifications » du tableau de bord) des
+membres de groupes d'utilisateurs :
+
+    alert_views = [retours_en_retard, interventions_en_cours, depots_a_renouveler, fins_de_police]
+    alert_user_groups = [idc_regie]
+    alert_every_hours = 6
+
+Listes vides : aucune alerte. Le contrôle est fait par la tâche périodique de CollectiveAccess
+(`caUtils process-task-queue`). Chaque destinataire ne reçoit que les lignes des types de fiche qu'il
+peut lire. Ces alertes remplacent les règles d'alerte natives sur les dates, qui partent aussi pour une
+date vide et ne savent pas si le dossier est soldé.
+

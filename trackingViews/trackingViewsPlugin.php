@@ -41,6 +41,66 @@ class trackingViewsPlugin extends BaseApplicationPlugin {
 		return $pa_menu_bar;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Late rows of the views named in "alert_views" are written, once each, to the notification inbox
+	 * of the members of the groups named in "alert_user_groups". Unlike the date alerts of
+	 * CollectiveAccess, a view knows whether the loan has come back or the date is missing.
+	 */
+	public function hookPeriodicTask(&$pa_params) {
+		if (!$this->opo_config->enabled()) { return true; }
+		try {
+			self::notifyLateRows($this->opo_config);
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'trackingViews: '.$e->getMessage(), 'trackingViewsPlugin::hookPeriodicTask');
+		}
+		return true;
+	}
+	# -------------------------------------------------------
+	const ALERT_VAR = 'trackingViews_alerts_last_run';
+	# -------------------------------------------------------
+	/** One pass of the alerts; returns the number of notifications written. $force skips the waiting time. */
+	public static function notifyLateRows(TrackingViewsConfig $config, bool $force=false) : int {
+		$views = array_values(array_filter($config->getList('alert_views'), 'strlen'));
+		$groups = array_values(array_filter($config->getList('alert_user_groups'), 'strlen'));
+		if (!sizeof($views) || !sizeof($groups)) { return 0; }
+		$o_vars = new ApplicationVars();
+		$every = max(1, (int)($config->get('alert_every_hours') ?: 6)) * 3600;
+		if (!$force && ((int)$o_vars->getVar(self::ALERT_VAR) > (time() - $every))) { return 0; }
+		$o_vars->setVar(self::ALERT_VAR, time()); $o_vars->save();
+
+		require_once(__DIR__.'/lib/TrackingViewsEngine.php');
+		require_once(__CA_MODELS_DIR__.'/ca_notifications.php');
+		// who receives: the members of the groups, once each
+		$recipients = [];
+		foreach($groups as $code) {
+			$t_group = new ca_user_groups();
+			if (!$t_group->load(['code' => $code])) { continue; }
+			foreach(($t_group->getGroupUsers() ?: []) as $member) { $recipients[(int)$member['user_id']] = true; }
+		}
+		if (!sizeof($recipients)) { return 0; }
+		$all_views = $config->views();
+		$written = 0;
+		// one engine per recipient: a view only lists the record types that user may read
+		foreach(array_keys($recipients) as $user_id) {
+			$t_user = new ca_users($user_id);
+			if (!$t_user->getPrimaryKey() || !$t_user->get('active')) { continue; }
+			$o_engine = new TrackingViewsEngine($all_views, $t_user);
+			foreach($views as $code) {
+				if (!isset($all_views[$code]) || !($table = $o_engine->table($code, (int)($config->get('max_rows') ?: 300)))) { continue; }
+				foreach($table['lines'] as $line) {
+					if (empty($line['late'])) { continue; }
+					// the key of a notification is 32 characters at most
+					$key = md5('trackingViews|'.$code.'|'.$line['table'].'|'.$line['id'].'|'.(string)($line['related_table'] ?? '').'|'.(string)($line['related_id'] ?? '').'|'.(string)$line['due']);
+					if ($t_user->notificationExists(__CA_NOTIFICATION_TYPE_GENERIC__, $key)) { continue; }
+					$message = IdC::_t('%1: %2', (string)($all_views[$code]['label'] ?? $code), join(' · ', array_filter($line['cells'], 'strlen')));
+					if (!is_null($line['days'])) { $message .= ' ('.IdC::_t('%1 day(s) late', (int)$line['days']).')'; }
+					if ($t_user->addNotification(__CA_NOTIFICATION_TYPE_GENERIC__, $message, false, ['key' => $key, 'datetime' => date('Y-m-d H:i:s')])) { $written++; }	// a dated notification: the default ("now", translated) is not understood outside a web request
+				}
+			}
+		}
+		return $written;
+	}
+	# -------------------------------------------------------
 	static function getRoleActionList() {
 		self::loadTranslations(__DIR__);
 		return [

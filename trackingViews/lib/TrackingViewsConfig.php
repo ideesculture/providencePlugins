@@ -28,6 +28,12 @@ class TrackingViewsConfig {
 	# -------------------------------------------------------
 	public function enabled() : bool { return (bool)$this->get('enabled'); }
 	# -------------------------------------------------------
+	/** A list setting: the local file replaces the list as a whole when it holds one */
+	public function getList(string $key) : array {
+		if ($this->local && is_array($list = $this->local->getList($key)) && sizeof($list)) { return $list; }
+		return is_array($list = $this->base->getList($key)) ? $list : [];
+	}
+	# -------------------------------------------------------
 	public function views() : array {
 		if ($this->local && is_array($v = $this->local->getAssoc('views')) && sizeof($v)) { return $v; }
 		return is_array($v = $this->base->getAssoc('views')) ? $v : [];
