@@ -120,6 +120,8 @@ class SetupController extends ActionController {
 		$o_vars->setVar(profileSetupPlugin::MOVEMENTS_VAR, $off);
 		$o_vars->save();
 		if ($changed) { CompositeCache::flush(); }
+		// the menus of this session are rebuilt at once; other sessions get them when they next log in or save their preferences
+		AppNavigation::clearMenuBarCache($this->request);
 		$this->notification->addNotification(IdC::_t('Setup saved: %1 type(s) changed.', $changed), __NOTIFICATION_TYPE_INFO__);
 		if (sizeof($refused)) { $this->notification->addNotification(join(' ', $refused), __NOTIFICATION_TYPE_ERROR__); }
 		$this->response->setRedirect(caNavUrl($this->request, 'profileSetup', 'Setup', 'Index'));
