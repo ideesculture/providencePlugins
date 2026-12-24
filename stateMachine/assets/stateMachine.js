@@ -19,22 +19,30 @@ function place() {
 }
 if (!place()) { $(function() { if (place()) { load(); } }); } else { load(); }
 
+// While the record waits for its recalculation the position is asked again, often at first (the
+// queue is worked through right after the save), then at the pace of the periodic task.
+var polls = 0;
 function load() {
 	$.getJSON(settings.position).done(function(data) {
 		if (!data || !data.ok) { $box.remove(); return; }
 		if (data.kind === 'manual') { $box.remove(); } else { draw(data); }
-		history(data.history || []);
+		history(data.history || [], polls > 0);
 		if (data.locked) { lock(); }
-	}).fail(function() { $box.remove(); });
+		if (data.pending && polls < 60) {
+			polls++;
+			window.setTimeout(load, polls <= 10 ? 2000 : 10000);
+		}
+	}).fail(function() { if (!polls) { $box.remove(); } });
 }
 
 // The status history is a read-only container: CollectiveAccess shows it as a greyed form. It is shown
 // here as a table instead; the form stays in the page, hidden, and is ignored when the record is saved.
-function history(rows) {
+function history(rows, refresh) {
 	if (!settings.history_element) { return; }
 	var $label = $('[id^="ca_attribute_"]').filter(function() { return this.id.slice(-settings.history_element.length - 1) === '_' + settings.history_element; }).first();
 	var $bundle = $label.closest('span[id$="_bundle"]');
-	if (!$bundle.length || $bundle.find('.smHistory').length) { return; }
+	if (!$bundle.length) { return; }
+	if ($bundle.find('.smHistory').length) { if (!refresh) { return; } $bundle.find('.smHistory').remove(); }
 	var t = settings.texts, html = '<div class="smHistory"><table><thead><tr><th>' + esc(t.h_date) + '</th><th>' + esc(t.h_from) + '</th><th>' + esc(t.h_to) + '</th><th>' + esc(t.h_reason) + '</th><th>' + esc(t.h_origin) + '</th></tr></thead><tbody>';
 	if (!rows.length) { html += '<tr><td colspan="5" class="smHistoryEmpty">' + esc(t.h_empty) + '</td></tr>'; }
 	for (var i = 0; i < rows.length; i++) {

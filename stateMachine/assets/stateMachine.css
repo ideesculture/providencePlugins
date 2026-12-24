@@ -5,7 +5,8 @@
 #smTimeline .smHead b { color: #333; font-size: 12px; }
 #smTimeline .smTag { border-radius: 10px; padding: 1px 8px; font-size: 11px; color: #fff; background: #c62828; }
 #smTimeline .smTag.smSoft { background: #b26a00; }
-#smTimeline .smTag.smPending { background: #78909c; }
+#smTimeline .smTag.smPending { background: #ef6c00; animation: smPulse 1.6s ease-in-out infinite; }
+@keyframes smPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 #smTimeline .smHelp { position: absolute; top: 6px; right: 8px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; border: 1px solid #bbb; color: #777; font-size: 12px; cursor: pointer; background: #fff; }
 #smTimeline .smHelp:hover { border-color: #1b6f7a; color: #1b6f7a; }
 #smTimeline .smSteps { display: flex; gap: 2px; align-items: stretch; }

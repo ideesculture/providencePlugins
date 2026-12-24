@@ -8,7 +8,10 @@ moteur et par l'affichage : le schéma ne peut pas diverger de ce que fait le mo
 ## Ce que fait le plugin
 
 - **Rien n'est calculé à l'enregistrement.** Une fiche enregistrée, créée, supprimée ou reliée est
-  seulement inscrite dans une file d'attente. La tâche périodique de CollectiveAccess traite la file.
+  seulement inscrite dans une file d'attente. La file est traitée juste après l'envoi de la page
+  de l'enregistrement (réglage `queue_after_save`, 60 fiches au plus), puis par la tâche périodique de
+  CollectiveAccess, qui fait aussi avancer les statuts liés à une date. Tant qu'une fiche attend, sa frise
+  affiche « Recalcul en cours » et se redessine seule.
 - **Le déclencheur est souvent une autre fiche.** Chaque machine déclare (`watch`) les fiches dont
   l'enregistrement doit la faire réévaluer : un constat enregistré réévalue le prêt auquel il est lié.
 - **Le recalcul va dans les deux sens.** Le statut est redéduit à chaque passage depuis le dernier geste

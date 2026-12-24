@@ -543,9 +543,19 @@ class StateMachineEngine {
 	 *
 	 * @return array ['processed' => n, 'changed' => n]
 	 */
-	public function runQueue(int $limit) : array {
+	public function runQueue(int $limit, int $lock_wait=20) : array {
 		$result = ['processed' => 0, 'changed' => 0];
 		if (!StateMachineStore::installed()) { return $result; }
+		// one worker at a time (periodic task, end of a web request): the other one waits, or leaves the queue to it
+		if (!StateMachineStore::lock($lock_wait)) { return $result; }
+		try {
+			return $this->runQueueLocked($limit, $result);
+		} finally {
+			StateMachineStore::unlock();
+		}
+	}
+	# -------------------------------------------------------
+	private function runQueueLocked(int $limit, array $result) : array {
 		$max_depth = max(0, (int)$this->config->get('max_cascade_depth'));
 		while($result['processed'] < $limit) {
 			$rows = StateMachineStore::next(min(50, $limit - $result['processed']));

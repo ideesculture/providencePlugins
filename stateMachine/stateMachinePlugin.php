@@ -4,8 +4,9 @@
  * configuration file per machine, and these rules are shown to the user: a timeline above the editing
  * form and the complete diagram of the process, both drawn from the same file the engine reads.
  *
- * Saving a record computes nothing: the record is queued, and the periodic task of CollectiveAccess
- * works through the queue. No type, list or element is written in the code.
+ * Saving a record computes nothing: the record is queued. The queue is worked through right after the
+ * page of the save has been sent to the browser, and by the periodic task of CollectiveAccess, which
+ * is also what makes the statuses that depend on dates move. No type, list or element is written in the code.
  */
 require_once(__DIR__.'/lib/StateMachineConfig.php');
 require_once(__DIR__.'/lib/StateMachineStore.php');
@@ -24,6 +25,8 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 	private $opa_tables = null;
 	/** Application variable holding where the periodic sweep stopped and when the task last ran */
 	const STATE_VAR = 'stateMachine_state';
+	/** @var bool the queue is already set to be worked through at the end of this request */
+	private static $s_after_response = false;
 	# -------------------------------------------------------
 	public function __construct($ps_plugin_path) {
 		$this->ops_plugin_path = $ps_plugin_path;
@@ -66,6 +69,7 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 			return;
 		}
 		StateMachineStore::push((int)$instance->tableNum(), $id);
+		$this->afterResponse();
 	}
 	# -------------------------------------------------------
 	public function hookSaveItem(array $pa_params = []) {
@@ -97,8 +101,31 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 		$related_table = is_numeric($related) ? Datamodel::getTableName((int)$related) : (string)$related;
 		if ($related_table && $this->concerns($related_table) && ($related_id = (int)($pa_params['rel_id'] ?? 0)) && ($t_related = Datamodel::getInstance($related_table, true))) {
 			StateMachineStore::push((int)$t_related->tableNum(), $related_id);
+			$this->afterResponse();
 		}
 		return $pa_params;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Works through the queue once the response of this request has been sent: the user who saved sees
+	 * the new status within seconds, without waiting for the periodic task. Web requests only; the
+	 * number of records handled here is capped (queue_after_save), the periodic task takes the rest.
+	 */
+	private function afterResponse() : void {
+		if (self::$s_after_response || (PHP_SAPI === 'cli')) { return; }
+		if (($limit = (int)$this->opo_config->get('queue_after_save')) <= 0) { return; }
+		self::$s_after_response = true;
+		$config = $this->opo_config;
+		register_shutdown_function(static function() use ($config, $limit) {
+			try {
+				if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); }
+				ignore_user_abort(true);
+				$o_engine = new StateMachineEngine($config);
+				$o_engine->runQueue($limit, 0);
+			} catch (Throwable $e) {
+				caLogEvent('ERR', 'stateMachine: '.$e->getMessage(), 'stateMachinePlugin::afterResponse');
+			}
+		});
 	}
 	# -------------------------------------------------------
 	/** Works through the queue, then goes over a slice of every machine again */
@@ -160,7 +187,7 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 				'h_empty' => IdC::_t('No status change yet.'),
 				'schema' => IdC::_t('See the whole process'),
 				'waiting' => IdC::_t('Waiting for: %1'),
-				'pending' => IdC::_t('Recalculation pending'),
+				'pending' => IdC::_t('Recalculation in progress'),
 				'confirm' => IdC::_t('Apply this decision: %1?'),
 				'missing' => IdC::_t('Missing: %1'),
 				'here' => IdC::_t('You are here'),

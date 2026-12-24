@@ -90,6 +90,31 @@ class StateMachineStore {
 		}
 	}
 	# -------------------------------------------------------
+	/** Name of the lock of the queue: MariaDB locks are server-wide, hence the database name */
+	private static function lockName() : string {
+		return 'idc_statemachine_queue_'.__CA_DB_DATABASE__;
+	}
+	# -------------------------------------------------------
+	/** Takes the lock of the queue, waiting at most $wait seconds. False when another worker holds it. */
+	public static function lock(int $wait) : bool {
+		try {
+			$o_db = new Db();
+			$qr = $o_db->query("SELECT GET_LOCK(?, ?) l", [self::lockName(), max(0, $wait)]);
+			return $qr->nextRow() && ((int)$qr->get('l') === 1);
+		} catch (Throwable $e) {
+			return false;
+		}
+	}
+	# -------------------------------------------------------
+	public static function unlock() : void {
+		try {
+			$o_db = new Db();
+			$o_db->query("SELECT RELEASE_LOCK(?)", [self::lockName()]);
+		} catch (Throwable $e) {
+			// the lock goes with the connection anyway
+		}
+	}
+	# -------------------------------------------------------
 	/** Oldest queued records */
 	public static function next(int $limit) : array {
 		$o_db = new Db();
