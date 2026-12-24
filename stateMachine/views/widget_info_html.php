@@ -19,6 +19,8 @@ $last_run = $this->getVar('last_run');
 	.smSide dl { margin: 0; } .smSide dt { color: #666; margin-top: 6px; } .smSide dd { margin: 0; font-weight: bold; }
 </style>
 <div class="smSide">
+	<?php // picture of the plugin, as the other tools of the menu have ?>
+	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/stateMachine/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
 	<h3><?= $e(IdC::_t('Recalculation')); ?></h3>
 	<dl>
 		<dt><?= $e(IdC::_t('Last pass')); ?></dt><dd><?= $last_run ? $e(caGetLocalizedDate($last_run, ['dateFormat' => 'delimited'])) : '—'; ?></dd>

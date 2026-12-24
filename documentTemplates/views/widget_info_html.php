@@ -19,6 +19,8 @@ $total = array_sum($per_table); $largest = max(1, sizeof($per_table) ? max($per_
 	.dtSide dl { margin: 0; } .dtSide dt { color: #666; margin-top: 6px; } .dtSide dd { margin: 0; font-weight: bold; }
 </style>
 <div class="dtSide">
+	<?php // picture of the plugin, as the other tools of the menu have ?>
+	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/documentTemplates/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
 	<h3><?= $e(IdC::_t('Templates')); ?></h3>
 	<div class="sideBig"><?= (int)$total; ?></div>
 <?php foreach($per_table as $table => $count) { ?>

@@ -14,6 +14,8 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 	.psSide .sideLate { color: #b3261e; font-weight: bold; }
 </style>
 <div class="psSide">
+	<?php // picture of the plugin, as the other tools of the menu have ?>
+	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/profileSetup/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
 	<h3><?= $e(IdC::_t('How it works')); ?></h3>
 	<ol>
 		<li><?= $e(IdC::_t('Untick a type this institution does not use: it goes to the bin and leaves every menu, list and search.')); ?></li>

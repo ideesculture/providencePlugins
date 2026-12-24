@@ -26,6 +26,8 @@ $late_total = (int)$this->getVar('late_total');
 	.tvSide p { margin: 6px 0; color: #555; line-height: 1.4; }
 </style>
 <div class="tvSide">
+	<?php // picture of the plugin, as the other tools of the menu have ?>
+	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/trackingViews/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
 	<h3><?= $e(IdC::_t('Late today')); ?></h3>
 	<div class="tvSideBig<?= $late_total ? '' : ' tvNone'; ?>"><?= $late_total; ?></div>
 	<p><?= $e($late_total ? IdC::_t('row(s) past their due date, all views together.') : IdC::_t('Nothing is past its due date.')); ?></p>
