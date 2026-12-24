@@ -36,6 +36,8 @@ class recordChainPlugin extends BaseApplicationPlugin {
 	/** Texts of the buttons and messages, by code */
 	const MESSAGES = [
 		'inspector_title' => 'Records to create',
+		'create' => 'Create',
+		'done' => 'done',
 		'to_create_one' => '1 to create',
 		'to_create_many' => '%1 to create',
 		'nothing_to_create' => 'nothing to create',
@@ -105,14 +107,16 @@ class recordChainPlugin extends BaseApplicationPlugin {
 			$form_id = 'recordChain_'.preg_replace('/[^a-z0-9_]/i', '', $code);
 			$label = htmlspecialchars((string)($chain['label'] ?? $code), ENT_QUOTES);
 			$pending += $todo;
+			// one line per kind of record: its name, how many are missing, and a small button, as in the Documents block
+			$row = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid rgba(128,128,128,.45);border-radius:3px;font-size:12px;line-height:1.3;";
 			if ($todo > 0) {
 				$inner .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
 				$inner .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
-				$inner .= "<button type='submit' style='display:block;width:100% !important;min-width:0;box-sizing:border-box !important;white-space:normal !important;height:auto;max-width:100%;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
-					"<span style='opacity:.85'>(".(($todo > 1) ? self::message($this->opo_config, 'to_create_many', $todo) : self::message($this->opo_config, 'to_create_one')).")</span></button>";
+				$inner .= "<div style='{$row}'><span>{$label} <span style='opacity:.7'>(".(($todo > 1) ? self::message($this->opo_config, 'to_create_many', $todo) : self::message($this->opo_config, 'to_create_one')).")</span></span>"
+					."<button type='submit' style='display:inline-block;flex:none;margin:0;padding:2px 8px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;line-height:inherit;cursor:pointer;width:auto !important;min-width:0;height:auto;'>".htmlspecialchars(self::message($this->opo_config, 'create'), ENT_QUOTES)."</button></div>";
 				$inner .= "</form>";
 			} else {
-				$inner .= "<div style='margin:6px 0 2px 0;padding:6px 10px;border:1px solid #ccc;border-radius:3px;color:#666;font-size:12px;'>{$label} : ".self::message($this->opo_config, 'nothing_to_create')."</div>";
+				$inner .= "<div style='{$row}color:#777;'><span>{$label}</span><span style='white-space:nowrap;'>".htmlspecialchars(self::message($this->opo_config, 'done'), ENT_QUOTES)."</span></div>";
 			}
 		}
 		$buf .= "<details class='recordChain' data-idc-fold='recordChain' style='margin:4px 0;'>"
