@@ -350,6 +350,7 @@ class DocxMerger {
 				}
 				foreach($nodes as $node) { $node->parentNode->removeChild($node); }
 			}
+			$this->dropUnreadableLabels($xp, $resolver);
 			$this->fill($dom, $xp, $dom->documentElement, $resolver, null, $part);
 			$filled[$part] = $dom;
 		}
@@ -413,6 +414,26 @@ class DocxMerger {
 		}
 		$grid[$widest]->setAttributeNS(self::W, 'w:w', (string)((int)$grid[$widest]->getAttributeNS(self::W, 'w') + $freed));
 		foreach(array_keys($drop) as $i) { $grid[$i]->parentNode->removeChild($grid[$i]); }
+	}
+	# -------------------------------------------------------
+	/**
+	 * Outside repeated parts, a table often pairs a label cell with a value cell. When the value cell only
+	 * holds fields the user may not read, the label on its left is emptied too: a label in front of an
+	 * empty cell would still tell that the value exists. Called once the repeated parts are filled, so the
+	 * tags left are those of the main record.
+	 */
+	private function dropUnreadableLabels(DOMXPath $xp, DocxMergerResolver $resolver) : void {
+		if (!method_exists($resolver, 'readable')) { return; }
+		foreach(iterator_to_array($xp->query('//w:tc[.//w:t[contains(., "{{")]]')) as $cell) {
+			if ($xp->query('.//w:tbl', $cell)->length) { continue; }		// a cell holding a table of its own
+			preg_match_all(self::TAG, $cell->textContent, $matches);
+			$fields = array_filter(array_map(fn($tag) => self::parse($tag), $matches[1]), fn($parsed) => in_array($parsed['kind'], ['field', 'image'], true));
+			if (!sizeof($fields) || sizeof(array_filter($fields, fn($parsed) => $resolver->readable($parsed['spec'], null)))) { continue; }
+			$label = $cell->previousSibling;
+			while($label && !(($label instanceof DOMElement) && ($label->localName === 'tc'))) { $label = $label->previousSibling; }
+			if (!$label || (strpos($label->textContent, '{{') !== false)) { continue; }
+			foreach(iterator_to_array($xp->query('.//w:t', $label)) as $t) { $this->setText($t, ''); }
+		}
 	}
 	# -------------------------------------------------------
 	/** Adds a small paragraph at the very end of the document body */
