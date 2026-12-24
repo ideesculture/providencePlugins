@@ -154,7 +154,16 @@ class RelationController extends ActionController {
 				$columns[] = ['bundle' => $bundle, 'label' => $label ?: $bundle, 'wide' => !empty($placement['idc_wide'])];
 			}
 		}
-		$this->_json(['ok' => true, 'table' => $t_rel->tableName(), 'columns' => $columns]);
+		// Names of the record types of both sides, so that a line can say what kind of record it links
+		// (an exhibition, a booking...) whatever its title. A table with a single type has nothing to tell.
+		$item_types = [];
+		foreach([$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()] as $t_side) {
+			if (!$t_side || !method_exists($t_side, 'getTypeList')) { continue; }
+			$types = (array)$t_side->getTypeList();
+			if (sizeof($types) < 2) { continue; }
+			foreach($types as $item_id => $type) { $item_types[(int)$item_id] = (string)($type['name_singular'] ?? ''); }
+		}
+		$this->_json(['ok' => true, 'table' => $t_rel->tableName(), 'columns' => $columns, 'itemTypes' => $item_types]);
 	}
 	# -------------------------------------------------------
 	/**
