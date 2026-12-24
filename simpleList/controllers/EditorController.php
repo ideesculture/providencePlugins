@@ -60,7 +60,10 @@
 			$page_config = $this->opo_config->get($page);
 			$lists = $page_config["lists"];
 			
-		   $query = "SELECT ca_lists.list_id, ca_lists.list_code, name FROM ca_lists LEFT JOIN ca_list_labels ON ca_list_labels.list_id=ca_lists.list_id WHERE name != '' and deleted=0 and list_code in (\"".implode("\",\"", $lists)."\") ORDER BY name";
+		   // Labels are read in the locale of the plugin settings; a list or an item without a label in
+		   // that locale falls back on any label it has
+		   $locale_id = (int)$this->opo_config->get("locale_id");
+		   $query = "SELECT * FROM (SELECT ca_lists.list_id, ca_lists.list_code, COALESCE((SELECT name FROM ca_list_labels WHERE ca_list_labels.list_id=ca_lists.list_id AND locale_id=".$locale_id." AND name != '' LIMIT 1), (SELECT name FROM ca_list_labels WHERE ca_list_labels.list_id=ca_lists.list_id AND name != '' ORDER BY label_id LIMIT 1)) AS name FROM ca_lists WHERE deleted=0 and list_code in (\"".implode("\",\"", $lists)."\")) l WHERE name IS NOT NULL ORDER BY name";
 		   //var_dump($query);die();
 		   if(!$id) {
 			   $this->view->setVar("object_id", false);
@@ -73,7 +76,7 @@
 		   $items = [];
 		   while($qr_result->nextRow()) {
 			   $vt_list = new ca_lists($qr_result->get("list_id"));
-			   $lists[caRemoveAccents($qr_result->get("name"))] = 
+			   $lists[caRemoveAccents($qr_result->get("name"))."|".$qr_result->get("list_code")] = 
 			   	[
 					"list_code"=>$qr_result->get("list_code"), 
 					"list_id"=>$qr_result->get("list_id"), 
@@ -87,7 +90,7 @@
 
 			   $items[$qr_result->get("list_id")] = [];
 
-			   $query3 = "SELECT ca_list_items.item_id, name_singular FROM ca_list_items LEFT JOIN ca_list_item_labels on ca_list_item_labels.item_id = ca_list_items.item_id WHERE locale_id=2  AND deleted=0 AND parent_id=".$root." and list_id = ".$qr_result->get("list_id")." ORDER BY name_singular";
+			   $query3 = "SELECT * FROM (SELECT ca_list_items.item_id, COALESCE((SELECT name_singular FROM ca_list_item_labels WHERE ca_list_item_labels.item_id = ca_list_items.item_id AND locale_id=".$locale_id." AND is_preferred=1 LIMIT 1), (SELECT name_singular FROM ca_list_item_labels WHERE ca_list_item_labels.item_id = ca_list_items.item_id AND is_preferred=1 ORDER BY label_id LIMIT 1)) AS name_singular FROM ca_list_items WHERE deleted=0 AND parent_id=".$root." and list_id = ".$qr_result->get("list_id").") i WHERE name_singular IS NOT NULL ORDER BY name_singular";
 			   //var_dump($query3);die();
 			   $qr_result3=$o_data->query($query3);
 			   while($qr_result3->nextRow()) {
