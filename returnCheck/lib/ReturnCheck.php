@@ -96,6 +96,14 @@ class ReturnCheck {
 				'label' => (string)$qr->get('ca_storage_locations.hierarchy.preferred_labels.name', ['delimiter' => ' › '])
 			];
 		}
+		// When every filed location hangs from the same top one (a single building), its name opens each
+		// line and says nothing: it is left out of the paths below it.
+		$tops = [];
+		foreach($locations as $location) { if (strpos($location['label'], ' › ') !== false) { $tops[explode(' › ', $location['label'], 2)[0]] = true; } }
+		if (sizeof($tops) === 1) {
+			$top = array_key_first($tops).' › ';
+			foreach($locations as $id => $location) { if (strpos($location['label'], $top) === 0) { $locations[$id]['label'] = substr($location['label'], strlen($top)); } }
+		}
 		uasort($locations, fn($a, $b) => strnatcasecmp($a['label'], $b['label']));
 		return $locations;
 	}

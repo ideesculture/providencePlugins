@@ -87,15 +87,16 @@ print $vs_control_box = caFormControlBox(
 	<i class="fa fa-plus-square-o" aria-hidden="true"></i> <?php print IdC::_t('Style'); ?>
 </h3>
 <div class="collapse" id="collapseStyle">
-	<div class="row">
+	<div class="style-grid">
 	<?php foreach($templates as $code => $template) :
 		$code = htmlspecialchars((string)$code, ENT_QUOTES, 'UTF-8');
 		$label = htmlspecialchars((string)($template['label'] ?? $code), ENT_QUOTES, 'UTF-8');
 	?>
-	<div class="col-md-6" style="margin-top:6px;">
+	<?php // three layouts per line; the whole cell selects the layout ?>
+	<label class="style-choice">
 	<input type="radio" name="style" value="<?php print $code; ?>" <?php print ($section["style"] == $code ? "checked=\"checked\"" :""); ?>/>
 		<img class="style-pic" src="<?php print $path; ?>assets/styles/<?php print $code; ?>.png" alt=""/> <?php print $label; ?>
-	</div>
+	</label>
 	<?php endforeach; ?>
 	<?php if (!sizeof($templates)) { ?>
 	<p><?php print IdC::_t('No layout is available for the page format of this book.'); ?></p>
@@ -137,6 +138,12 @@ print $vs_control_box = caFormControlBox(
 	.section-intro-input {
 		width:100%;
 	}
+	/* own grid: the grid classes of Bootstrap are not available on every screen of the application */
+	.style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; margin: 8px 0 16px 0; }
+	.style-choice { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; cursor: pointer; }
+	.style-choice input { margin: 0; flex: none; }
+	.style-choice .style-pic { flex: none; }
+	.style-grid > p { grid-column: 1 / -1; }
 	.section-contenu-textarea {
 		width: 100%;
 		height:220px;
