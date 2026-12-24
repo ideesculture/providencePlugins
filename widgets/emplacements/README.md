@@ -17,19 +17,21 @@ Puis, sur le tableau de bord, « Modifier le tableau de bord » → « Ajouter u
 
 ## Origine et état
 
-Fichiers datés de mars 2023. D'après ses en-têtes et les bibliothèques qu'il charge, il a été écrit pour
-CollectiveAccess 1.7 à partir du widget `links` du cœur et de la page de parcours des emplacements. Il est versionné
-ici **tel qu'il est installé en production**, sans retouche : les trois fichiers sont identiques à l'octet près.
-Ce qu'il faut savoir avant de le poser ailleurs :
+Écrit pour CollectiveAccess 1.7 (fichiers datés de mars 2023) à partir du widget `links` du cœur et de la page de
+parcours des emplacements, puis **réécrit en décembre 2026 pour ne plus dépendre de l'instance** :
 
-- **Racine de la gestion en dur.** Toutes les adresses commencent par `/gestion/` (`/gestion/index.php/lookup/StorageLocation/…`,
-  `/gestion/assets/…`). Sur une instance dont la gestion est servie ailleurs, le navigateur reste vide.
-- **Rechargement des bibliothèques du cœur.** La vue recharge 42 scripts et feuilles de style de la page de parcours
-  de la 1.7. Sur une instance en CollectiveAccess 2.0, 17 d'entre eux n'existent plus (jQuery UI 1.9.2, CKEditor 4,
-  video.js, DocumentViewer…) : mesuré en décembre 2026, chaque appel y est une requête perdue.
-- **Libellés en dur**, en français, hors du mécanisme de traduction.
-- Restes du widget d'origine : les en-têtes parlent de `linksWidget`, la clé de réglages finale aussi ; le bloc
-  `<style>` de la vue n'est pas refermé.
+- les adresses sont calculées par `caNavUrl()` et `getAssetsUrlPath()` : le widget fonctionne que la gestion soit
+  servie sous `/gestion`, à la racine ou sous un autre chemin ;
+- il ne recharge plus les 42 scripts et feuilles de style de la 1.7 (17 n'existent plus en 2.0). Le navigateur
+  hiérarchique du cœur est déclaré par `AssetLoadManager::register('hierBrowser')` ; la vue ne va le chercher
+  elle-même que si le widget vient d'être ajouté sans rechargement de la page ;
+- « Agrandir » déplace le navigateur en tête de page au lieu d'en poser une copie, qui perdait ses gestionnaires de
+  clic ; on revient au tableau de bord en rechargeant la page ;
+- plusieurs exemplaires du widget peuvent cohabiter (identifiant propre à chacun) ; les restes du widget d'origine
+  (`linksWidget`, recherche et bascule d'une page qui n'existe pas ici, bloc `<style>` non refermé) sont retirés.
+
+⚠️ **Cette réécriture n'a pas encore été vue dans un navigateur** : syntaxe PHP et JavaScript contrôlées, rien de
+plus. La version d'origine, identique à celle qui est installée en production, est celle de la branche `main`.
 
 Aucun réglage, aucune action de rôle : tout utilisateur qui accède au tableau de bord peut l'ajouter. Les
 emplacements affichés sont ceux que les requêtes `lookup/StorageLocation` du cœur rendent à cet utilisateur.

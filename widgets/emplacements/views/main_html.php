@@ -1,167 +1,81 @@
 <?php
 /* ----------------------------------------------------------------------
- * app/widgets/links/views/main_html.php : 
+ * app/widgets/emplacements/views/main_html.php :
+ * navigateur hiérarchique des emplacements de stockage
  * ----------------------------------------------------------------------
- * CollectiveAccess
- * Open-source collections management software
+ * Widget pour CollectiveAccess Providence, par idéesculture
+ * (https://www.ideesculture.com). GNU General Public License, comme le cœur.
  * ----------------------------------------------------------------------
  *
- * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2010-2014 Whirl-i-Gig
- *
- * For more information visit http://www.CollectiveAccess.org
- *
- * This program is free software; you may redistribute it and/or modify it under
- * the terms of the provided license as published by Whirl-i-Gig
- *
- * CollectiveAccess is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTIES whatsoever, including any implied warranty of 
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
- *
- * This source code is free and modifiable under the terms of 
- * GNU General Public License. (http://www.gnu.org/copyleft/gpl.html). See
- * the "license.txt" file for details, or visit the CollectiveAccess web site at
- * http://www.CollectiveAccess.org
- *
- * ----------------------------------------------------------------------
+ * Toutes les adresses sont calculées à partir de la requête : le widget suit l'instance, que la gestion
+ * soit servie sous /gestion, à la racine ou ailleurs. Aucune bibliothèque n'est rechargée.
  */
- 
- 	$po_request			= $this->getVar('request');
+	$vs_id			= 'caEmplacements'.preg_replace('![^A-Za-z0-9_]!', '', (string)$this->getVar('widget_id'));
+	$vs_assets		= $this->request->getAssetsUrlPath();
+
+	$vs_level_url	= caNavUrl($this->request, 'lookup', 'StorageLocation', 'GetHierarchyLevel', array('noInline' => 1));
+	$vs_init_url	= caNavUrl($this->request, 'lookup', 'StorageLocation', 'GetHierarchyAncestorList', array('noInline' => 1));
+	// l'identifiant de l'emplacement est ajouté par le navigateur, à la fin de l'adresse
+	$vs_edit_url	= caNavUrl($this->request, 'editor/storage_locations', 'StorageLocationEditor', 'Edit').'/location_id/';
 ?>
+<div class="dashboardWidgetContentContainer caEmplacementsWidget">
+	<a href="#" class="caEmplacementsAgrandir" id="<?php print $vs_id; ?>Agrandir"><?php print _t('Agrandir'); ?></a>
+	<div id="<?php print $vs_id; ?>" class="hierarchyBrowser">
+		<!-- le contenu est posé ici par ca.hierbrowser.js -->
+	</div>
+</div>
 
-<link rel='stylesheet' href='/gestion/assets/fontawesome/css/font-awesome.min.css' type='text/css' media='all'/>
-<script src='/gestion/assets/jquery/jquery.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery-migrate-1.1.1.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/superfish.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/hoverIntent.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.json.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.cookie.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.cookiejar.pack.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.utils.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.jgrowl.min.js' type='text/javascript'></script>
-<script src='/gestion/assets/videojs/video.js' type='text/javascript'></script>
-<link rel='stylesheet' href='/gestion/assets/videojs/video-js.css' type='text/css' media='all'/>
-<script src='/gestion/assets/jquery/jquery-ui/jquery-ui-1.9.2.custom.min.js' type='text/javascript'></script>
-<link rel='stylesheet' href='/gestion/assets/jquery/jquery-ui/smoothness/jquery-ui-1.9.2.custom.css' type='text/css' media='all'/>
-<script src='/gestion/assets/jquery/jquery-ui/jquery.ui.autocomplete.html.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.bookreader.js' type='text/javascript'></script>
-<script src='/gestion/assets/DV/viewer.js' type='text/javascript'></script>
-<script src='/gestion/assets/DV/templates.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.mousewheel.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/circular-slider/circular-slider.js' type='text/javascript'></script>
-<link rel='stylesheet' href='/gestion/assets/jquery/circular-slider/circular-slider.css' type='text/css' media='all'/>
-<script src='/gestion/assets/jquery/jquery-tileviewer/jquery.tileviewer.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.searchlight.js' type='text/javascript'></script>
-<script src='/gestion/assets/mediaelement/mediaelement-and-player.min.js' type='text/javascript'></script>
-<link rel='stylesheet' href='/gestion/assets/mediaelement/mediaelementplayer.min.css' type='text/css' media='all'/>
-<script src='/gestion/assets/ck/ckeditor.js' type='text/javascript'></script>
-<script src='/gestion/assets/misc/hammer.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.jcarousel.js' type='text/javascript'></script>
-<script src='/gestion/assets/pdf/pdfobject.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.hotkeys.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.blockUI.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.displaytemplateparser.js' type='text/javascript'></script>
-<script src='/gestion/assets/misc/quantities.js' type='text/javascript'></script>
-<script src='/gestion/assets/timelinejs/js/timeline.js' type='text/javascript'></script>
-<link rel='stylesheet' href='/gestion/assets/timelinejs/css/timeline.css' type='text/css' media='all'/>
-<script src='/gestion/assets/timelinejs/js/storyjs-embed.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.genericpanel.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.tools.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.imagescroller.js' type='text/javascript'></script>
-<script src='/gestion/assets/jquery/jquery.scrollto.min.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.hierbrowser.js' type='text/javascript'></script>
-<script src='/gestion/assets/ca/ca.browsepanel.js' type='text/javascript'></script>
+<script type="text/javascript">
+	jQuery(document).ready(function() {
+		var id = <?php print json_encode($vs_id); ?>;
+		var assets = <?php print json_encode($vs_assets); ?>;
 
-<div class="dashboardWidgetContentContainer">
-	<a style="text-align:right;display:block;padding-right:20px;cursor:pointer !important;" onClick='jQuery("#mainContentFull").prepend(jQuery("#hierarchyBrowser").clone());jQuery(".dashboard").hide();jQuery("#hierarchyBrowser").css("height","800px");jQuery("#dashboardControls").hide();' ><i class="fa fa-expand pullright"></i> Agrandir</a>
-	<div id="hierarchyBrowser" class='hierarchyBrowser'>
-					<!-- Content for hierarchy browser is dynamically inserted here by ca.hierbrowser -->
-	</div><!-- end hierarchyBrowser -->
-</div><!-- end browse -->
-			<script type="text/javascript">
-				var oHierBrowser;
-				var stateCookieJar = jQuery.cookieJar('caCookieJar');
-				
-				jQuery(document).ready(function() {
-					
-					jQuery('#browseTypeMenu .sf-hier-menu .sf-menu a').click(function() { 
-						jQuery(document).attr('location', jQuery(this).attr('href') + oHierBrowser.getSelectedItemID());	
-						return false;
-					});	
-					
-					oHierBrowser = caUI.initHierBrowser('hierarchyBrowser', {
-						levelDataUrl: '/gestion/index.php/lookup/StorageLocation/GetHierarchyLevel/noInline/1',
-						initDataUrl: '/gestion/index.php/lookup/StorageLocation/GetHierarchyAncestorList/noInline/1',
-						//http://
-						editUrl: '/gestion/index.php/editor/storage_locations/StorageLocationEditor/Edit/location_id/',
-						editButtonIcon: ">",
-						disabledButtonIcon: ".",
+		var monter = function() {
+			caUI.initHierBrowser(id, {
+				levelDataUrl: <?php print json_encode($vs_level_url); ?>,
+				initDataUrl: <?php print json_encode($vs_init_url); ?>,
+				editUrl: <?php print json_encode($vs_edit_url); ?>,
+				editButtonIcon: ">",
+				disabledButtonIcon: ".",
+				disabledItems: 'full',
+				initItemID: '0'
+			});
+		};
 
-						disabledItems: 'full',
-						
-						initItemID: '0',
-						indicatorUrl: '',
-						typeMenuID: 'browseTypeMenu',
-						disabledItems: 'full',
-						
-						currentSelectionDisplayID: 'browseCurrentSelection'
-					});
-					
-					jQuery('#BasicSearchInput').autocomplete(
-						{
-							minLength: 3, delay: 800, html: true,
-							source: '/gestion/index.php/lookup/StorageLocation/Get/noInline/1',
-							select: function(event, ui) {
-								if (parseInt(ui.item.id) > 0) {
-									oHierBrowser.setUpHierarchy(ui.item.id);	// jump browser to selected item
-									if (stateCookieJar.get('ca_storage_locationsBrowserIsClosed') == 1) {
-										jQuery("#browseToggle").click();
-									}
-								}
-								event.preventDefault();
-								jQuery('#BasicSearchInput').val('');
-							}
-						}
-					);
-					jQuery("#browseToggle").click(function() {
-						jQuery("#browse").slideToggle(350, function() { 
-							stateCookieJar.set('ca_storage_locationsBrowserIsClosed', (this.style.display == 'block') ? 0 : 1); 
-							jQuery("#browseToggle").html((this.style.display == 'block') ? '<span class="form-button">Fermer l\'affichage de la hiérarchie</span>' : '<span class="form-button">Afficher la hiérarchie</span>');
-						}); 
-						return false;
-					});
-					
-					if (true) {
-						jQuery("#browseToggle").html('<span class="form-button">Fermer l\'affichage de la hiérarchie</span>');
-					} else {
-						jQuery("#browse").hide();
-						jQuery("#browseToggle").html('<span class="form-button">Afficher la hiérarchie</span>');
-					}
-				});
-				
-					
-				function caOpenBrowserWith(id) {
-					if (stateCookieJar.get('ca_storage_locationsBrowserIsClosed') == 1) {
-						jQuery("#browseToggle").click();
-					}
-					oHierBrowser.setUpHierarchy(id);
-				}
-				function caCloseBrowser() {
-					if (!stateCookieJar.get('ca_storage_locationsBrowserIsClosed')) {
-						jQuery("#browseToggle").click();
-					}
-				}
-				function _navigateToNewForm(type_id) {
-					document.location = '/gestion/index.php/editor/storage_locations/StorageLocationEditor/Edit/location_id/0/type_id/' + type_id + '/parent_id/' + oHierBrowser.getSelectedItemID();
-				}
-			</script>
-				<!--- END HIERARCHY BROWSER --->
+		// Au chargement normal du tableau de bord, la page a déjà tout ce qu'il faut. Si le widget vient d'être
+		// ajouté sans rechargement, on va chercher ce qui manque, une fois, à l'adresse de l'instance.
+		var charger = function(present, fichier, suite) {
+			if (present()) { suite(); return; }
+			jQuery.ajax({ url: assets + fichier, dataType: 'script', cache: true }).done(suite);
+		};
+		charger(function() { return !!jQuery.fn.scrollTo; }, '/jquery/jquery.scrollto.min.js', function() {
+			charger(function() { return !!(window.caUI && caUI.initHierBrowser); }, '/ca/ca.hierbrowser.js', monter);
+		});
+
+		// « Agrandir » : le navigateur lui-même est déplacé en tête de la page, avec ses gestionnaires
+		// (une copie par clone() serait inerte). On revient au tableau de bord en rechargeant la page.
+		jQuery('#' + id + 'Agrandir').on('click', function(e) {
+			e.preventDefault();
+			var cible = jQuery('#mainContentFull');
+			if (!cible.length) { cible = jQuery('#mainContent'); }
+			if (!cible.length) { return; }
+			jQuery('#' + id).addClass('caEmplacementsAgrandi').prependTo(cible);
+			jQuery('.dashboard, #dashboardControls').hide();
+		});
+	});
+</script>
+
 <style>
-	.dashboardWidgetContentContainer #hierarchyBrowser {
-		margin-left:-19px !important;
-		 zoom: 0.96;
-		 -moz-transform: scale(0.96);
+	.caEmplacementsWidget .caEmplacementsAgrandir {
+		display: block;
+		text-align: right;
+		padding-right: 20px;
 	}
-	.dashboardWidgetContentContainer .hierarchyBrowser {
+	.caEmplacementsWidget .hierarchyBrowser {
 		width: auto !important;
+	}
+	.hierarchyBrowser.caEmplacementsAgrandi {
+		width: auto !important;
+		height: 800px;
+	}
 </style>
