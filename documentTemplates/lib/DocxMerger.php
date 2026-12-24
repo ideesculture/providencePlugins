@@ -337,7 +337,9 @@ class DocxMerger {
 				$nodes = iterator_to_array($xp->query('//*[@'.self::BLOCK_ATTR.'="'.$number.'"]'));
 				if (!sizeof($nodes)) { continue; }
 				$position = 0;
-				foreach($resolver->rows($spec) as $context) {
+				$rows = $resolver->rows($spec);
+				if (sizeof($rows)) { $this->dropUnreadableColumns($xp, $nodes, $resolver, $rows[0]); }
+				foreach($rows as $context) {
 					$context['position'] = ++$position;
 					foreach($nodes as $node) {
 						$clone = $node->cloneNode(true);
@@ -359,6 +361,58 @@ class DocxMerger {
 		$this->writeMedia($zip);
 		$zip->close();
 		return true;
+	}
+	# -------------------------------------------------------
+	/**
+	 * A table column whose repeated cell only holds fields the user may not read leaves the table, heading
+	 * included: an empty column would still tell that the value exists. Its width goes to the widest
+	 * column left. Only for resolvers that can tell (method readable()), and tables without vertical merges.
+	 */
+	private function dropUnreadableColumns(DOMXPath $xp, array $nodes, DocxMergerResolver $resolver, array $context) : void {
+		if (!method_exists($resolver, 'readable')) { return; }
+		$rows = array_values(array_filter($nodes, fn($n) => ($n instanceof DOMElement) && ($n->localName === 'tr')));
+		if (!sizeof($rows) || !($table = $rows[0]->parentNode) || ($table->localName !== 'tbl')) { return; }
+		if ($xp->query('w:tr/w:tc/w:tcPr/w:vMerge', $table)->length) { return; }
+		$span = fn(DOMElement $cell) => max(1, (int)(($g = $xp->query('w:tcPr/w:gridSpan', $cell)->item(0)) ? $g->getAttributeNS(self::W, 'val') : 1));
+		$drop = [];
+		foreach($rows as $row) {
+			$column = 0;
+			foreach($xp->query('w:tc', $row) as $cell) {
+				$width = $span($cell);
+				preg_match_all(self::TAG, $cell->textContent, $matches);
+				$fields = array_filter(array_map(fn($tag) => self::parse($tag), $matches[1]), fn($parsed) => in_array($parsed['kind'], ['field', 'image'], true));
+				if (($width === 1) && sizeof($fields) && !sizeof(array_filter($fields, fn($parsed) => $resolver->readable($parsed['spec'], $context)))) { $drop[$column] = true; }
+				$column += $width;
+			}
+		}
+		if (!sizeof($drop)) { return; }
+		$grid = iterator_to_array($xp->query('w:tblGrid/w:gridCol', $table));
+		if (sizeof($drop) >= sizeof($grid)) { return; }		// nothing would be left of the table
+		$freed = 0; $widest = null;
+		foreach($grid as $i => $col) {
+			$w = (int)$col->getAttributeNS(self::W, 'w');
+			if (isset($drop[$i])) { $freed += $w; continue; }
+			if (is_null($widest) || ($w > (int)$grid[$widest]->getAttributeNS(self::W, 'w'))) { $widest = $i; }
+		}
+		foreach($xp->query('w:tr', $table) as $row) {
+			$column = 0;
+			foreach(iterator_to_array($xp->query('w:tc', $row)) as $cell) {
+				$width = $span($cell);
+				$tcw = $xp->query('w:tcPr/w:tcW', $cell)->item(0);
+				$fixed = $tcw && ($tcw->getAttributeNS(self::W, 'type') === 'dxa');
+				$gone = 0; $lost = 0;
+				for($i = $column; $i < $column + $width; $i++) { if (isset($drop[$i])) { $gone++; $lost += (int)$grid[$i]->getAttributeNS(self::W, 'w'); } }
+				$gain = (($widest >= $column) && ($widest < $column + $width)) ? $freed : 0;
+				if ($gone === $width) { $row->removeChild($cell); }
+				else {
+					if ($gone) { $xp->query('w:tcPr/w:gridSpan', $cell)->item(0)->setAttributeNS(self::W, 'w:val', (string)($width - $gone)); }
+					if ($fixed && ($gain - $lost)) { $tcw->setAttributeNS(self::W, 'w:w', (string)max(1, (int)$tcw->getAttributeNS(self::W, 'w') + $gain - $lost)); }
+				}
+				$column += $width;
+			}
+		}
+		$grid[$widest]->setAttributeNS(self::W, 'w:w', (string)((int)$grid[$widest]->getAttributeNS(self::W, 'w') + $freed));
+		foreach(array_keys($drop) as $i) { $grid[$i]->parentNode->removeChild($grid[$i]); }
 	}
 	# -------------------------------------------------------
 	/** Adds a small paragraph at the very end of the document body */

@@ -54,12 +54,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 	}
 	# -------------------------------------------------------
-	public function value(string $spec, ?array $context) : string {
-		$word = mb_strtolower($spec);
-		if (in_array($word, ['today', 'aujourdhui', "aujourd'hui"], true)) { return date($this->date_format); }
-		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
-		if ($word === 'position') { return (string)($context['position'] ?? ''); }
-
+	/** Table and record a tag is read from: [table, id] */
+	private function target(string $spec, ?array $context) : array {
 		$table = $this->record->tableName(); $id = (int)$this->record->getPrimaryKey();
 		if ($context) {
 			$named = self::tableOf($spec);
@@ -67,10 +63,28 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 			elseif (($named === $context['table']) || ($named === '') || ($named !== $table)) { $table = $context['table']; $id = (int)$context['id']; }
 			elseif (!empty($context['holder'])) { $id = (int)$context['holder']; }	// the record the row hangs from: the main one, or one of its children
 		}
+		return [$table, $id];
+	}
+	# -------------------------------------------------------
+	/** May the user read what a tag names? The merger asks, to leave out a table column nothing may fill. */
+	public function readable(string $spec, ?array $context) : bool {
+		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position'], true)) { return true; }
+		[$table, ] = $this->target($spec, $context);
+		return $this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null]);
+	}
+	# -------------------------------------------------------
+	public function value(string $spec, ?array $context) : string {
+		$word = mb_strtolower($spec);
+		if (in_array($word, ['today', 'aujourdhui', "aujourd'hui"], true)) { return date($this->date_format); }
+		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
+		if ($word === 'position') { return (string)($context['position'] ?? ''); }
+
+		[$table, $id] = $this->target($spec, $context);
 		// a field the screens hide from the user stays empty in the document
-		if (!$this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null])) { return ''; }
+		if (!$this->readable($spec, $context)) { return ''; }
 		$value = caProcessTemplateForIDs(self::template($spec), $table, [$id], ['returnAsArray' => false, 'delimiter' => ', ', 'requireLinkTags' => true]);
-		return $this->text((string)$value);
+		// a date typed as YYYY-MM-DD comes back as typed: one date format in the document
+		return (string)preg_replace_callback('/\b\d{4}-\d{2}-\d{2}\b/', fn($m) => (($time = strtotime($m[0])) !== false) ? date($this->date_format, $time) : $m[0], $this->text((string)$value));
 	}
 	# -------------------------------------------------------
 	public function rows(string $spec) : array {
