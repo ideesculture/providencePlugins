@@ -35,6 +35,7 @@ class recordChainPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
 	/** Texts of the buttons and messages, by code */
 	const MESSAGES = [
+		'inspector_title' => 'Records to create',
 		'to_create_one' => '1 to create',
 		'to_create_many' => '%1 to create',
 		'nothing_to_create' => 'nothing to create',
@@ -96,23 +97,27 @@ class recordChainPlugin extends BaseApplicationPlugin {
 		if (!sizeof($chains)) { return $pa_params; }
 
 		$buf = (string)($pa_params['caEditorInspectorAppend'] ?? '');
-		$buf .= "<div class='recordChain' style='margin:10px 0;'>";
+		// folded by default: one line with the number of records still to create, the buttons one click away
+		$inner = ''; $pending = 0;
 		foreach($chains as $code => $chain) {
 			$plan = $o_chain->plan($t_item, $chain);
 			$todo = empty($chain['per_object']) ? ($plan['single_missing'] ? 1 : 0) : sizeof($plan['missing']);
 			$form_id = 'recordChain_'.preg_replace('/[^a-z0-9_]/i', '', $code);
 			$label = htmlspecialchars((string)($chain['label'] ?? $code), ENT_QUOTES);
+			$pending += $todo;
 			if ($todo > 0) {
-				$buf .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
-				$buf .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
-				$buf .= "<button type='submit' style='display:block;width:100% !important;min-width:0;box-sizing:border-box !important;white-space:normal !important;height:auto;max-width:100%;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
+				$inner .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
+				$inner .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
+				$inner .= "<button type='submit' style='display:block;width:100% !important;min-width:0;box-sizing:border-box !important;white-space:normal !important;height:auto;max-width:100%;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border:0;border-radius:3px;background:#1b6f7a;color:#fff;font-size:12px;cursor:pointer;text-align:left;'>{$label} ".
 					"<span style='opacity:.85'>(".(($todo > 1) ? self::message($this->opo_config, 'to_create_many', $todo) : self::message($this->opo_config, 'to_create_one')).")</span></button>";
-				$buf .= "</form>";
+				$inner .= "</form>";
 			} else {
-				$buf .= "<div style='margin:6px 0 2px 0;padding:6px 10px;border:1px solid #ccc;border-radius:3px;color:#666;font-size:12px;'>{$label} : ".self::message($this->opo_config, 'nothing_to_create')."</div>";
+				$inner .= "<div style='margin:6px 0 2px 0;padding:6px 10px;border:1px solid #ccc;border-radius:3px;color:#666;font-size:12px;'>{$label} : ".self::message($this->opo_config, 'nothing_to_create')."</div>";
 			}
 		}
-		$buf .= "</div>";
+		$buf .= "<details class='recordChain' data-idc-fold='recordChain' style='margin:4px 0;'>"
+			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(self::message($this->opo_config, 'inspector_title'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:".($pending ? '#1b6f7a' : '#9aa3a9').";color:#fff;font-size:11px;text-align:center;'>".$pending."</span></summary>"
+			.$inner."</details>";
 		$pa_params['caEditorInspectorAppend'] = $buf;
 		return $pa_params;
 	}

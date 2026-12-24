@@ -59,6 +59,9 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/** Inspector of a record: the templates of its type, each with one link per format */
+	/** Remembers, in the browser, which folded blocks of the left column the user keeps open (shared by the IdéesCulture plugins) */
+	const FOLD_SCRIPT = "<script type='text/javascript'>if (!window.idcFoldReady) { window.idcFoldReady = true; document.addEventListener('toggle', function(e) { var d = e.target; if (d && d.getAttribute && d.getAttribute('data-idc-fold')) { try { localStorage.setItem('idcFold.' + d.getAttribute('data-idc-fold'), d.open ? '1' : '0'); } catch (x) {} } }, true); (function() { var run = function() { Array.prototype.forEach.call(document.querySelectorAll('details[data-idc-fold]'), function(d) { try { var s = localStorage.getItem('idcFold.' + d.getAttribute('data-idc-fold')); if (s === '1') { d.open = true; } if (s === '0') { d.open = false; } } catch (x) {} }); }; if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); } })(); }</script>";
+	# -------------------------------------------------------
 	public function hookAppendToEditorInspector(array $pa_params = []) {
 		$t_item = $pa_params['t_item'] ?? null;
 		if (!$this->opo_config->enabled() || !($t_item instanceof BaseModel) || !$t_item->getPrimaryKey()) { return $pa_params; }
@@ -66,8 +69,9 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 		if (!sizeof($templates = DocumentTemplatesStore::templatesFor($t_item))) { return $pa_params; }
 
 		$labels = ['pdf' => 'PDF', 'docx' => 'Word'];
-		$buf = "<div class='documentTemplates' style='margin:10px 0;'>"
-			."<div style='font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8;margin-bottom:3px;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."</div>";
+		// folded by default: one line in the left column, so that the tabs of the record stay in sight
+		$buf = "<details class='documentTemplates' data-idc-fold='documents' style='margin:4px 0;'>"
+			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:#1b6f7a;color:#fff;font-size:11px;text-align:center;'>".sizeof($templates)."</span></summary>";
 		foreach($templates as $template) {
 			$links = [];
 			foreach($template['formats'] as $format) {
@@ -88,7 +92,7 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 				."<span>".htmlspecialchars($template['name'], ENT_QUOTES).($template['background'] ? " <span style='opacity:.7'>(".htmlspecialchars(IdC::_t('in the background'), ENT_QUOTES).")</span>" : '')."</span>"
 				."<span style='white-space:nowrap;display:inline-flex;align-items:center;'>".join('', $links)."</span></div>";
 		}
-		$buf .= "</div>";
+		$buf .= "</details>".self::FOLD_SCRIPT;
 		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
 		return $pa_params;
 	}

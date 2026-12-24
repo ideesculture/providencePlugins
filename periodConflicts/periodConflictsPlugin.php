@@ -65,11 +65,14 @@ class periodConflictsPlugin extends BaseApplicationPlugin {
 		$box = "margin:10px 0;padding:8px 10px;border-radius:3px;font-size:12px;line-height:1.4;";
 		$buf = '';
 		if (!$found['period']) {
-			if ($found['objects']) { $buf = "<div class='periodConflicts' style='{$box}border:1px solid #ccc;color:#666;'><strong>".$e(IdC::_t('Period conflicts'))."</strong><br/>".$e(IdC::_t('No period entered: conflicts cannot be checked.'))."</div>"; }
+			if ($found['objects']) { $buf = "<div class='periodConflicts' style='margin:4px 0;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;font-size:12px;line-height:1.3;color:#666;' title='".$e(IdC::_t('No period entered: conflicts cannot be checked.'))."'>".$e(IdC::_t('Period conflicts'))."<span style='float:right;'>".$e(IdC::_t('none'))."</span></div>"; }
 		} elseif (!sizeof($found['conflicts'])) {
-			if ($found['objects']) { $buf = "<div class='periodConflicts' style='{$box}border:1px solid #ccc;color:#666;'><strong>".$e(IdC::_t('Period conflicts'))."</strong><br/>".$e(IdC::_t('No other booking of these objects over this period.'))."</div>"; }
+			if ($found['objects']) { $buf = "<div class='periodConflicts' style='margin:4px 0;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;font-size:12px;line-height:1.3;color:#666;' title='".$e(IdC::_t('No other booking of these objects over this period.'))."'>".$e(IdC::_t('Period conflicts'))."<span style='float:right;'>".$e(IdC::_t('none'))."</span></div>"; }
 		} else {
-			$buf = "<div class='periodConflicts' style='{$box}border:1px solid #e0a800;background:#fff8e1;color:#5d4200;'><strong>".$e(IdC::_t('Period conflicts'))."</strong><br/>"
+			// folded by default: the count is on the line, the detail one click away
+			$buf = "<details class='periodConflicts' data-idc-fold='periodConflicts' style='margin:4px 0;'>"
+				."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:1px solid #e0a800;border-radius:3px;background:#fff8e1;color:#5d4200;'>".$e(IdC::_t('Period conflicts'))."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:#b26a00;color:#fff;font-size:11px;text-align:center;'>".sizeof($found['conflicts'])."</span></summary>"
+				."<div style='padding:6px 8px;border:1px solid #e0a800;border-top:0;border-radius:0 0 3px 3px;background:#fff8e1;color:#5d4200;font-size:12px;line-height:1.4;'>"
 				.$e(IdC::_t('%1 object(s) booked elsewhere over this period', sizeof($found['conflicts'])))."<div style='margin-top:6px;'>";
 			$shown = 0; $more = 0;
 			foreach($found['conflicts'] as $conflict) {
@@ -82,7 +85,7 @@ class periodConflictsPlugin extends BaseApplicationPlugin {
 			}
 			$buf .= "</div>".($more ? "<div>".$e(IdC::_t('and %1 more', $more))."</div>" : '');
 			if ($engine->truncated) { $buf .= "<div>".$e(IdC::_t('Only the first %1 records were compared.', self::settings($this->ops_plugin_path)['max_records']))."</div>"; }
-			$buf .= "</div>";
+			$buf .= "</div></details>";
 		}
 		if ($buf !== '') { $pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf; }
 		return $pa_params;

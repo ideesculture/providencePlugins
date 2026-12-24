@@ -71,7 +71,7 @@ class returnCheckPlugin extends BaseApplicationPlugin {
 		$away = sizeof(array_filter($rows, fn($row) => !$row['returned']));
 		$url = caNavUrl($o_request, 'returnCheck', 'Check', 'Index', ['table' => $t_item->tableName(), 'id' => (int)$t_item->getPrimaryKey()]);
 		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '')
-			."<div class='returnCheck' style='margin:10px 0;'><a href='".htmlspecialchars($url, ENT_QUOTES)."' style='display:block;box-sizing:border-box;line-height:1.3;margin:6px 0 2px 0;padding:7px 10px;border-radius:3px;background:".($away ? '#1b6f7a' : '#78909c').";color:#fff;font-size:12px;text-decoration:none;'>"
+			."<div class='returnCheck' style='margin:4px 0;'><a href='".htmlspecialchars($url, ENT_QUOTES)."' style='display:block;box-sizing:border-box;line-height:1.3;margin:0;padding:5px 8px;border-radius:3px;background:".($away ? '#1b6f7a' : '#78909c').";color:#fff;font-size:12px;text-decoration:none;'>"
 			.htmlspecialchars((string)($file['label'] ?? 'returnCheck'), ENT_QUOTES)." <span style='opacity:.85'>(".htmlspecialchars($away ? IdC::_t('%1 to come back', $away) : IdC::_t('every object is back'), ENT_QUOTES).")</span></a></div>";
 		return $pa_params;
 	}
