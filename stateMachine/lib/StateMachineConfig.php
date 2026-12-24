@@ -114,6 +114,10 @@ class StateMachineConfig {
 						$t['when'][$c_code]['status_element'] = (string)($machine['object_filter']['status_element'] ?? '');
 						$t['when'][$c_code]['ignored_statuses'] = (array)($machine['object_filter']['ignored_statuses'] ?? []);
 					}
+					// relationship types that count, for every count of the machine that names none
+					if (is_array($condition) && isset($condition['objects']) && !isset($condition['through']) && is_array($machine['object_filter']['through'] ?? null)) {
+						$t['when'][$c_code]['through'] = $machine['object_filter']['through'];
+					}
 				}
 				$machine['transitions'][(string)$t_code] = $t;
 			}

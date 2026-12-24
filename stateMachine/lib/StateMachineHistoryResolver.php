@@ -21,6 +21,7 @@ class StateMachineHistoryResolver {
 				if (!($rule = self::matchingRule($entry, $machine['rules']))) { continue; }
 				if (self::ignoredByStatus($entry, $rule)) { continue; }		// not started, refused, closed...
 				if (self::arrived($entry, $rule)) { continue; }				// a movement that reached its destination
+				if (!self::through($t_record->tableName(), $entry, $rule)) { continue; }	// a relationship type that does not count
 				$end = self::endOf($entry, $rule);
 				// The relationship between the record and the entry may say more than the entry: this object
 				// came back earlier than the others, or is expected back on a date of its own
@@ -67,6 +68,17 @@ class StateMachineHistoryResolver {
 		if (!($t = StateMachineConditions::load((string)$rule['table'], (int)($entry['current_row_id'] ?? 0)))) { return false; }
 		$status = (string)$t->get($rule['table'].'.'.$element, ['convertCodesToIdno' => true]);
 		return ($status !== '') && in_array($status, array_map('strval', $ignored), true);
+	}
+	# -------------------------------------------------------
+	/** False when the rule names relationship types (key through) and the relationship behind the entry is of another type */
+	private static function through(string $table, array $entry, array $rule) : bool {
+		$types = array_map('strval', array_filter((array)($rule['through'] ?? []), 'strlen'));
+		$relation_id = (int)($entry['relation_id'] ?? 0);
+		if (!sizeof($types) || !$relation_id) { return true; }
+		$path = Datamodel::getPath($table, (string)$rule['table']);
+		if (!is_array($path) || (sizeof($path) !== 3)) { return true; }
+		if (!($t_rel = StateMachineConditions::load(array_keys($path)[1], $relation_id))) { return true; }
+		return in_array((string)$t_rel->getRelationshipTypeCode(), $types, true);
 	}
 	# -------------------------------------------------------
 	/** True when the record behind the entry is linked to a record of the table named by the rule key over_when_related */
