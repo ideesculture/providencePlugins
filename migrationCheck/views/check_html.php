@@ -36,7 +36,7 @@ $selected = $result['table'] ?? (string)array_key_first($tables);
 <?php foreach($tables as $table => $info) { ?>
 		<div class="mcFor" data-table="<?= $e($table); ?>" style="<?= ($table === $selected) ? '' : 'display:none'; ?>">
 			<div class="mcField"><label><?= $e(IdC::_t('Field compared')); ?></label>
-				<select name="field"<?= ($table === $selected) ? '' : ' disabled'; ?>><?php foreach($info['fields'] as $field) { ?><option value="<?= $e($field); ?>"><?= $e($field); ?></option><?php } ?></select></div>
+				<select name="field"<?= ($table === $selected) ? '' : ' disabled'; ?>><?php foreach($info['fields'] as $field) { ?><option value="<?= $e($field); ?>"><?= $e($info['field_labels'][$field] ?? $field); ?></option><?php } ?></select></div>
 <?php 	if (sizeof($info['types'])) { ?>
 			<div class="mcField"><label><?= $e(IdC::_t('Types')); ?></label><div class="mcChecks">
 <?php 		foreach($info['types'] as $code => $name) { ?><label><input type="checkbox" name="types[]" value="<?= $e($code); ?>"<?= ($table === $selected) ? '' : ' disabled'; ?><?= in_array($code, $result['types'] ?? [], true) && ($table === $selected) ? ' checked' : ''; ?>/> <?= $e($name); ?></label><?php } ?>

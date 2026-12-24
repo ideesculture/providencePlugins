@@ -34,7 +34,14 @@ class CheckController extends ActionController {
 			if (!($t_instance = Datamodel::getInstance($table, true)) || $this->request->config->get($table.'_disable')) { continue; }
 			$types = [];
 			if (method_exists($t_instance, 'getTypeList')) { foreach(($t_instance->getTypeList() ?: []) as $type) { $types[(string)$type['idno']] = (string)($type['name_singular'] ?? $type['idno']); } }
-			$tables[$table] = ['label' => (string)$t_instance->getProperty('NAME_PLURAL'), 'fields' => $fields, 'types' => $types];
+			// Names in the language of the user: the table name through the native catalogue, each field through its own label
+			$field_labels = [];
+			$idno_fields = array_filter([(string)$t_instance->getProperty('ID_NUMBERING_ID_FIELD'), 'idno', 'idno_stub']);
+			foreach($fields as $field) {
+				// The native labels of the identifier fields are uneven from one table to the next: one wording for all
+				$field_labels[$field] = in_array($field, $idno_fields, true) ? IdC::_t('Identifier') : (trim((string)$t_instance->getDisplayLabel($table.'.'.$field)) ?: $field);
+			}
+			$tables[$table] = ['label' => caUcFirstUTF8Safe((string)_t($t_instance->getProperty('NAME_PLURAL'))), 'fields' => $fields, 'field_labels' => $field_labels, 'types' => $types];
 		}
 		return $tables;
 	}
