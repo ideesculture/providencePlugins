@@ -56,6 +56,14 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 |:---:|---|---|
 | <img src="documentation/icons/doublefacteur.svg" alt="" width="64" /> | **[doubleFacteur](doubleFacteur/README.md)** | Double authentification par code à usage unique (TOTP), compatible avec les applications usuelles, facultative ou obligatoire selon la configuration. |
 
+## Widgets du tableau de bord
+
+Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord.
+
+| | Widget | Présentation |
+|:---:|---|---|
+| | **[emplacements](widgets/emplacements/README.md)** | Navigateur hiérarchique des emplacements de stockage directement sur le tableau de bord, avec accès à la fiche de chaque emplacement. Versionné tel qu'il tourne en production : adresses de la gestion en dur, à adapter avant de le poser ailleurs. |
+
 ## Plugins développés pour un client
 
 Ces plugins répondent au modèle de données d'une instance précise. Ils servent d'exemples ou de base de départ, mais ne se déploient pas ailleurs sans adaptation.
