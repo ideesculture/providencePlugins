@@ -11,7 +11,7 @@
 class MachineController extends ActionController {
 	# -------------------------------------------------------
 	// State-changing actions: POST with the session security token only (idc_hosting CA-19)
-	const POST_ONLY_ACTIONS = ['Decide', 'Run', 'Redraw', 'Install'];
+	const POST_ONLY_ACTIONS = ['Decide', 'Run', 'Redraw', 'Install', 'Link'];
 	/** @var StateMachineConfig */
 	protected $config;
 	/** @var StateMachineEngine */
@@ -63,8 +63,78 @@ class MachineController extends ActionController {
 		$described['table'] = $t_record->tableName();
 		$described['id'] = (int)$t_record->getPrimaryKey();
 		$described['pending'] = StateMachineStore::isQueued((int)$t_record->tableNum(), (int)$t_record->getPrimaryKey());
-		$described['token'] = sizeof($described['buttons']) ? caGenerateCSRFToken($this->request) : null;
+		$can_save = !method_exists($t_record, 'isSaveable') || $t_record->isSaveable($this->request);
+		$actions = false;
+		foreach($described['states'] as $i => $state) {
+			$action = $state['action'] ?? null;
+			unset($described['states'][$i]['action']);
+			if (is_array($action) && $can_save && ($resolved = $this->stateAction($t_record, $action))) { $described['states'][$i]['action'] = $resolved; $actions = true; }
+		}
+		$described['token'] = (sizeof($described['buttons']) || $actions) ? caGenerateCSRFToken($this->request) : null;
 		$this->json($described);
+	}
+	# -------------------------------------------------------
+	/**
+	 * What the user can do to bring a record into a derived state, as declared on the state (key action):
+	 *   kind = bundle  the editing screen that holds a bundle (bundle = ...), where the user acts
+	 *   kind = link    a record of another table to link (table, types, relationship), searched by name
+	 * Returns what the timeline needs (label and URLs), null when the user may not do it here.
+	 */
+	private function stateAction(BaseModel $t_record, array $action) : ?array {
+		$label = (string)($action['label'] ?? '');
+		if (($action['kind'] ?? '') === 'bundle') {
+			$bundle = (string)($action['bundle'] ?? '');
+			$t_ui = ca_editor_uis::loadDefaultUI($t_record->tableName(), $this->request, $t_record->getTypeID());
+			if (!$bundle || !$t_ui || !$t_ui->getPrimaryKey()) { return null; }
+			$qr = (new Db())->query("
+				SELECT s.screen_id FROM ca_editor_ui_bundle_placements p INNER JOIN ca_editor_ui_screens s ON s.screen_id = p.screen_id
+				WHERE s.ui_id = ? AND p.bundle_name = ? ORDER BY s.`rank`, s.screen_id", [(int)$t_ui->getPrimaryKey(), $bundle]);
+			$url = caEditorUrl($this->request, $t_record->tableName(), $t_record->getPrimaryKey());
+			if (!$qr->nextRow()) { return null; }
+			$screen = 'Screen'.(int)$qr->get('screen_id');
+			return ['kind' => 'bundle', 'label' => $label, 'url' => preg_replace('!/Edit/!', '/Edit/'.$screen.'/', $url.'/', 1)];
+		}
+		if (($action['kind'] ?? '') === 'link') {
+			$other = (string)($action['table'] ?? '');
+			if (!preg_match('/^ca_[a-z_]+$/', $other) || !($t_other = Datamodel::getInstance($other, true)) || empty($action['relationship'])) { return null; }
+			if ($this->request->user->getBundleAccessLevel($t_record->tableName(), $other) != __CA_BUNDLE_ACCESS_EDIT__) { return null; }
+			$types = array_values(array_filter((array)($action['types'] ?? []), fn($code) => (bool)$t_other->getTypeIDForCode((string)$code)));
+			if (is_array($action['types'] ?? null) && sizeof($action['types']) && !sizeof($types)) { return null; }		// every type was withdrawn from this installation
+			$lookup = caJSONLookupServiceUrl($this->request, $other);
+			if (!is_array($lookup) || empty($lookup['search'])) { return null; }
+			$resolved = ['kind' => 'link', 'label' => $label, 'lookup' => $lookup['search'], 'types' => join(';', $types), 'new' => null];
+			$new_type = (string)($action['new_type'] ?? '');
+			if ($new_type && ($type_id = (int)$t_other->getTypeIDForCode($new_type)) && $this->request->user->canDoAction('can_create_'.$other)) {
+				$resolved['new'] = caEditorUrl($this->request, $other, 0, false, ['type_id' => $type_id]);
+				$resolved['new_label'] = (string)($action['new_label'] ?? '');
+			}
+			return $resolved;
+		}
+		return null;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Links the record to the record picked in the panel of a state (POST: table, id, state, related_id).
+	 * Table and relationship type come from the configuration of the state, never from the request.
+	 */
+	public function Link() {
+		$this->requirePost();
+		if (!($t_record = $this->record(true)) || !($machine = $this->engine->machineFor($t_record))) { throw new ApplicationException(_t('Access denied'), 403); }
+		$action = $machine['states'][(string)$this->request->getParameter('state', pString)]['action'] ?? null;
+		$related_id = (int)$this->request->getParameter('related_id', pInteger);
+		if (!is_array($action) || (($action['kind'] ?? '') !== 'link') || !$related_id || !$this->stateAction($t_record, $action)) { $this->json(['ok' => false, 'errors' => [_t('Invalid parameters')]]); return; }
+		$other = (string)$action['table'];
+		$t_other = StateMachineConditions::load($other, $related_id);
+		if (!$t_other || (method_exists($t_other, 'isReadable') && !$t_other->isReadable($this->request))) { throw new ApplicationException(_t('Access denied'), 403); }
+		$types = array_filter((array)($action['types'] ?? []), 'strlen');
+		if (sizeof($types) && !in_array((string)$t_other->getTypeCode(), array_map('strval', $types), true)) { $this->json(['ok' => false, 'errors' => [_t('Invalid parameters')]]); return; }
+		if ($t_record->relationshipExists($other, $related_id, (string)$action['relationship'])) { $this->json(['ok' => false, 'errors' => [IdC::_t('This record is already linked.')]]); return; }
+		$t_rel = $t_record->addRelationship($other, $related_id, (string)$action['relationship']);
+		if (!$t_rel || $t_record->numErrors()) { $this->json(['ok' => false, 'errors' => $t_record->getErrors() ?: [_t('Could not create relationship')]]); return; }
+		StateMachineStore::push((int)$t_record->tableNum(), (int)$t_record->getPrimaryKey());
+		// shown on the page the timeline reloads: the link alone does not change the situation
+		$this->notification->addNotification(IdC::_t('Linked to %1. The situation follows as soon as that record is under way.', trim((string)$t_other->getLabelForDisplay().' ('.(string)$t_other->get($other.'.idno').')')), __NOTIFICATION_TYPE_INFO__);
+		$this->json(['ok' => true]);
 	}
 	# -------------------------------------------------------
 	public function Schema() {

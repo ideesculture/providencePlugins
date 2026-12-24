@@ -61,3 +61,14 @@ form.smLocked { pointer-events: none; opacity: .8; }
 #smTimeline .smLockNote { margin-top: 6px; padding: 6px 10px; background: #fff8e1; border-left: 3px solid #c77700; font-size: 12px; color: #333; }
 
 #smTimeline .smWhy { clear: both; text-align: right; color: #8a5a00; font-size: 12px; margin-top: 4px; }
+
+/* states that explain themselves on a click, and the panel that answers */
+#smTimeline .smStep.smAsk { cursor: pointer; }
+#smTimeline .smStep.smAsk:hover, #smTimeline .smStep.smAsk:focus { outline: 2px solid #1b6f7a; outline-offset: 1px; }
+#smTimeline .smHow { margin-top: 8px; padding: 8px 12px; border-left: 4px solid #607D8B; background: #f6f8f9; font-size: 12px; color: #333; }
+#smTimeline .smHow p { margin: 4px 0 8px 0; max-width: 820px; line-height: 1.45; }
+#smTimeline .smHow .smHowLine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#smTimeline .smHow .smHowSearch { width: 320px; max-width: 100%; padding: 4px 6px; font-size: 12px; }
+#smTimeline .smHow .smHowOr { color: #777; }
+#smTimeline .smHow .smHowStatus { margin-top: 4px; color: #a40000; min-height: 14px; }
+#smTimeline .smHow a.smButton { display: inline-block; text-decoration: none; }

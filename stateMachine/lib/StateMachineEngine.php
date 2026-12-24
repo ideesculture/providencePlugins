@@ -423,7 +423,11 @@ class StateMachineEngine {
 		];
 		$trunk = ($machine['layout'] === 'set') ? array_keys($machine['states']) : StateMachineConfig::trunk($machine);
 		foreach($trunk as $state) {
-			$described['states'][] = ['code' => $state, 'label' => $this->stateLabel($machine, $state), 'color' => (string)($machine['states'][$state]['color'] ?? '607D8B')];
+			$step = ['code' => $state, 'label' => $this->stateLabel($machine, $state), 'color' => (string)($machine['states'][$state]['color'] ?? '607D8B')];
+			// a derived state is not chosen: it says how it is reached, and may offer the way to get there (keys how, action)
+			if (strlen($how = trim((string)($machine['states'][$state]['how'] ?? '')))) { $step['how'] = $how; }
+			if (is_array($machine['states'][$state]['action'] ?? null)) { $step['action'] = $machine['states'][$state]['action']; }
+			$described['states'][] = $step;
 		}
 		if (!empty($machine['states'][$current]['exit'])) {
 			// the timeline freezes where the process stopped

@@ -181,6 +181,7 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 			'position' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Position', ['table' => $t_item->tableName(), 'id' => (int)$t_item->getPrimaryKey()]),
 			'schema' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Schema'),
 			'decide' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Decide'),
+			'link' => caNavUrl($o_request, 'stateMachine', 'Machine', 'Link'),
 			'history_element' => (string)$this->opo_config->get('history_element'),
 			'texts' => [
 				'h_date' => IdC::_t('Date'), 'h_from' => IdC::_t('From'), 'h_to' => IdC::_t('To'), 'h_reason' => IdC::_t('Reason'), 'h_origin' => IdC::_t('Origin'),
@@ -194,6 +195,8 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 				'locked' => IdC::_t('This record is closed in its current status: use the button above to reopen it before changing it.'),
 				'which' => IdC::_t('which ones?'), 'more' => IdC::_t('and %1 more'), 'advisory' => IdC::_t('Expected, but does not hold the record back'),
 				'close' => IdC::_t('Close'),
+				'search' => IdC::_t('Type a name or a number'), 'or' => IdC::_t('or'), 'linking' => IdC::_t('Linking...'), 'failed' => IdC::_t('The record could not be linked.'),
+				'how_title' => IdC::_t('How does a record get here?'),
 				'legend' => IdC::_t('Coloured: steps this record went through. Outlined: where it stands.')
 			]
 		];

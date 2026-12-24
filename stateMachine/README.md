@@ -32,6 +32,13 @@ moteur et par l'affichage : le schéma ne peut pas diverger de ce que fait le mo
   qui ouvre) et qui rattrape ce qu'aucun crochet ne signale, comme la suppression d'un lien.
 - **Un type retiré** rend sa machine silencieuse, sans erreur.
 
+- **États déduits et pastilles cliquables.** Une machine `kind = derived` (situation de l'objet) lit son
+  état dans l'historique de la fiche. Une règle peut dépendre d'une valeur du dossier (`value_of`,
+  `value_in`, `value_not_in`, `value_inherited` : type de salle d'un emplacement ou de son parent, nature
+  d'une exposition, motif d'un prêt) et du type de relation (`through`). Chaque état peut dire comment on
+  y arrive (`how`) et proposer le geste (`action` : ouvrir l'écran d'un bloc, ou chercher un dossier et
+  le lier) : un clic sur la pastille ouvre ce panneau.
+
 ## Forme d'une machine
 
 Un fichier `conf/machines/stateMachine_<code>.conf` par machine. Les clés sont documentées en tête de

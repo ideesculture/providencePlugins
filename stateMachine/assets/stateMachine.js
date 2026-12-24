@@ -86,7 +86,8 @@ function draw(data) {
 		} else {
 			cls = (reached || at === null || at === '') ? 'smTodo' : 'smDone';
 		}
-		html += '<div class="smStep ' + cls + '" style="background:#' + esc(state.color) + '" title="' + esc(state.label) + '"><span>' + esc(state.label);
+		var asks = !!(state.how || state.action);
+		html += '<div class="smStep ' + cls + (asks ? ' smAsk' : '') + '" data-state="' + esc(state.code) + '" style="background:#' + esc(state.color) + '" title="' + esc(asks ? settings.texts.how_title : state.label) + '"' + (asks ? ' role="button" tabindex="0"' : '') + '><span>' + esc(state.label);
 		if (cls === 'smCurrent' && !stopped && data.next) { html += counter(data.next.tests); }
 		html += '</span></div>';
 	}
@@ -128,6 +129,14 @@ function draw(data) {
 		return window.confirm(fill(settings.texts.confirm, $(this).attr('data-label')));
 	});
 	$box.find('.smHelp').on('click', function() { schema(data); return false; });
+	// a state that is not chosen but deduced says, on a click, how a record gets there and offers the way
+	$box.find('.smStep.smAsk').on('click keydown', function(e) {
+		if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') { return; }
+		var code = $(this).attr('data-state'), state = null;
+		for (var k = 0; k < data.states.length; k++) { if (data.states[k].code === code) { state = data.states[k]; } }
+		if (state) { how(data, state); }
+		return false;
+	});
 	// the objects a count is waiting for, shown under the timeline on request
 	$box.find('.smNames').on('click', function() {
 		var $list = $box.find('.smNamesList');
@@ -136,6 +145,46 @@ function draw(data) {
 		if ($list.is(':visible') && $list.text() === text) { $list.hide(); } else { $list.text(text).show(); }
 		return false;
 	});
+}
+
+// Panel under the states: how a record reaches the state that was clicked, and what to do for it
+function how(data, state) {
+	var $old = $box.find('.smHow');
+	if ($old.length && $old.attr('data-state') === state.code) { $old.remove(); return; }
+	$old.remove();
+	var t = settings.texts, a = state.action;
+	var $panel = $('<div class="smHow"></div>').attr('data-state', state.code).css('border-left-color', '#' + state.color);
+	$panel.append($('<b></b>').text(state.label));
+	if (state.how) { $panel.append($('<p></p>').text(state.how)); }
+	if (a && a.kind === 'bundle') {
+		$panel.append($('<a class="smButton"></a>').attr('href', a.url).text(a.label));
+	} else if (a && a.kind === 'link') {
+		var $line = $('<div class="smHowLine"></div>').appendTo($panel);
+		var $input = $('<input type="text" class="smHowSearch"/>').attr({ placeholder: t.search, 'aria-label': a.label });
+		$line.append($('<label></label>').text(a.label + ' '), $input);
+		if (a['new']) { $line.append($('<span class="smHowOr"></span>').text(t.or), $('<a></a>').attr('href', a['new']).text(a.new_label || '')); }
+		var $status = $('<div class="smHowStatus" role="status"></div>').appendTo($panel);
+		if ($.fn.autocomplete) {
+			$input.autocomplete({
+				minLength: 2, delay: 400, html: false,
+				source: function(request, respond) {
+					$.getJSON(a.lookup, { term: request.term, types: a.types, noInline: 1, quiet: 1 }).done(function(rows) {
+						respond($.map(rows || [], function(row) { return (row && parseInt(row.id, 10) > 0) ? { label: $('<div></div>').html(row.label).text(), value: $('<div></div>').html(row.label).text(), id: row.id } : null; }));
+					}).fail(function() { respond([]); });
+				},
+				select: function(e, ui) {
+					$input.prop('disabled', true); $status.text(t.linking);
+					$.ajax({ url: settings.link, method: 'POST', dataType: 'json', data: { csrfToken: data.token, table: data.table, id: data.id, state: state.code, related_id: ui.item.id } })
+						.done(function(resp) {
+							if (resp && resp.ok) { window.location.reload(); return; }
+							$input.prop('disabled', false); $status.text((resp && resp.errors) ? resp.errors.join(' ; ') : t.failed);
+						}).fail(function() { $input.prop('disabled', false); $status.text(t.failed); });
+				}
+			});
+		}
+	}
+	$box.append($panel);
+	$panel.find('input').first().trigger('focus');
 }
 
 // A counter inside the current step when its next transition counts objects (32 / 40)

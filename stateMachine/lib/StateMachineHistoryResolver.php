@@ -55,9 +55,37 @@ class StateMachineHistoryResolver {
 				$type_code = caGetListItemIdno((int)($entry['current_type_id'] ?? 0));
 				if (!in_array($type_code, $types, true)) { continue; }
 			}
+			if (!self::valueMatches($entry, $rule)) { continue; }
 			return $rule;
 		}
 		return null;
+	}
+	# -------------------------------------------------------
+	/**
+	 * A rule may depend on a value of the record behind the entry (keys value_of, value_in, value_not_in,
+	 * value_inherited): the kind of room of a storage location, the nature of an exhibition, the purpose
+	 * of a loan. True when the rule asks for nothing.
+	 */
+	private static function valueMatches(array $entry, array $rule) : bool {
+		$specs = array_values(array_filter((array)($rule['value_of'] ?? []), 'strlen'));
+		$in = array_map('strval', array_filter((array)($rule['value_in'] ?? []), 'strlen'));
+		$not_in = array_map('strval', array_filter((array)($rule['value_not_in'] ?? []), 'strlen'));
+		if (!sizeof($specs) || (!sizeof($in) && !sizeof($not_in))) { return true; }
+		$table = (string)$rule['table'];
+		$t = StateMachineConditions::load($table, (int)($entry['current_row_id'] ?? 0));
+		$value = '';
+		for($level = 0; $t && ($level < 12); $level++) {
+			foreach($specs as $spec) {
+				$read = $t->get((string)$spec, ['convertCodesToIdno' => true, 'returnAsArray' => true]);
+				$read = array_values(array_filter(array_map('strval', is_array($read) ? $read : [$read]), 'strlen'));
+				if (sizeof($read)) { $value = $read[0]; break 2; }
+			}
+			// nothing on the record: the value of the record it is filed under, when the rule says so (a showcase in an exhibition room)
+			if (empty($rule['value_inherited']) || !$t->hasField('parent_id') || !($parent_id = (int)$t->get('parent_id'))) { break; }
+			$t = StateMachineConditions::load($table, $parent_id);
+		}
+		if (sizeof($in)) { return ($value !== '') && in_array($value, $in, true); }
+		return ($value !== '') && !in_array($value, $not_in, true);		// an empty value is not "another value"
 	}
 	# -------------------------------------------------------
 	/** True when the status of the record behind the entry says the entry does not count (rule keys status_element, ignored_statuses) */
