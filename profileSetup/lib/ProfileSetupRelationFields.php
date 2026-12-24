@@ -17,6 +17,8 @@ class ProfileSetupRelationFields {
 	const HIDDEN_VAR = 'profileSetup_relation_fields_hidden';
 	/** Application variable read by relationTable: [relationship table => [field codes shown on a line of their own]] */
 	const WIDE_VAR = 'relationTable_wide_columns';
+	/** Application variable read by relationTable: tables whose record type is not shown beside a linked record */
+	const TYPE_OFF_VAR = 'relationTable_item_type_hidden';
 	# -------------------------------------------------------
 	/** Field code of a placement: its bundle name without the table or the "ca_attribute_" prefix */
 	public static function code(string $bundle_name) : string {
@@ -161,6 +163,32 @@ class ProfileSetupRelationFields {
 		$o_vars->setVar(self::WIDE_VAR, $wide);
 		$o_vars->save();
 		return $result;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Tables whose record type can be shown beside a linked record: [table => ['label', 'types' => [names], 'shown']]
+	 * A table with a single type is left out: there is nothing to tell apart.
+	 */
+	public static function describeTypes(array $tables) : array {
+		$off = (new ApplicationVars())->getVar(self::TYPE_OFF_VAR); if (!is_array($off)) { $off = []; }
+		$described = [];
+		foreach($tables as $table) {
+			if (!($t_instance = Datamodel::getInstance($table, true)) || !method_exists($t_instance, 'getTypeList')) { continue; }
+			$names = array_values(array_filter(array_map(fn($type) => (string)($type['name_singular'] ?? ''), (array)$t_instance->getTypeList())));
+			if (sizeof($names) < 2) { continue; }
+			$described[$table] = ['label' => self::tableName($table), 'types' => $names, 'shown' => !in_array($table, $off, true)];
+		}
+		return $described;
+	}
+	# -------------------------------------------------------
+	/** @param array $posted [table => 1] for the tables ticked; returns the number of tables changed */
+	public static function saveTypes(array $tables, array $posted) : int {
+		$o_vars = new ApplicationVars();
+		$before = $o_vars->getVar(self::TYPE_OFF_VAR); if (!is_array($before)) { $before = []; }
+		$off = array_values(array_filter(array_keys(self::describeTypes($tables)), fn($table) => empty($posted[$table])));
+		$changed = sizeof(array_diff($off, $before)) + sizeof(array_diff($before, $off));
+		if ($changed) { $o_vars->setVar(self::TYPE_OFF_VAR, $off); $o_vars->save(); }
+		return $changed;
 	}
 	# -------------------------------------------------------
 }

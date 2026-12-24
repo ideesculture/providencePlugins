@@ -66,6 +66,7 @@ class SetupController extends ActionController {
 		$log = $o_vars->getVar(profileSetupPlugin::LOG_VAR);
 		$this->view->setVar('tables', $tables);
 		$this->view->setVar('relations', ProfileSetupRelationFields::describe());
+		$this->view->setVar('reltypes', ProfileSetupRelationFields::describeTypes($this->settings['related_type_tables']));
 		$this->view->setVar('log', is_array($log) ? array_reverse(array_slice($log, -20)) : []);
 		$this->render('setup_html.php');
 	}
@@ -136,6 +137,16 @@ class SetupController extends ActionController {
 			$log = $o_vars->getVar(profileSetupPlugin::LOG_VAR);
 			$o_vars = new ApplicationVars();
 			$o_vars->setVar(profileSetupPlugin::LOG_VAR, $log);
+		}
+		// record type shown beside a linked record: only when the form showed that part
+		$reltypes = $this->request->getParameter('reltypes', pArray) ?: [];
+		if (!empty($reltypes['__shown'])) {
+			if ($n = ProfileSetupRelationFields::saveTypes($this->settings['related_type_tables'], $reltypes)) {
+				$fields_changed += $n;
+				$log = $o_vars->getVar(profileSetupPlugin::LOG_VAR);
+				$o_vars = new ApplicationVars();
+				$o_vars->setVar(profileSetupPlugin::LOG_VAR, $log);
+			}
 		}
 		$o_vars->setVar(profileSetupPlugin::WITHDRAWN_VAR, $withdrawn);
 		$o_vars->setVar(profileSetupPlugin::MOVEMENTS_VAR, $off);

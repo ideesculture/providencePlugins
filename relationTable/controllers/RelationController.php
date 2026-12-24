@@ -156,9 +156,12 @@ class RelationController extends ActionController {
 		}
 		// Names of the record types of both sides, so that a line can say what kind of record it links
 		// (an exhibition, a booking...) whatever its title. A table with a single type has nothing to tell.
+		// Application variable relationTable_item_type_hidden lists the tables an establishment turned this off for
+		// (types too coarse to be worth showing); the profileSetup plugin writes it.
 		$item_types = [];
+		$off = (new ApplicationVars())->getVar('relationTable_item_type_hidden'); if (!is_array($off)) { $off = []; }
 		foreach([$t_rel->getLeftTableInstance(), $t_rel->getRightTableInstance()] as $t_side) {
-			if (!$t_side || !method_exists($t_side, 'getTypeList')) { continue; }
+			if (!$t_side || !method_exists($t_side, 'getTypeList') || in_array($t_side->tableName(), $off, true)) { continue; }
 			$types = (array)$t_side->getTypeList();
 			if (sizeof($types) < 2) { continue; }
 			foreach($types as $item_id => $type) { $item_types[(int)$item_id] = (string)($type['name_singular'] ?? ''); }

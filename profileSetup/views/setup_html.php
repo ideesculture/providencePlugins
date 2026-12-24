@@ -2,6 +2,7 @@
 /** Establishment setup: one table per kind of record, one line per type */
 $tables = $this->getVar('tables');
 $relations = $this->getVar('relations') ?: [];
+$reltypes = $this->getVar('reltypes') ?: [];
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 ?>
 <style>
@@ -78,6 +79,20 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 		</table>
 		</div>
 <?php 	} ?>
+<?php } ?>
+<?php if (sizeof($reltypes)) { ?>
+		<h1 style="margin-top: 36px;"><?= $e(IdC::_t('Type of the linked record')); ?></h1>
+		<p class="psMuted"><?= $e(IdC::_t('In a table of linked records, the type of each record is written in small print after its title. Untick the tables whose types say too little to be worth showing.')); ?></p>
+		<input type="hidden" name="reltypes[__shown]" value="1"/>
+		<table>
+			<thead><tr><th><?= $e(IdC::_t('Linked records')); ?></th><th><?= $e(IdC::_t('Types')); ?></th><th class="psCheck"><?= $e(IdC::_t('Type shown')); ?></th></tr></thead>
+			<tbody>
+<?php 	foreach($reltypes as $table => $info) { ?>
+				<tr><td style="white-space: nowrap;"><?= $e(mb_strtoupper(mb_substr($info['label'], 0, 1)).mb_substr($info['label'], 1)); ?></td><td class="psMuted"><?= $e(join(', ', array_slice($info['types'], 0, 8)).((sizeof($info['types']) > 8) ? '… ('.sizeof($info['types']).')' : '')); ?></td>
+					<td class="psCheck"><input type="checkbox" name="reltypes[<?= $e($table); ?>]" value="1"<?= $info['shown'] ? ' checked' : ''; ?>/></td></tr>
+<?php 	} ?>
+			</tbody>
+		</table>
 <?php } ?>
 		<div class="psBar"><button type="submit" class="psButton"><?= $e(IdC::_t('Save the setup')); ?></button></div>
 	</form>

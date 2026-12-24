@@ -38,7 +38,7 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		$list = fn($key) => array_values(array_filter(($local && is_array($v = $local->getList($key)) && sizeof($v)) ? $v : ($base->getList($key) ?: []), 'strlen'));
 		return $settings[$path] = [
 			'enabled' => (bool)$scalar('enabled'), 'setup_open' => (bool)$scalar('setup_open'), 'setup_user_id' => (int)($scalar('setup_user_id') ?: 1),
-			'tables' => $list('tables'), 'menus' => $list('menus'),
+			'tables' => $list('tables'), 'related_type_tables' => $list('related_type_tables'), 'menus' => $list('menus'),
 			'locked_types' => array_filter(($local && is_array($v = $local->getAssoc('locked_types')) && sizeof($v)) ? $v : ($base->getAssoc('locked_types') ?: []), 'is_array'), 'menu' => (string)($scalar('menu') ?: 'idc_tools'), 'menu_label' => (string)$scalar('menu_label')
 		];
 	}
