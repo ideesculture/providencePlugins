@@ -31,8 +31,9 @@ $group = ($table['kind'] === 'group');
 <?php 	foreach($line['cells'] as $cell) { ?><td><?= nl2br($e($cell)); ?></td><?php } ?>
 <?php 	if ($group) { ?><td class="tvNum"><b><?= (int)$line['count']; ?></b></td><?php } elseif ($table['has_due']) { ?><td class="tvNum"><?= is_null($line['days']) ? '' : '<b>'.(int)$line['days'].'</b>'; ?></td><?php } ?>
 				<td class="tvActions">
-<?php 	if ($line['table'] && $line['id']) { ?><a href="<?= $e(caEditorUrl($this->request, $line['table'], $line['id'])); ?>"><?= $e(IdC::_t('Open')); ?></a><?php } ?>
-<?php 	if ($line['related_table'] && $line['related_id']) { ?> · <a href="<?= $e(caEditorUrl($this->request, $line['related_table'], $line['related_id'])); ?>"><?= $e(IdC::_t('Linked record')); ?></a><?php } ?>
+<?php 	if ($line['related_table'] && $line['related_id']) { ?><a href="<?= $e(caEditorUrl($this->request, $line['related_table'], $line['related_id'])); ?>"><?= $e(IdC::_t('Linked record')); ?></a><?php } ?>
+<?php 	// same "edit" icon as the result lists of the application
+		if ($line['table'] && $line['id']) { ?><a class="tvEdit" href="<?= $e(caEditorUrl($this->request, $line['table'], $line['id'])); ?>" title="<?= $e(IdC::_t('Open')); ?>" aria-label="<?= $e(IdC::_t('Open')); ?>"><?= caNavIcon(__CA_NAV_ICON_EDIT__, 2); ?></a><?php } ?>
 				</td>
 			</tr>
 <?php } ?>

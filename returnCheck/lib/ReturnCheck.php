@@ -42,7 +42,13 @@ class ReturnCheck {
 		$o_tep = new TimeExpressionParser();
 		foreach((array)$t->get($spec, ['returnAsArray' => true]) as $value) {
 			$value = trim((string)$value);
-			if (strlen($value) && $o_tep->parse($value)) { $stamps = $o_tep->getUnixTimestamps(); return ['text' => $value, 'start' => (int)($stamps['start'] ?? 0)]; }
+			if (strlen($value) && $o_tep->parse($value)) {
+				$stamps = $o_tep->getUnixTimestamps();
+				$start = (int)($stamps['start'] ?? 0); $end = (int)($stamps['end'] ?? $start);
+				// a single day reads the same everywhere on the screen, however the element displays it
+				if ($start && (($end - $start) < 86400)) { $value = date('d/m/Y', $start); }
+				return ['text' => $value, 'start' => $start];
+			}
 		}
 		return null;
 	}

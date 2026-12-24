@@ -203,7 +203,9 @@ class TrackingViewsEngine {
 				$on = (string)($column['on'] ?? 'record');
 				[$on_table, $id] = ($on === 'related') ? [$related, $row['related']] : (($on === 'relation') ? [$relation, $row['relation']] : [$table, $row['record']]);
 				$value = ($on_table && $id) ? (string)caProcessTemplateForIDs((string)$column['template'], $on_table, [$id], ['returnAsArray' => false, 'delimiter' => ', ', 'requireLinkTags' => true]) : '';
-				$cells[] = trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+				$value = trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+				// a date typed as YYYY-MM-DD is displayed as typed by the application: one format on the screen
+				$cells[] = preg_replace('/\b(\d{4})-(\d{2})-(\d{2})\b/', '$3/$2/$1', $value);
 			}
 			$lines[] = [
 				'cells' => $cells, 'late' => !empty($row['late']), 'count' => (int)$row['count'], 'due' => $row['due'],
