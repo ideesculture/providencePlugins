@@ -1,8 +1,8 @@
 # emplacements — widget de tableau de bord
 
 Affiche, sur le tableau de bord de Providence, le navigateur hiérarchique des **emplacements de stockage**
-(`ca_storage_locations`) : on descend dans l'arborescence des lieux de conservation sans quitter l'accueil, et la
-flèche d'un emplacement ouvre sa fiche. Un lien « Agrandir » déploie le navigateur sur toute la largeur de la page.
+(`ca_storage_locations`) : on descend dans l'arborescence des lieux de conservation sans quitter l'accueil, et le
+nom d'un emplacement ouvre sa fiche. Un lien « Agrandir » déploie le navigateur sur toute la largeur de la page.
 
 C'est un **widget**, pas un plugin : il s'installe dans `app/widgets/`, pas dans `app/plugins/`.
 
@@ -30,8 +30,12 @@ parcours des emplacements, puis **réécrit en décembre 2026 pour ne plus dépe
 - plusieurs exemplaires du widget peuvent cohabiter (identifiant propre à chacun) ; les restes du widget d'origine
   (`linksWidget`, recherche et bascule d'une page qui n'existe pas ici, bloc `<style>` non refermé) sont retirés.
 
-⚠️ **Cette réécriture n'a pas encore été vue dans un navigateur** : syntaxe PHP et JavaScript contrôlées, rien de
-plus. La version d'origine, identique à celle qui est installée en production, est celle de la branche `main`.
+Éprouvé le 24/12/2026 dans un navigateur, sur une installation neuve de CollectiveAccess 2.0.12 (PHP 8.4) servie
+sous `/intranet/ca` et non sous `/gestion` : le widget s'ajoute au tableau de bord, charge l'arborescence, descend d'un
+niveau au clic sur la flèche, ouvre la fiche au clic sur le nom, et reste actif une fois agrandi — sans erreur
+JavaScript ni requête en échec, et sans recharger une seule bibliothèque. Non essayé sous CollectiveAccess 1.7.
+
+Usage : la **flèche** d'un emplacement déploie le niveau suivant ; son **nom** ouvre sa fiche.
 
 Aucun réglage, aucune action de rôle : tout utilisateur qui accède au tableau de bord peut l'ajouter. Les
 emplacements affichés sont ceux que les requêtes `lookup/StorageLocation` du cœur rendent à cet utilisateur.
