@@ -79,6 +79,7 @@ class ProfileSetupRelationFields {
 		$hidden = $o_vars->getVar(self::HIDDEN_VAR);
 		$wide = $o_vars->getVar(self::WIDE_VAR);
 		$text = defined('__CA_ATTRIBUTE_VALUE_TEXT__') ? (int)__CA_ATTRIBUTE_VALUE_TEXT__ : 1;
+		$plan = 31;		// floor plan (__CA_ATTRIBUTE_VALUE_FLOORPLAN__, only defined once its class is loaded): too wide for a column
 		$tables = [];
 		foreach(self::interfaces() as $table => $interface) {
 			$t_rel = Datamodel::getInstance($table, true);
@@ -91,7 +92,7 @@ class ProfileSetupRelationFields {
 			foreach($fields as $code => $shown) {
 				$fields[$code] = [
 					'label' => (string)($t_rel->getDisplayLabel($table.'.'.$code) ?: $code), 'shown' => $shown,
-					'wide' => in_array($code, (array)($wide[$table] ?? []), true), 'can_wide' => (($elements[$code] ?? null) === $text)
+					'wide' => in_array($code, (array)($wide[$table] ?? []), true), 'can_wide' => in_array($elements[$code] ?? null, [$text, $plan], true)
 				];
 			}
 			$tables[$table] = $interface + ['label' => self::tableName($t_rel->getLeftTableName()).' × '.self::tableName($t_rel->getRightTableName()), 'fields' => $fields];
