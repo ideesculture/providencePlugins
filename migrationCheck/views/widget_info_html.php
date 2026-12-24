@@ -14,6 +14,7 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 	.mcSide .sideLate { color: #b3261e; font-weight: bold; }
 </style>
 <div class="mcSide">
+	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/migrationCheck/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
 	<h3><?= $e(IdC::_t('How it works')); ?></h3>
 	<ol>
 		<li><?= $e(IdC::_t('Export the identifiers of the former system as a CSV file, one record per line.')); ?></li>
