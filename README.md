@@ -63,6 +63,8 @@ Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`,
 | | Widget | Présentation |
 |:---:|---|---|
 | | **[emplacements](widgets/emplacements/README.md)** | Navigateur hiérarchique des emplacements de stockage directement sur le tableau de bord, avec accès à la fiche de chaque emplacement. Versionné tel qu'il tourne en production : adresses de la gestion en dur, à adapter avant de le poser ailleurs. |
+| | **[liens](widgets/liens/README.md)** et **presentsSurSite** | Les valeurs d'une facette du parcours des objets sur le tableau de bord, pour ouvrir le parcours filtré d'un clic. Écrits pour une instance précise : le code de la facette est à adapter. |
+| | **[archives](https://github.com/ideesculture/archivesWidget)** | Arborescence des fonds d'archives sur le tableau de bord. Ce widget a son propre dépôt, à jour pour CollectiveAccess 2.0 ; il n'est pas recopié ici. |
 
 ## Plugins développés pour un client
 
