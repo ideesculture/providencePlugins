@@ -130,18 +130,21 @@
 
 		public function hookRenderWidgets($pa_widgets_config)
 		{
-			$pa_widgets_config["bookCreatorEditorInfo"] = array(
-				"domain" => array(
-					"module" => "bookCreator",
-					"controller" => "Editor"),
-				"handler" => array(
-					"module" => "bookCreator",
-					"controller" => "Editor",
-					"action" => 'Info',
-					"isplugin" => true),
-				"requires" => array(),
-				"parameters" => array()
-			);
+			// the same left column on every screen of the plugin: one declaration per controller that shows pages
+			foreach(array('Editor', 'Books', 'Generation', 'Install') as $controller) {
+				$pa_widgets_config["bookCreator".$controller."Info"] = array(
+					"domain" => array(
+						"module" => "bookCreator",
+						"controller" => $controller),
+					"handler" => array(
+						"module" => "bookCreator",
+						"controller" => $controller,
+						"action" => 'Info',
+						"isplugin" => true),
+					"requires" => array(),
+					"parameters" => array()
+				);
+			}
 			return $pa_widgets_config;
 		}
 		# -------------------------------------------------------

@@ -467,4 +467,9 @@ class BooksController extends ActionController {
 		}
 		return $labels;
 	}
+	# -------------------------------------------------------
+	/** Left column, the same on every screen of the plugin */
+	public function Info($pa_parameters) {
+		return $this->render('widget_editor_html.php', true);
+	}
 }

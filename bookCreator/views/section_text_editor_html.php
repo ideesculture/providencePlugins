@@ -83,14 +83,13 @@ print $vs_control_box = caFormControlBox(
 	<input name="intro" class="section-intro-input" type="text" value="<?php print htmlspecialchars((string)$section["intro"], ENT_QUOTES, "UTF-8"); ?>" />
 </div>
 
-<h3 type="button" data-toggle="collapse" data-target="#collapseStyle" aria-expanded="false" aria-controls="collapseExample">
-	<i class="fa fa-plus-square-o" aria-hidden="true"></i> <?php print IdC::_t('Style'); ?>
-</h3>
-<div class="collapse" id="collapseStyle">
+<h3><?php print IdC::_t('Style'); ?></h3>
+<div id="collapseStyle">
 	<div class="style-grid">
 	<?php foreach($templates as $code => $template) :
 		$code = htmlspecialchars((string)$code, ENT_QUOTES, 'UTF-8');
-		$label = htmlspecialchars((string)($template['label'] ?? $code), ENT_QUOTES, 'UTF-8');
+		// the label of a layout comes from its manifest, in English: shown in the language of the user
+		$label = htmlspecialchars(IdC::_t((string)($template['label'] ?? $code)), ENT_QUOTES, 'UTF-8');
 	?>
 	<?php // three layouts per line; the whole cell selects the layout ?>
 	<label class="style-choice">
@@ -150,21 +149,22 @@ print $vs_control_box = caFormControlBox(
 	}
 </style>
 <div style="margin-bottom:100px"></div>
-<!-- Bootstrap -->
-<link rel="stylesheet" href="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/css/vendor/bootstrap.min.css">
-<script src="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/js/vendor/bootstrap.min.js"></script>
-
-<!-- EasyMDE, the maintained fork of the abandoned SimpleMDE -->
-<link rel="stylesheet" href="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/css/vendor/easymde.min.css">
-<script src="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/js/vendor/easymde.min.js"></script>
+<!-- EasyMDE, the maintained fork of the abandoned SimpleMDE. The directory is not called "vendor": the
+     hosting fork of Providence refuses to serve anything under a directory of that name. -->
+<link rel="stylesheet" href="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/css/third-party/easymde.min.css">
+<script src="<?php print __CA_URL_ROOT__; ?>/app/plugins/bookCreator/assets/js/third-party/easymde.min.js"></script>
 
 
 <!-- BookEditor editor CSS -->
 <link rel="stylesheet" href="<?php print $path."assets/css/editor.css"; ?>" />
 
 <script>
-	new EasyMDE({
-		element: document.getElementById("section-contenu-textarea"),
-		spellChecker: false,
-	});
+	// icons come from the Font Awesome of the application: nothing is fetched from a CDN
+	if (window.EasyMDE) {
+		new EasyMDE({
+			element: document.getElementById("section-contenu-textarea"),
+			spellChecker: false,
+			autoDownloadFontAwesome: false
+		});
+	}
 </script>

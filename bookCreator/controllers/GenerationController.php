@@ -273,4 +273,9 @@ class GenerationController extends ActionController {
 		$slug = trim((string)$slug, '-');
 		return (strlen($slug) ? $slug : 'book-'.$book_id).'.pdf';
 	}
+	# -------------------------------------------------------
+	/** Left column, the same on every screen of the plugin */
+	public function Info($pa_parameters) {
+		return $this->render('widget_editor_html.php', true);
+	}
 }
