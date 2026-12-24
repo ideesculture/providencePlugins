@@ -72,3 +72,12 @@ form.smLocked { pointer-events: none; opacity: .8; }
 #smTimeline .smHow .smHowOr { color: #777; }
 #smTimeline .smHow .smHowStatus { margin-top: 4px; color: #a40000; min-height: 14px; }
 #smTimeline .smHow a.smButton { display: inline-block; text-decoration: none; }
+
+/* Phone: the steps keep their text on one or two readable lines and scroll sideways, up to about twice
+   the width of the window (steps of equal width; 28px is their horizontal padding), instead of being
+   squeezed into unreadable columns */
+@media screen and (max-width: 767px) {
+	#smTimeline:not(.smSet) .smSteps { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-bottom: 4px; }
+	#smTimeline:not(.smSet) .smStep { flex: 0 0 auto; width: calc(26vw - 28px); min-width: 0; max-width: none; min-height: 40px; font-size: 13px; }
+	#smTimeline:not(.smSet) .smStep span { overflow: visible; }
+}

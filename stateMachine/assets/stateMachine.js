@@ -124,6 +124,9 @@ function draw(data) {
 	}
 	html += '</div>';
 	$box.html(html);
+	// narrow screens: the steps scroll sideways (stateMachine.css), the current one is brought into view
+	var strip = $box.find('.smSteps')[0], cur = $box.find('.smStep.smCurrent')[0];
+	if (strip && cur && strip.scrollWidth > strip.clientWidth) { strip.scrollLeft = Math.max(0, cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2); }
 
 	$box.find('.smButtons form').on('submit', function() {
 		return window.confirm(fill(settings.texts.confirm, $(this).attr('data-label')));
