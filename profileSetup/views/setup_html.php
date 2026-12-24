@@ -1,6 +1,7 @@
 <?php
 /** Establishment setup: one table per kind of record, one line per type */
 $tables = $this->getVar('tables');
+$relations = $this->getVar('relations') ?: [];
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 ?>
 <style>
@@ -14,6 +15,10 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 .psPage .psNum, .psPage .psCheck { text-align: center; width: 110px; }
 .psPage tr.psOff td:first-child { color: #999; text-decoration: line-through; }
 .psPage .psBar { position: sticky; bottom: 0; background: #fff; padding: 12px 0; border-top: 1px solid #ddd; margin-top: 16px; }
+.psPage .psFields td.psGrip { width: 22px; color: #999; cursor: grab; text-align: center; user-select: none; }
+.psPage .psFields tr.psHidden td.psName { color: #999; }
+.psPage .psFields .psFine { float: right; font-size: 12px; font-weight: normal; text-transform: none; }
+.psPage .psFields tr.ui-sortable-helper { background: #eef3f8; display: table; }
 .psPage .psButton { border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; padding: 8px 14px; font-size: 13px; cursor: pointer; }
 </style>
 <div class="psPage">
@@ -51,13 +56,36 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 		</table>
 <?php 	} ?>
 <?php } ?>
+<?php if (sizeof($relations)) { ?>
+		<h1 style="margin-top: 36px;"><?= $e(IdC::_t('Fields of relationships')); ?></h1>
+		<p class="psMuted"><?= $e(IdC::_t('Untick the fields this establishment does not fill in on a relationship: they leave the table of linked records. What was typed in them is kept, and a field can be ticked again. Drag a line to change the order. A text field can take a line of its own, over the whole width.')); ?></p>
+<?php 	foreach($relations as $table => $info) { ?>
+		<div class="psFields">
+		<h2><?= $e($info['label']); ?> <a class="psFine" href="<?= $e(caNavUrl($this->request, 'administrate/setup/interface_screen_editor', 'InterfaceScreenEditor', 'Edit', ['screen_id' => (int)$info['screen_id']])); ?>"><?= $e(IdC::_t('Fine tuning')); ?> ›</a></h2>
+		<input type="hidden" name="relfields[<?= $e($table); ?>][__shown]" value="1"/>
+		<table>
+			<thead><tr><th></th><th><?= $e(IdC::_t('Field')); ?></th><th class="psCheck"><?= $e(IdC::_t('Shown')); ?></th><th class="psCheck"><?= $e(IdC::_t('Full width')); ?></th></tr></thead>
+			<tbody class="psSortable">
+<?php 		foreach($info['fields'] as $code => $field) { ?>
+				<tr class="<?= $field['shown'] ? '' : 'psHidden'; ?>">
+					<td class="psGrip" title="<?= $e(IdC::_t('Drag to reorder')); ?>">⠿<input type="hidden" name="relfields[<?= $e($table); ?>][order][]" value="<?= $e($code); ?>"/></td>
+					<td class="psName"><?= $e($field['label']); ?> <span class="psMuted"><?= $e($code); ?></span></td>
+					<td class="psCheck"><input type="checkbox" class="psShown" name="relfields[<?= $e($table); ?>][shown][<?= $e($code); ?>]" value="1"<?= $field['shown'] ? ' checked' : ''; ?>/></td>
+					<td class="psCheck"><?php if ($field['can_wide']) { ?><input type="checkbox" name="relfields[<?= $e($table); ?>][wide][<?= $e($code); ?>]" value="1"<?= $field['wide'] ? ' checked' : ''; ?>/><?php } ?></td>
+				</tr>
+<?php 		} ?>
+			</tbody>
+		</table>
+		</div>
+<?php 	} ?>
+<?php } ?>
 		<div class="psBar"><button type="submit" class="psButton"><?= $e(IdC::_t('Save the setup')); ?></button></div>
 	</form>
 <?php if (sizeof($log = $this->getVar('log'))) { ?>
 	<h2><?= $e(IdC::_t('Journal')); ?></h2>
 	<table><tbody>
 <?php 	foreach($log as $line) { ?>
-		<tr><td class="psMuted"><?= $e(date('d/m/Y H:i', (int)$line['date'])); ?></td><td><?= $e($line['user']); ?></td><td><?= $e(($line['action'] === 'restored') ? IdC::_t('restored') : IdC::_t('withdrawn')); ?></td><td><?= $e($line['label']); ?> <span class="psMuted"><?= $e($line['code']); ?></span></td></tr>
+		<tr><td class="psMuted"><?= $e(date('d/m/Y H:i', (int)$line['date'])); ?></td><td><?= $e($line['user']); ?></td><td><?= $e(['restored' => IdC::_t('restored'), 'field_hidden' => IdC::_t('field hidden'), 'field_shown' => IdC::_t('field shown')][$line['action']] ?? IdC::_t('withdrawn')); ?></td><td><?= $e($line['label']); ?> <span class="psMuted"><?= $e($line['code']); ?></span></td></tr>
 <?php 	} ?>
 	</tbody></table>
 <?php } ?>
@@ -66,6 +94,8 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 (function() {
 	var form = document.getElementById('psSave');
 	if (!form) { return; }
+	if (window.jQuery && jQuery.fn.sortable) { jQuery('.psSortable').sortable({ handle: '.psGrip', axis: 'y' }); }
+	if (window.jQuery) { jQuery(form).on('change', '.psShown', function() { jQuery(this).closest('tr').toggleClass('psHidden', !this.checked); }); }
 	var question = <?= json_encode(IdC::_t('These types will be withdrawn everywhere in the application:')); ?>;
 	form.addEventListener('submit', function(ev) {
 		var gone = Array.prototype.slice.call(form.querySelectorAll('.psOffered')).filter(function(box) { return !box.checked; }).map(function(box) { return box.getAttribute('data-label'); });

@@ -20,5 +20,6 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 		<li><?= $e(IdC::_t('A type that has records, or types under it, cannot be withdrawn.')); ?></li>
 		<li><?= $e(IdC::_t('A withdrawn type comes back from the list under its table, with what was set on it.')); ?></li>
 		<li><?= $e(IdC::_t('The second column says whether movements are followed for the records of a type.')); ?></li>
+		<li><?= $e(IdC::_t('The fields of a relationship (objects of a loan, people of a loan...) are shown or hidden, and ordered, at the bottom of the screen.')); ?></li>
 	</ol>
 </div>

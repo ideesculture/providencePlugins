@@ -1,6 +1,8 @@
 <?php
+require_once(__CA_APP_DIR__.'/plugins/profileSetup/lib/ProfileSetupRelationFields.php');
 /**
- * Index (GET)   the record types of the establishment: offered or withdrawn, with or without movements
+ * Index (GET)   the record types of the establishment: offered or withdrawn, with or without movements,
+ *               and the fields shown on relationships
  * Save (POST)   records the choices
  */
 class SetupController extends ActionController {
@@ -63,6 +65,7 @@ class SetupController extends ActionController {
 		$o_vars = new ApplicationVars();
 		$log = $o_vars->getVar(profileSetupPlugin::LOG_VAR);
 		$this->view->setVar('tables', $tables);
+		$this->view->setVar('relations', ProfileSetupRelationFields::describe());
 		$this->view->setVar('log', is_array($log) ? array_reverse(array_slice($log, -20)) : []);
 		$this->render('setup_html.php');
 	}
@@ -121,13 +124,26 @@ class SetupController extends ActionController {
 				$changed++;
 			}
 		}
+		// fields shown on relationships: only the tables the form showed are touched
+		$relfields = $this->request->getParameter('relfields', pArray) ?: [];
+		$fields_changed = 0;
+		if (sizeof($relfields)) {
+			$fields = ProfileSetupRelationFields::save($relfields);
+			$fields_changed = (int)$fields['changed'];
+			foreach($fields['journal'] as $line) { profileSetupPlugin::log($o_vars, $line['action'], $line['table'], $line['code'], $line['label'], $user); }
+			foreach($fields['errors'] as $error) { $refused[] = $error; }
+			// the application variables were rewritten by save(): read them again before writing ours
+			$log = $o_vars->getVar(profileSetupPlugin::LOG_VAR);
+			$o_vars = new ApplicationVars();
+			$o_vars->setVar(profileSetupPlugin::LOG_VAR, $log);
+		}
 		$o_vars->setVar(profileSetupPlugin::WITHDRAWN_VAR, $withdrawn);
 		$o_vars->setVar(profileSetupPlugin::MOVEMENTS_VAR, $off);
 		$o_vars->save();
-		if ($changed) { CompositeCache::flush(); }
+		if ($changed || $fields_changed) { CompositeCache::flush(); }
 		// the menus of this session are rebuilt at once; other sessions get them when they next log in or save their preferences
 		AppNavigation::clearMenuBarCache($this->request);
-		$this->notification->addNotification(IdC::_t('Setup saved: %1 type(s) changed.', $changed), __NOTIFICATION_TYPE_INFO__);
+		$this->notification->addNotification(IdC::_t('Setup saved: %1 type(s) changed.', $changed).($fields_changed ? ' '.IdC::_t('Relationship fields updated.') : ''), __NOTIFICATION_TYPE_INFO__);
 		if (sizeof($refused)) { $this->notification->addNotification(join(' ', $refused), __NOTIFICATION_TYPE_ERROR__); }
 		$this->response->setRedirect(caNavUrl($this->request, 'profileSetup', 'Setup', 'Index'));
 	}

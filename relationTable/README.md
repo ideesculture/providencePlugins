@@ -35,6 +35,10 @@ Plugin désactivé : le thème laisse les bundles de relation tels que le cœur 
 
 ## Colonnes par écran, lecture seule, remplissage en série
 
+- **Champ sur une ligne à lui** : les champs listés pour une table de relation dans la variable d'application
+  `relationTable_wide_columns` (`[table => [codes]]`, écrite par l'écran de réglage de `profileSetup`) sont
+  envoyés en dernier avec `wide: true` ; le thème les pose sous la ligne, sur toute la largeur.
+
 - **Colonnes par écran** : la clé `columns` de la configuration garde, pour un écran de saisie donné, une
   partie des champs de la relation, dans l'ordre écrit (`columns = { gest_exposition = { ca_objects_x_occurrences
   = [rel_statut_objet, ...] } }`). Sans entrée, le tableau montre tous les champs de l'écran de la relation.

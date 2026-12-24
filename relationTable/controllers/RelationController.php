@@ -75,12 +75,30 @@ class RelationController extends ActionController {
 		$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
 		$placements = is_array($placements) ? array_values($placements) : [];
 		$wanted = $this->_wantedColumns($t_rel->tableName());
-		if (!is_array($wanted)) { return $placements; }
+		if (!is_array($wanted)) { return $this->_wideLast($placements, $t_rel); }
 		$by_code = [];
 		foreach($placements as $placement) { $by_code[preg_replace('/^ca_attribute_/', '', (string)preg_replace('/^ca_[a-z_]+\./', '', (string)$placement['bundle_name']))] = $placement; }
 		$kept = [];
 		foreach($wanted as $code) { if (isset($by_code[(string)$code])) { $kept[] = $by_code[(string)$code]; } }
-		return $kept;
+		return $this->_wideLast($kept, $t_rel);
+	}
+	# -------------------------------------------------------
+	/**
+	 * Fields set to take a line of their own (application variable relationTable_wide_columns:
+	 * [relationship table => [field codes]], written by the setup screen of profileSetup) are flagged
+	 * and come last, after the fields that share the line.
+	 */
+	private function _wideLast(array $placements, BaseModel $t_rel) : array {
+		static $wide = null;
+		if (is_null($wide)) { $wide = (new ApplicationVars())->getVar('relationTable_wide_columns'); if (!is_array($wide)) { $wide = []; } }
+		$codes = (array)($wide[$t_rel->tableName()] ?? []);
+		if (!sizeof($codes)) { return $placements; }
+		$line = $own = [];
+		foreach($placements as $placement) {
+			$code = preg_replace('/^ca_attribute_/', '', (string)preg_replace('/^ca_[a-z_]+\./', '', (string)$placement['bundle_name']));
+			if (in_array($code, $codes, true)) { $placement['idc_wide'] = true; $own[] = $placement; } else { $line[] = $placement; }
+		}
+		return array_merge($line, $own);
 	}
 	# -------------------------------------------------------
 	/** Columns the settings ask for on the screen of the request, null when they say nothing */
@@ -133,7 +151,7 @@ class RelationController extends ActionController {
 				$bundle = $placement['bundle_name'];
 				// type and effective dates are relationship intrinsics; everything else is a field of the relationship
 				$label = $t_rel->getDisplayLabel($t_rel->tableName().'.'.preg_replace('/^ca_attribute_/', '', $bundle));
-				$columns[] = ['bundle' => $bundle, 'label' => $label ?: $bundle];
+				$columns[] = ['bundle' => $bundle, 'label' => $label ?: $bundle, 'wide' => !empty($placement['idc_wide'])];
 			}
 		}
 		$this->_json(['ok' => true, 'table' => $t_rel->tableName(), 'columns' => $columns]);

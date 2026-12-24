@@ -9,6 +9,13 @@ Ajuste un profil commun à un établissement, depuis un écran réservé au prem
 - **Mouvements par type.** La seconde colonne dit si les mouvements sont proposés sur les fiches d'un
   type : décochée, les panneaux de mouvements quittent les formulaires de ce type.
 
+- **Champs des relations.** Pour chaque relation qui porte des champs (œuvres d'un prêt, personnes d'un
+  prêt…), l'écran liste ces champs : une case « Affiché », l'ordre par glisser-déposer et, pour un champ
+  de texte, une case « Sur toute la largeur ». Masquer un champ retire son placement de l'interface de
+  saisie de la relation ; les valeurs saisies restent en base, et le placement est gardé de côté avec ses
+  réglages pour être remis tel quel. « Sur toute la largeur » est lu par le plugin `relationTable`
+  (variable d'application `relationTable_wide_columns`). Un lien « Réglage fin » ouvre l'écran natif.
+
 ## Installation
 
 `conf/local/profileSetup.conf` avec `enabled = 1`, puis `caUtils clear-caches`. Aucun droit à donner :
