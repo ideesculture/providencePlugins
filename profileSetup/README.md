@@ -1,7 +1,7 @@
 # profileSetup
 
 Ajuste un profil commun à un établissement, depuis un écran réservé au premier administrateur
-(« Outils › Réglage de l'établissement »).
+(« Outils › Réglages de l'établissement »).
 
 - **Types de fiches retirés.** Décocher un type le retire des menus Nouveau et Chercher et des listes
   de types. Rien n'est supprimé : les fiches existantes restent, et le type se recoche. Le retrait
