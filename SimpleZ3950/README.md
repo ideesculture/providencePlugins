@@ -21,6 +21,15 @@ sudo apt install php-yaz
 sudo systemctl restart apache2     # ou php-fpm selon le setup
 ```
 
+Quand la distribution ne fournit pas ce paquet (Debian 13 avec PHP 8.4, constat du 26/12/2026), l'extension se compile par PECL :
+
+```bash
+sudo apt install libyaz-dev php8.4-dev
+sudo pecl install yaz
+echo "extension=yaz.so" | sudo tee /etc/php/8.4/mods-available/yaz.ini
+sudo phpenmod -v 8.4 yaz && sudo systemctl reload php8.4-fpm
+```
+
 Le plugin affiche un message d'erreur explicite si `yaz_connect()` n'est pas disponible.
 
 ## Configuration
@@ -84,6 +93,12 @@ Si plusieurs occurrences du même tag existent dans la notice (ex. plusieurs `70
 
 Pour les entités liées : si le sous-champ `$3` est présent dans le datafield (PPN d'autorité SUDOC typiquement), il est utilisé comme `idno` de l'entité (préfixé `ppn:`) et permet la dédup d'un import à l'autre. Sinon, la dédup se fait sur le label préféré exact (`displayname`). Le type d'entité (`ind` / `org`) doit correspondre à un `idno` de la liste `entity_types` du profil. Le `rel_code` doit correspondre à un code de la liste `entity_object_relationship_types`.
 
+#### Profil Musées de France
+
+`conf/SimpleZ3950.museesDeFrance.conf` est une configuration complète pour ce profil : livre (`book`), ISBN, sous-titre, éditeur, date, importance matérielle, format, résumé, sujets, auteurs liés comme entités (`creation_auteur`). La copier dans `conf/local/SimpleZ3950.conf`.
+
+Une cible absente de la base, une valeur refusée (une date illisible, par exemple) ou un type de relation inconnu ne font pas échouer l'import : la fiche est créée et ce qui n'a pas été repris est listé au compte rendu.
+
 ### Mapping legacy (caUtils)
 
 Si la clé `mappings` n'est **pas** définie dans la conf, le plugin retombe sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable :
@@ -128,7 +143,7 @@ Une entrée **Z39.50** apparaît dans le menu **Import** du back-office. Recherc
 
 ## Permissions
 
-Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Vérifiée actuellement par le menu (le `hookRenderMenuBar` la teste implicitement) ; le contrôleur ne refuse pas l'accès direct par URL — à durcir si nécessaire.
+Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Depuis décembre 2026 elle est vérifiée dans le menu (l'entrée n'apparaît pas sans elle) et dans le contrôleur (recherche et import refusés sans elle) : la donner aux rôles concernés **avant** de mettre le plugin à jour, sans quoi leurs utilisateurs perdent la fonction.
 
 ## Sécurité
 

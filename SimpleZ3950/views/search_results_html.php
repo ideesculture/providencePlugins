@@ -27,10 +27,10 @@ $import_disabled = (bool)$this->getVar('import_disabled');
 	<input type="hidden" name="nb_results" value="<?php print $nb_results;?>" /><br/>
 	<?php foreach($va_files as $key=>$file): ?>
 	<div style="clear:both;">
-		<input type="checkbox" name="file_<?php print $key; ?>" value="<?php print $file; ?>" <?php if ($import_disabled): ?>disabled<?php endif; ?>> <?php print $titles[$key]; ?><br/><small><?php print basename($file); ?></small><br/>
+		<input type="checkbox" name="file_<?php print $key; ?>" value="<?php print htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" <?php if ($import_disabled): ?>disabled<?php endif; ?>> <?php print $titles[$key]; ?><br/><small><?php print htmlspecialchars(basename($file), ENT_QUOTES, 'UTF-8'); ?></small><br/>
 		<a onClick="jQuery('#preview_<?php print $key; ?>').slideToggle();" style="color:gray;font-size:9px;cursor:pointer;">Afficher un aperçu</a>
 	</div>
-	<pre id='preview_<?php print $key; ?>' style="display:none;font-size:9px;border:1px solid gray;background:darkgray;color:white;padding:12px;"><?php print $previews[$key];?>
+	<pre id='preview_<?php print $key; ?>' style="display:none;font-size:9px;border:1px solid gray;background:darkgray;color:white;padding:12px;"><?php print htmlspecialchars((string)$previews[$key], ENT_QUOTES, 'UTF-8');?>
 	</pre>
 	<?php endforeach; ?>
 	<?php if (!$import_disabled): ?>

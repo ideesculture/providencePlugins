@@ -33,6 +33,7 @@ require_once(__CA_MODELS_DIR__.'/ca_objects.php');
 require_once(__CA_MODELS_DIR__.'/ca_object_representations.php');
 require_once(__CA_MODELS_DIR__.'/ca_locales.php');
 require_once(__CA_MODELS_DIR__.'/ca_entities.php');
+require_once(__CA_MODELS_DIR__.'/ca_metadata_elements.php');
 
 require_once(__CA_BASE_DIR__."/vendor/pear/file_marc/File/MARC.php");
 
@@ -40,6 +41,7 @@ class SimpleZ3950Controller extends ActionController {
 	# -------------------------------------------------------
 	protected $opo_config;		// plugin configuration file
 	protected $pa_parameters;
+	protected $opb_denied = true; // true when the current user may not use the plugin
 
 	# -------------------------------------------------------
 	# Constructor
@@ -48,22 +50,39 @@ class SimpleZ3950Controller extends ActionController {
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
 
-//		if (!$this->request->user->canDoAction('can_use_simple_z3950_plugin')) {
-//			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/3000?r='.urlencode($this->request->getFullUrlPath()));
-//			return;
-//		}
-
 		$conf_file       = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/SimpleZ3950.conf';
 		$conf_file_local = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/local/SimpleZ3950.conf';
 		if (file_exists($conf_file_local)) { $conf_file = $conf_file_local; }
 		$this->opo_config = Configuration::load($conf_file);
 
+		// Every action requires the plugin to be enabled and a logged in user holding the plugin action.
+		// The constructor cannot stop the dispatch by itself: each action checks $this->opb_denied first.
+		$this->opb_denied = (
+			!$this->opo_config->get('enabled')
+			|| !$this->request->isLoggedIn()
+			|| !$this->request->user->canDoAction('can_use_simple_z3950_plugin')
+		);
+		if ($this->opb_denied) {
+			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
+		}
+	}
+
+	/**
+	 * Locale for created records: "locale" holds a locale code (ex. fr_FR);
+	 * "locale_id" (numeric) is still read for older configurations.
+	 */
+	private function _localeId() {
+		$code = trim((string)$this->opo_config->get('locale'));
+		if ($code !== '' && ($id = (int)ca_locales::codeToID($code))) { return $id; }
+		if ($id = (int)$this->opo_config->get('locale_id')) { return $id; }
+		return (int)ca_locales::getDefaultCataloguingLocaleID();
 	}
 
 	# -------------------------------------------------------
 	# Functions to render views
 	# -------------------------------------------------------
 	public function Index($type="") {
+		if ($this->opb_denied) { return; }
 		// GET : $opa_stat=$this->request->getParameter('stat', pString);
 		// SET : $this->view->setVar('queryparameters', $opa_queryparameters);
 		if(!function_exists("yaz_connect")) {
@@ -79,18 +98,27 @@ class SimpleZ3950Controller extends ActionController {
 
 	# -------------------------------------------------------
 	public function Lot($type="") {
+		if ($this->opb_denied) { return; }
 		// GET : $opa_stat=$this->request->getParameter('stat', pString);
 		// SET : $this->view->setVar('queryparameters', $opa_queryparameters);
 		$this->render('lot_html.php');
 	}
 
 	public function Search() {
+		if ($this->opb_denied) { return; }
 		$servers = $this->opo_config->get("servers");
 
 		$ps_serveur=$this->request->getParameter('serveur', pString);
 		$ps_action=$this->request->getParameter('action', pString);
 		$ps_search=$this->request->getParameter('search', pString);
 		
+		// The search is placed between quotes in the RPN query: quotes and backslashes are removed from it
+		$ps_search = trim(str_replace(['"', '\\'], ' ', (string)$ps_search));
+		if (!is_array($servers) || !isset($servers[$ps_serveur]) || $ps_search === '') {
+			$this->view->setVar("message", _t("Choisissez un serveur et saisissez une recherche."));
+			$this->render('error_html.php');
+			return;
+		}
 		$va_server = $servers[$ps_serveur];
 
 		if(!function_exists("yaz_connect")) {
@@ -161,17 +189,20 @@ class SimpleZ3950Controller extends ActionController {
 							if (is_bool($subf)) {
 								$preview = str_replace($match, "", $preview);
 							} else {
-								$preview = str_replace($match, $subf->getData(), $preview);
+								$preview = str_replace($match, htmlspecialchars($subf->getData(), ENT_QUOTES, 'UTF-8'), $preview);
 							}
 						}
 					}
 				}
 				$previews[] = $rec_display;
+				// Placeholders left without a value are dropped from the title line
+				$preview = preg_replace("/\\^[0-9]{3}\\/[a-z]/", "", $preview);
 
 				// Cleanup preview before sending
-				$preview = trim($preview, ",");
-				$preview = str_replace(" ,", ",", $preview);
-				$preview = str_replace(",,", ",", $preview);
+				$preview = preg_replace('/(\s*,)+/', ',', $preview);
+				$preview = trim($preview, ", ");
+				$preview = str_replace(",", ", ", $preview);
+				$preview = preg_replace('/\s{2,}/', ' ', $preview);
 				$titles[] = $preview;
 
 				$raws[] = $rec;
@@ -190,6 +221,7 @@ class SimpleZ3950Controller extends ActionController {
 	}
 
 	public function Import() {
+		if ($this->opb_denied) { return; }
 		if ((bool)$this->opo_config->get('import_disabled')) {
 			$this->view->setVar('message', _t("L'import Z39.50 est désactivé sur cette instance (mapping z3950_import_marc non chargé). La recherche reste disponible."));
 			$this->render('error_html.php');
@@ -239,8 +271,7 @@ class SimpleZ3950Controller extends ActionController {
 	# des règles déclarées dans `mappings.unimarc` (ou `marc21`) du conf
 	# -------------------------------------------------------
 	private function _importViaConfMapping($files, $mappings) {
-		$vn_locale_id = (int)$this->opo_config->get('locale_id');
-		if (!$vn_locale_id) { $vn_locale_id = ca_locales::getDefaultCataloguingLocaleID(); }
+		$vn_locale_id = $this->_localeId();
 
 		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'object';
 		// Pour le moment, toutes les notices Z39.50 sont demandées en UNIMARC dans
@@ -302,12 +333,22 @@ class SimpleZ3950Controller extends ActionController {
 			$title = $extract['preferred_label'] !== '' ? $extract['preferred_label'] : '(sans titre)';
 			$t_object->addLabel(['name' => $title], $vn_locale_id, null, true);
 
+			// One save per field: an unknown element or a refused value (ex. a date CollectiveAccess
+			// cannot read) only loses that field, the record is still created.
+			$left_out = [];
 			foreach ($extract['attributes'] as $element_code => $value) {
-				if (trim($value) !== '') {
-					$t_object->addAttribute(
-						[$element_code => $value, 'locale_id' => $vn_locale_id],
-						$element_code
-					);
+				if (trim($value) === '') { continue; }
+				if (!ca_metadata_elements::getElementID($element_code)) {
+					$left_out[] = _t("champ « %1 » absent de la base", $element_code);
+					continue;
+				}
+				$t_object->addAttribute([$element_code => $value, 'locale_id' => $vn_locale_id], $element_code);
+				$t_object->update();
+				if ($t_object->numErrors()) {
+					$left_out[] = _t("%1 : valeur refusée (%2)", $element_code, join(', ', $t_object->getErrors()));
+					$t_object->clearErrors();
+					$t_object->load($t_object->getPrimaryKey());
+					$t_object->setMode(ACCESS_WRITE);
 				}
 			}
 
@@ -317,24 +358,19 @@ class SimpleZ3950Controller extends ActionController {
 				if ($entity_id) {
 					$ok = $t_object->addRelationship('ca_entities', $entity_id, $rel['rel_type']);
 					if ($ok) { $entity_msgs[] = $rel['name']; }
+					else {
+						$left_out[] = _t("%1 : lien non créé (%2)", $rel['name'], join(', ', $t_object->getErrors()));
+						$t_object->clearErrors();
+					}
 				}
-			}
-
-			$t_object->update();
-			if ($t_object->numErrors()) {
-				$results[] = [
-					'file'    => $filepath,
-					'idno'    => $extract['idno'],
-					'title'   => $title,
-					'status'  => 'error',
-					'message' => _t("Erreur mise à jour : %1", join(', ', $t_object->getErrors())),
-				];
-				continue;
 			}
 
 			$msg = _t("Fiche créée — id %1", $t_object->getPrimaryKey());
 			if (!empty($entity_msgs)) {
 				$msg .= ' — ' . _t("entités liées : %1", join(', ', $entity_msgs));
+			}
+			if (!empty($left_out)) {
+				$msg .= ' — ' . _t("non repris : %1", join(' ; ', $left_out));
 			}
 			$results[] = [
 				'file'      => $filepath,
@@ -375,7 +411,8 @@ class SimpleZ3950Controller extends ActionController {
 			$occurrences = $this->_extractMarcOccurrences($marc_record, $src['tag']);
 			foreach ($occurrences as $occ) {
 				if ($tgt['table'] === 'ca_entities') {
-					$name = $this->_buildOccurrenceValue($occ, $src['subcodes'], ' ');
+					// "surname, forename": _findOrCreateEntity() splits a person name on the comma
+					$name = $this->_buildOccurrenceValue($occ, $src['subcodes'], ', ');
 					if ($name === '') { continue; }
 					$auth_idno = isset($occ['3']) && $occ['3'] !== '' ? 'ppn:' . $occ['3'] : '';
 					$extract['entity_relations'][] = [
@@ -518,6 +555,13 @@ class SimpleZ3950Controller extends ActionController {
 			if ($res && $res->nextRow()) { return (int)$res->get('entity_id'); }
 		}
 
+		// A person is displayed "forename surname"; an organisation keeps its name as is
+		$label = ['displayname' => $name, 'surname' => $name];
+		if (($entity_type_code ?: 'ind') === 'ind' && preg_match('/^([^,]+),\s*(.+)$/', $name, $m)) {
+			$label = ['surname' => trim($m[1]), 'forename' => trim($m[2]), 'displayname' => trim($m[2]).' '.trim($m[1])];
+		}
+		$name = $label['displayname'];
+
 		$db = new Db();
 		$res = $db->query(
 			"SELECT e.entity_id FROM ca_entities e
@@ -536,13 +580,6 @@ class SimpleZ3950Controller extends ActionController {
 		$t->insert();
 		if ($t->numErrors()) { return null; }
 
-		$label = ['displayname' => $name];
-		if (preg_match('/^([^,]+),\s*(.+)$/', $name, $m)) {
-			$label['surname']  = trim($m[1]);
-			$label['forename'] = trim($m[2]);
-		} else {
-			$label['surname'] = $name;
-		}
 		$t->addLabel($label, $locale_id, null, true);
 
 		return $t->getPrimaryKey() ? (int)$t->getPrimaryKey() : null;
