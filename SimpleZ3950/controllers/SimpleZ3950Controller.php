@@ -200,6 +200,7 @@ class SimpleZ3950Controller extends ActionController {
 		$files = [];
 		for ($i = 0; $i < $vn_results; $i++) {
 			$filepath = $this->request->getParameter('file_'.$i, pString);
+			$filepath = $this->_idcNoticeValide($filepath);	// IdéesCulture 25/12/2026 : seulement une notice z3950_*.pan de app/tmp
 			if ($filepath !== '') { $files[] = $filepath; }
 		}
 		if (empty($files)) {
@@ -223,7 +224,7 @@ class SimpleZ3950Controller extends ActionController {
 		$commands = [];
 		$outputs  = [];
 		foreach ($files as $filepath) {
-			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$filepath." -m z3950_import_marc -f marc -l . -d DEBUG";
+			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$this->_idcArgShell($filepath)." -m z3950_import_marc -f marc -l . -d DEBUG";
 			exec($command, $output, $return_var);
 			$commands[] = $command;
 			$outputs[]  = $output;
@@ -556,5 +557,27 @@ class SimpleZ3950Controller extends ActionController {
 		return ($res && $res->nextRow());
 	}
 	# -------------------------------------------------------
+	# -------------------------------------------------------
+	# IdéesCulture 25/12/2026 — le chemin de la notice et le nom du mapping viennent du formulaire,
+	# donc du navigateur : ils partaient tels quels dans une commande shell.
+	# -------------------------------------------------------
+	/**
+	 * N'accepte qu'une notice écrite par Search() : un fichier « z3950_*.pan » placé directement
+	 * dans app/tmp. Rend son chemin réel, ou une chaîne vide.
+	 */
+	private function _idcNoticeValide($ps_chemin) {
+		$vs_tmp = realpath(__CA_APP_DIR__.'/tmp');
+		$vs_reel = realpath((string)$ps_chemin);
+		if (!$vs_reel || !$vs_tmp || !is_file($vs_reel) || (dirname($vs_reel) !== $vs_tmp)) { return ''; }
+		if (!preg_match('/^z3950_[^\/]*\.pan$/', basename($vs_reel))) { return ''; }
+		return $vs_reel;
+	}
+	/**
+	 * Cite un argument pour le shell, octet pour octet (escapeshellarg() retire les caractères
+	 * accentués quand la locale du processus n'est pas en UTF-8).
+	 */
+	private function _idcArgShell($ps_valeur) {
+		return "'".str_replace("'", "'\\''", (string)$ps_valeur)."'";
+	}
 }
 ?>
