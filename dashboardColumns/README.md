@@ -12,7 +12,7 @@ Plugin désactivé, la vue revient aux deux colonnes d'origine : les widgets ran
 
 ## Affichage
 
-- Écran large (1 600 px et plus) : les colonnes sont côte à côte.
+- Écran large (1 400 px et plus) : les colonnes sont côte à côte.
 - En dessous : deux colonnes, la troisième passe sous la plus courte des deux.
 - Si la dernière colonne est vide, elle n'est affichée qu'en mode « Modifier le tableau de bord », pour y déposer un widget.
 
