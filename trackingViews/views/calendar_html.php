@@ -90,14 +90,17 @@ $pivot = (($today >= date('Y-m-d', $from)) && ($today < date('Y-m-d', $to))) ? $
 			if ($d > $count) { ?><span class="tvYearCell tvYearNone"></span><?php continue; }
 			$key = date('Y', $from).'-'.str_pad((string)$mo, 2, '0', STR_PAD_LEFT).'-'.str_pad((string)$d, 2, '0', STR_PAD_LEFT);
 			$day_items = $by_day[$key] ?? [];
-			$weekend = ((int)date('N', strtotime($key)) >= 6);
-			if (!sizeof($day_items)) { ?><span class="tvYearCell<?= $weekend ? ' tvYearWeekend' : ''; ?><?= ($key === $today) ? ' tvYearNow' : ''; ?>" title="<?= $e($day_name(strtotime($key))); ?>"></span><?php continue; }
+			$weekday = (int)date('N', strtotime($key));
+			$weekend = ($weekday >= 6);
+			// thin frame around each week, Monday to Sunday: a week cut by the month starts or ends with the month
+			$week = ' tvYearWeek'.((($weekday === 1) || ($d === 1)) ? ' tvYearWeekStart' : '').((($weekday === 7) || ($d === $count)) ? ' tvYearWeekEnd' : '');
+			if (!sizeof($day_items)) { ?><span class="tvYearCell<?= $week; ?><?= $weekend ? ' tvYearWeekend' : ''; ?><?= ($key === $today) ? ' tvYearNow' : ''; ?>" title="<?= $e($day_name(strtotime($key))); ?>"></span><?php continue; }
 			$colors = array_values(array_unique(array_column($day_items, 'color')));
 			$late = sizeof(array_filter($day_items, fn($it) => $it['late'])) > 0;
 			// one colour per view due that day, side by side in the cell
 			$stops = []; foreach($colors as $k => $c) { $stops[] = '#'.$c.' '.round($k * 100 / sizeof($colors)).'% '.round(($k + 1) * 100 / sizeof($colors)).'%'; }
 			$title = $day_name(strtotime($key))." :\n".join("\n", array_map($tip, $day_items)); ?>
-			<a class="tvYearCell tvYearFull<?= $late ? ' tvYearLate' : ''; ?><?= ($key === $today) ? ' tvYearNow' : ''; ?>" style="background:linear-gradient(90deg, <?= $e(join(', ', $stops)); ?>)" title="<?= $e($title); ?>" href="<?= $e($url('week', $key)); ?>"><?= (sizeof($day_items) > 1) ? sizeof($day_items) : ''; ?></a>
+			<a class="tvYearCell tvYearFull<?= $week; ?><?= $late ? ' tvYearLate' : ''; ?><?= ($key === $today) ? ' tvYearNow' : ''; ?>" style="background:linear-gradient(90deg, <?= $e(join(', ', $stops)); ?>)" title="<?= $e($title); ?>" href="<?= $e($url('week', $key)); ?>"><?= (sizeof($day_items) > 1) ? sizeof($day_items) : ''; ?></a>
 <?php 		} ?>
 		</div>
 <?php 	} ?>
