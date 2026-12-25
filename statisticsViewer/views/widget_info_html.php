@@ -1,7 +1,7 @@
 <?php
-/** Left column of the screens of the plugin: its icon, then the list of reports */
+/** Left column of the screens of the plugin: its icon, then the universes */
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-$reports = $this->getVar('reports');
+$universes = $this->getVar('universes');
 ?>
 <style>
 	.svSide { padding: 12px 12px 20px 14px; font-size: 12px; color: #333; }
@@ -13,10 +13,11 @@ $reports = $this->getVar('reports');
 </style>
 <div class="svSide">
 	<img class="sideIcon" src="<?= __CA_URL_ROOT__; ?>/app/plugins/statisticsViewer/assets/img/icon.png" alt="" style="display: block; width: 70%; max-width: 180px; height: auto; margin: 4px auto 16px auto;"/>
-	<h3><?= $e(_t('Statistiques')); ?></h3>
+	<h3><?= $e(IdC::_t('Statistics')); ?></h3>
 	<div class="svReports"><?php /* not a list: the left column hides its lists */ ?>
-<?php foreach((is_array($reports) ? $reports : []) as $action => $label) { ?>
-		<div><a href="<?= $e(caNavUrl($this->request, 'statisticsViewer', 'Statistics', $action)); ?>"><?= $e($label); ?></a></div>
+		<div><a href="<?= $e(caNavUrl($this->request, 'statisticsViewer', 'Statistics', 'Index')); ?>"><?= $e(IdC::_t('All the statistics')); ?></a></div>
+<?php foreach((is_array($universes) ? $universes : []) as $code => $universe) { ?>
+		<div><a href="<?= $e(caNavUrl($this->request, 'statisticsViewer', 'Statistics', 'Index')); ?>#sv_<?= $e($code); ?>"><?= $e($universe['title']); ?></a></div>
 <?php } ?>
 	</div>
 </div>

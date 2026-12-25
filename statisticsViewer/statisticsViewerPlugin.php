@@ -1,150 +1,86 @@
 <?php
 /* ----------------------------------------------------------------------
- * mediaImportPlugin.php : 
+ * statisticsViewerPlugin.php : ready-made statistics for CollectiveAccess
  * ----------------------------------------------------------------------
- * CollectiveAccess
- * Open-source collections management software
+ * Plugin by idéesculture – Gautier MICHELIN
+ *
+ * This source code is free and modifiable under the terms of
+ * GNU General Public License v3. (http://www.gnu.org/copyleft/gpl.html).
  * ----------------------------------------------------------------------
  *
- * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2010 Whirl-i-Gig
- *
- * For more information visit http://www.CollectiveAccess.org
- *
- * This program is free software; you may redistribute it and/or modify it under
- * the terms of the provided license as published by Whirl-i-Gig
- *
- * CollectiveAccess is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTIES whatsoever, including any implied warranty of 
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
- *
- * This source code is free and modifiable under the terms of 
- * GNU General Public License. (http://www.gnu.org/copyleft/gpl.html). See
- * the "license.txt" file for details, or visit the CollectiveAccess web site at
- * http://www.CollectiveAccess.org
- *
- * ----------------------------------------------------------------------
+ * Reports are declared in XML files, one file per universe (objects, loans...). Each report
+ * is a stored SQL query shown as a table, with a chart and a CSV export.
  */
+require_once(__DIR__.'/lib/StatisticsViewerConfig.php');
+require_once(__DIR__.'/lib/StatisticsViewerCatalog.php');
+require_once(__DIR__.'/lib/StatisticsViewerQuery.php');
 
-class statisticsViewerPlugin extends BaseApplicationPlugin
-{
+class statisticsViewerPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
-	protected $description = 'Statistics plugin for CollectiveAccess';
-	# -------------------------------------------------------
+	/** @var StatisticsViewerConfig */
 	private $opo_config;
-	private $ops_plugin_path;
 	# -------------------------------------------------------
-	public function __construct($ps_plugin_path)
-	{
-		$this->ops_plugin_path = $ps_plugin_path;
-		$this->description = _t('Allows to visualize tables and lists with optional charts (prestored SQL requests).');
+	public function __construct($ps_plugin_path) {
+		$this->description = _t('Ready-made statistics: stored queries shown as tables and charts.');
 		parent::__construct();
-		$this->opo_config = Configuration::load($ps_plugin_path . '/conf/statisticsViewer.conf');
+		$this->opo_config = StatisticsViewerConfig::instance($ps_plugin_path);
+		self::loadTranslations($ps_plugin_path);
+	}
+	# -------------------------------------------------------
+	public static function loadTranslations(string $plugin_path) : void {
+		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
+		if (!IdC::registered('statisticsViewer')) { IdC::registerFile('statisticsViewer', $plugin_path.'/conf/statisticsViewer_translations.conf'); }
+	}
+	# -------------------------------------------------------
+	/** Called while plugins load: no model may be used here */
+	public function checkStatus() {
+		return ['description' => $this->getDescription(), 'errors' => [], 'warnings' => [], 'available' => $this->opo_config->enabled()];
 	}
 	# -------------------------------------------------------
 	/**
-	 * Override checkStatus() to return true - the statisticsViewerPlugin always initializes ok... (part to complete)
+	 * One entry, "Statistics", in the "Tools" menu shared by the IdéesCulture plugins (key
+	 * idc_tools), created here when no other plugin or navigation file has. Set
+	 * menu = statisticsViewer_menu in the configuration to get a top-level menu instead.
 	 */
-	public function checkStatus()
-	{
-		return array(
-			'description' => $this->getDescription(),
-			'errors' => array(),
-			'warnings' => array(),
-			'available' => ((bool)$this->opo_config->get('enabled'))
-		);
-	}
-	# -------------------------------------------------------
-	/**
-	 * Insert activity menu
-	 */
-	public function hookRenderMenuBar($pa_menu_bar)
-	{
-		if ($o_req = $this->getRequest()) {
-			//if (!$o_req->user->canDoAction('can_use_media_import_plugin')) { return true; }
-
-			if (isset($pa_menu_bar['statisticsViewer_menu'])) {
-				$va_menu_items = $pa_menu_bar['statisticsViewer_menu']['navigation'];
-				if (!is_array($va_menu_items)) {
-					$va_menu_items = array();
-				}
-			} else {
-				$va_menu_items = array();
-			}
-
-			if (is_array($va_universes = $this->opo_config->getAssoc('AvailableUniversesForStats'))) {
-				// if the conf variable AvailableUniversesFor stats is defined
-				//echo "here.";
-			}
-
-			$va_menu_items["bilan_etat_annuel"] = array(
-				'displayName' => ucfirst("Nombre de contributions"),
-				"default" => array(
-					'module' => 'statisticsViewer',
-					'controller' => 'Statistics',
-					'action' => 'NbContributions'
-				)
-			);
-			$va_menu_items["NbFichesCataloguees"] = array(
-				'displayName' => ucfirst("Nombre de fiches cataloguées"),
-				"default" => array(
-					'module' => 'statisticsViewer',
-					'controller' => 'Statistics',
-					'action' => 'NbFichesCataloguees'
-				)
-			);
-
-			// The entry sits in the "Tools" menu shared by the IdéesCulture plugins (key
-			// idc_tools), created here when no other plugin or navigation file has.
-			// Set menu = statisticsViewer_menu in the configuration to get the former
-			// top-level "Statistiques" menu back.
-			$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');
-			if ($menu === 'statisticsViewer_menu') {
-				$pa_menu_bar['statisticsViewer_menu'] = array(
-					'displayName' => _t('Statistiques'),
-					'navigation' => $va_menu_items
-				);
-			} else {
-				if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = array('displayName' => (string)($this->opo_config->get('menu_label') ?: _t('Tools')), 'navigation' => array()); }
-				if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = array(); }
-				// The reports stay one level down, as a submenu of the single "Statistiques" entry.
-				// AppNavigation only links a submenu item that carries is_enabled.
-				foreach ($va_menu_items as $vs_key => $va_item) { $va_menu_items[$vs_key]['is_enabled'] = 1; }
-				$pa_menu_bar[$menu]['navigation']['statisticsViewer'] = array(
-					'displayName' => _t('Statistiques'),
-					'default' => $va_menu_items['NbFichesCataloguees']['default'],
-					'submenu' => array('type' => 'static', 'navigation' => $va_menu_items)
-				);
-			}
+	public function hookRenderMenuBar($pa_menu_bar) {
+		if (!$this->opo_config->enabled() || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn() || !$o_request->user->canDoAction('can_use_statistics_viewer_plugin')) { return $pa_menu_bar; }
+		$entry = [
+			'displayName' => IdC::_t('Statistics'),
+			'default' => ['module' => 'statisticsViewer', 'controller' => 'Statistics', 'action' => 'Index']
+		];
+		$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');
+		if ($menu === 'statisticsViewer_menu') {
+			// a top-level label is never a link: the entry is repeated one level down
+			$pa_menu_bar[$menu] = ['displayName' => IdC::_t('Statistics'), 'navigation' => ['statisticsViewer' => $entry]];
+			return $pa_menu_bar;
 		}
-
+		if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = ['displayName' => (string)($this->opo_config->get('menu_label') ?: IdC::_t('Tools')), 'navigation' => []]; }
+		if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = []; }
+		$pa_menu_bar[$menu]['navigation']['statisticsViewer'] = $entry;
 		return $pa_menu_bar;
 	}
 	# -------------------------------------------------------
-	/**
-	 * Left column of the screens of the plugin
-	 */
-	public function hookRenderWidgets($pa_widgets_config)
-	{
-		$pa_widgets_config['statisticsViewerInfo'] = array(
-			'domain' => array('module' => 'statisticsViewer', 'controller' => 'Statistics'),
-			'handler' => array('module' => 'statisticsViewer', 'controller' => 'Statistics', 'action' => 'Info', 'isplugin' => true),
-			'requires' => array(),
-			'parameters' => array()
-		);
+	/** Left column of the screens of the plugin */
+	public function hookRenderWidgets($pa_widgets_config) {
+		if (!$this->opo_config->enabled()) { return $pa_widgets_config; }
+		foreach(['Statistics', 'Ensad'] as $controller) {
+			$pa_widgets_config['statisticsViewer'.$controller.'Info'] = [
+				'domain' => ['module' => 'statisticsViewer', 'controller' => $controller],
+				'handler' => ['module' => 'statisticsViewer', 'controller' => 'Statistics', 'action' => 'Info', 'isplugin' => true],
+				'requires' => [], 'parameters' => []
+			];
+		}
 		return $pa_widgets_config;
 	}
 	# -------------------------------------------------------
-	/**
-	 * Add plugin user actions
-	 */
-	static function getRoleActionList()
-	{
-		return array(
-			'can_use_statistics_viewer_plugin' => array(
-				'label' => _t('Can use statistics viewer functions'),
-				'description' => _t('User can use all statistics viewer plugin functionality.')
-			)
-		);
+	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
+		return [
+			'can_use_statistics_viewer_plugin' => [
+				'label' => IdC::_t('Can use the statistics'),
+				'description' => IdC::_t('User can open the statistics of the plugin and export them.')
+			]
+		];
 	}
+	# -------------------------------------------------------
 }

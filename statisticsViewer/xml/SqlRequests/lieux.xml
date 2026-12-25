@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<statistics>
+	<universe>lieux</universe>
+	<title>Lieux</title>
+	<statistics_group>
+		<title>Types</title>
+		<statistic>
+			<id>1</id>
+			<title>Lieux : répartition par type</title>
+			<comment>Nombre de fiches pour chacun des types définis dans la base. Les types non utilisés ne sont pas affichés.</comment>
+			<sql>select coalesce(lil.name_singular, li.idno) as `Type`, count(*) as `Nombre` from ca_places t left join ca_list_items li on li.item_id = t.type_id left join ca_list_item_labels lil on lil.item_id = li.item_id and lil.is_preferred = 1 and lil.locale_id = ^LOCALE where t.deleted = 0 and t.parent_id is not null group by li.item_id, lil.name_singular, li.idno order by 2 desc</sql>
+			<columns>Type,Nombre</columns>
+			<total_columns>Nombre</total_columns>
+			<charting>pie</charting>
+			<charting_columns>Type,Nombre</charting_columns>
+		</statistic>
+	</statistics_group>
+	<statistics_group>
+		<title>Créations</title>
+		<statistic>
+			<id>2</id>
+			<title>Lieux créés par mois</title>
+			<comment>Fiches créés pendant l'année choisie, d'après le journal des modifications.</comment>
+			<sql>select monthname(from_unixtime(cl.log_datetime)) as `Mois`, count(distinct cl.logged_row_id) as `Créations` from ca_change_log cl where cl.logged_table_num = ^TABLENUM(ca_places) and cl.changetype = 'I' and year(from_unixtime(cl.log_datetime)) = ^annee group by month(from_unixtime(cl.log_datetime)), monthname(from_unixtime(cl.log_datetime)) order by month(from_unixtime(cl.log_datetime))</sql>
+			<parameter><name>annee</name><label>Année</label><type>year</type><default>current</default></parameter>
+			<columns>Mois,Créations</columns>
+			<total_columns>Créations</total_columns>
+			<charting>column</charting>
+			<charting_columns>Mois,Créations</charting_columns>
+		</statistic>
+		<statistic>
+			<id>3</id>
+			<title>Lieux créés par année</title>
+			<comment>Fiches créés chaque année, d'après le journal des modifications.</comment>
+			<sql>select year(from_unixtime(cl.log_datetime)) as `Année`, count(distinct cl.logged_row_id) as `Créations` from ca_change_log cl where cl.logged_table_num = ^TABLENUM(ca_places) and cl.changetype = 'I' group by year(from_unixtime(cl.log_datetime)) order by 1</sql>
+			<columns>Année,Créations</columns>
+			<total_columns>Créations</total_columns>
+			<charting>column</charting>
+			<charting_columns>Année,Créations</charting_columns>
+		</statistic>
+	</statistics_group>
+	<statistics_group>
+		<title>Accès et statuts</title>
+		<statistic>
+			<id>4</id>
+			<title>Lieux par statut</title>
+			<comment>Statut de travail des fiches non supprimées.</comment>
+			<sql>select coalesce(lil.name_singular, li.idno) as `Statut`, count(*) as `Nombre` from ca_places t inner join ca_lists l on l.list_code = 'workflow_statuses' inner join ca_list_items li on li.list_id = l.list_id and li.parent_id is not null and li.item_value = t.status left join ca_list_item_labels lil on lil.item_id = li.item_id and lil.is_preferred = 1 and lil.locale_id = ^LOCALE where t.deleted = 0 and t.parent_id is not null group by li.item_id, li.`rank`, lil.name_singular, li.idno order by li.`rank`</sql>
+			<columns>Statut,Nombre</columns>
+			<total_columns>Nombre</total_columns>
+			<charting>column</charting>
+			<charting_columns>Statut,Nombre</charting_columns>
+		</statistic>
+		<statistic>
+			<id>5</id>
+			<title>Lieux par droit d'accès</title>
+			<comment>Niveau d'accès des fiches non supprimées.</comment>
+			<sql>select coalesce(lil.name_singular, li.idno) as `Accès`, count(*) as `Nombre` from ca_places t inner join ca_lists l on l.list_code = 'access_statuses' inner join ca_list_items li on li.list_id = l.list_id and li.parent_id is not null and li.item_value = t.access left join ca_list_item_labels lil on lil.item_id = li.item_id and lil.is_preferred = 1 and lil.locale_id = ^LOCALE where t.deleted = 0 and t.parent_id is not null group by li.item_id, li.`rank`, lil.name_singular, li.idno order by li.`rank`</sql>
+			<columns>Accès,Nombre</columns>
+			<total_columns>Nombre</total_columns>
+			<charting>column</charting>
+			<charting_columns>Accès,Nombre</charting_columns>
+		</statistic>
+	</statistics_group>
+	<statistics_group>
+		<title>Lieux supprimés</title>
+		<statistic>
+			<id>6</id>
+			<title>Lieux supprimés</title>
+			<comment>Part des fiches supprimés (suppression logique) dans l'ensemble des fiches.</comment>
+			<sql>select if(t.deleted &gt; 0, 'Oui', 'Non') as `Supprimés`, count(*) as `Nombre` from ca_places t where t.parent_id is not null group by if(t.deleted &gt; 0, 'Oui', 'Non')</sql>
+			<columns>Supprimés,Nombre</columns>
+			<total_columns>Nombre</total_columns>
+			<charting>pie</charting>
+			<charting_columns>Supprimés,Nombre</charting_columns>
+		</statistic>
+	</statistics_group>
+</statistics>

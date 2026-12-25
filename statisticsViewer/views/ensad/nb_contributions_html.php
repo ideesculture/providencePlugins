@@ -67,7 +67,7 @@ foreach ($contributions as $row) {
             </table>
         </td>
 		<td style="text-align:right;">' . $total . '</td>
-		<td style="text-align:right;"><a href="/gestion/index.php/statisticsViewer/Statistics/ListeContributions/user_id/' . $row['user_id'] . '">👁️</a></td>
+		<td style="text-align:right;"><a href="' . __CA_URL_ROOT__ . '/index.php/statisticsViewer/Ensad/ListeContributions/user_id/' . $row['user_id'] . '">👁️</a></td>
     </tr>';
 	$total = 0;
 }
