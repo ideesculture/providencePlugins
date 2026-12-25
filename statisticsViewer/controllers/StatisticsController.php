@@ -79,6 +79,13 @@ class StatisticsController extends ActionController {
 		exit;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Addresses of the former menu entries: a menu kept in the cache of a session still points
+	 * to them. They lead to the home page.
+	 */
+	public function NbFichesCataloguees() { $this->response->setRedirect(caNavUrl($this->request, 'statisticsViewer', 'Statistics', 'Index')); }
+	public function NbContributions() { $this->response->setRedirect(caNavUrl($this->request, 'statisticsViewer', 'Statistics', 'Index')); }
+	# -------------------------------------------------------
 	public function Info($pa_parameters) {
 		$this->view->setVar('universes', $this->catalog->universes());
 		return $this->render('widget_info_html.php', true);
