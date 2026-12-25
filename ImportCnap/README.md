@@ -51,3 +51,10 @@ Providence **2.0.12**, PHP 8.4. Étend `BaseApplicationPlugin`.
 ⚠️ `lib/migration_functionlib.php` employait `create_function`, **supprimé en
 PHP 8.0** : remplacé par une fonction fléchée le 22/12/2026. Sans ce correctif,
 l'appel à `cls()` provoquait une erreur fatale.
+
+## Dépendance : ImportMobilierNational
+
+Le contrôleur charge `lib/sourceCnap.php` (classe `SourceCnap`, interrogation de l'API de la
+collection en ligne du Cnap) et deux fichiers du plugin `ImportMobilierNational` :
+`lib/importObjetCulture.php` (classe `ImportObjetCulture`) et `lib/vueImportCulture.php`
+(fonctions `icStyle`, `icEchapper`, `icCompteRendu`). Les deux plugins se posent ensemble.
