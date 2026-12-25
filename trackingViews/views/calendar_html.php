@@ -9,6 +9,7 @@ $url = fn($a_mode, $date) => caNavUrl($this->request, 'trackingViews', 'Views', 
 $link = fn($item) => ($item['table'] && $item['id']) ? caEditorUrl($this->request, $item['table'], $item['id']) : '#';
 $tip = fn($item) => $legend[$item['view']]['label'].' : '.$item['text'].(strlen($item['more']) ? ' · '.$item['more'] : '').($item['late'] ? ' ('.IdC::_t('late').')' : '');
 $day_name = fn($ts) => $week[(int)date('N', $ts) - 1].' '.(int)date('j', $ts).' '.$months[(int)date('n', $ts)];
+$closed_days = $this->getVar('closed_days') ?: [];
 $by_day = [];
 foreach($items as $item) { $by_day[date('Y-m-d', $item['due'])][] = $item; }
 $today = date('Y-m-d');
@@ -91,7 +92,7 @@ $pivot = (($today >= date('Y-m-d', $from)) && ($today < date('Y-m-d', $to))) ? $
 			$key = date('Y', $from).'-'.str_pad((string)$mo, 2, '0', STR_PAD_LEFT).'-'.str_pad((string)$d, 2, '0', STR_PAD_LEFT);
 			$day_items = $by_day[$key] ?? [];
 			$weekday = (int)date('N', strtotime($key));
-			$weekend = ($weekday >= 6);
+			$weekend = in_array($weekday, $closed_days, true);
 			// thin frame around each week, Monday to Sunday: a week cut by the month starts or ends with the month
 			$week = ' tvYearWeek'.((($weekday === 1) || ($d === 1)) ? ' tvYearWeekStart' : '').((($weekday === 7) || ($d === $count)) ? ' tvYearWeekEnd' : '');
 			if (!sizeof($day_items)) { ?><span class="tvYearCell<?= $week; ?><?= $weekend ? ' tvYearWeekend' : ''; ?><?= ($key === $today) ? ' tvYearNow' : ''; ?>" title="<?= $e($day_name(strtotime($key))); ?>"></span><?php continue; }

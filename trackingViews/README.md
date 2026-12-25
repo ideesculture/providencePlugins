@@ -39,6 +39,11 @@ colonnes sont des blocs nommés (`c1`, `c2`…), lus dans l'ordre.
 (clé `due`). Une vue `late_only`, qui ne fait que répéter les retards d'une autre, n'y figure pas ;
 `calendar = 0` sur une vue l'en retire.
 
+Dans la vue annuelle, un cadre fin entoure chaque semaine (du lundi au dimanche) et les jours de
+fermeture sont plus foncés. `calendar_closed_days` les désigne par leur numéro ISO (1 = lundi … 7 = dimanche) :
+`[6, 7]` par défaut, `[2]` pour une fermeture le mardi, `[5, 6]` pour un week-end vendredi-samedi, `[0]`
+pour aucun jour foncé.
+
 ## Droits d'accès
 
 Les fiches d'un type auquel l'utilisateur n'a pas accès sont écartées, des deux côtés d'un lien. Les

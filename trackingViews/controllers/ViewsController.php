@@ -98,6 +98,8 @@ class ViewsController extends ActionController {
 		}
 		$due = $this->dueItems($from, $to);
 		$this->view->setVar('mode', $mode);
+		// days of the week shown darker in the year view (ISO numbers: 1 = Monday ... 7 = Sunday)
+		$this->view->setVar('closed_days', array_values(array_unique(array_filter(array_map('intval', $this->config->getList('calendar_closed_days')), fn($day) => ($day >= 1) && ($day <= 7)))));
 		$this->view->setVar('from', $from);
 		$this->view->setVar('to', $to);
 		$this->view->setVar('items', $due['items']);
