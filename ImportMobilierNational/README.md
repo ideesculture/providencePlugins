@@ -1,8 +1,7 @@
 # ImportMobilierNational
 
 Import de notices d'objets depuis le catalogue en ligne du Mobilier national
-(`collection.mobilier-national.fr`) : recherche, aperçu de la notice, import dans `ca_objects`
-selon la table de correspondance `conf/mapping.conf`.
+(`collection.mobilier-national.fr`) : recherche, aperçu de la notice, import dans `ca_objects`.
 
 ## Lien avec ImportCnap
 
@@ -18,13 +17,13 @@ Les deux plugins vont ensemble. `ImportCnap` charge deux fichiers de celui-ci :
 
 - `conf/ImportMobilierNational.conf` : `enabled`, et `controle_action`, l'action de rôle exigée
   par le contrôleur et pour afficher l'entrée du menu (par défaut `can_batch_import_metadata`).
-- `conf/mapping.conf` : correspondance entre les champs de la source et les champs
-  CollectiveAccess. Les codes de champs et de listes livrés (`denomination_meta`, `domaine_meta`,
-  `epoque_meta`, `style_meta`, `materiaux_tech`, types de relation 101 et 89) sont ceux de
-  l'installation d'origine : à adapter au profil de l'instance.
+
+Les champs et codes écrits par l'import (type d'objet `en_cours`, champs `numero_inventaire`, `titre`,
+`cat_typo`, `description_longue`, `date_creation`, `materiaux_tech`, relations `auteur` et `deposant`)
+sont ceux de l'installation d'origine, codés dans `lib/importObjetCulture.php`.
 
 ## À savoir
 
 - `lib/sourceMobilierNational.php` interroge le site public de la source ; aucune clé n'est requise.
-- `lib/migration_functionlib.php` est le même fichier que dans `ImportCnap`, avec `create_function`
-  remplacée par une fonction fléchée pour PHP 8.
+- Les anciens fichiers `lib/migration_functionlib.php`, `lib/_importObject.php` et `conf/mapping.conf`,
+  qu'aucun fichier n'appelait plus, ont été retirés le 26/12/2026.
