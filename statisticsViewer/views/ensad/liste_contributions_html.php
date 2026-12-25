@@ -1,6 +1,8 @@
 
-<link rel="stylesheet" href="//cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="//cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<?php /* DataTables is shipped with the plugin (assets/datatables): no third-party host */ ?>
+<link rel="stylesheet" href="<?= __CA_URL_ROOT__; ?>/app/plugins/statisticsViewer/assets/datatables/dataTables.dataTables.min.css">
+<script src="<?= __CA_URL_ROOT__; ?>/app/plugins/statisticsViewer/assets/datatables/dataTables.min.js"></script>
+<script src="<?= __CA_URL_ROOT__; ?>/app/plugins/statisticsViewer/assets/datatables/options.js"></script>
 
 <?php
 $rows = $this->getVar('rows');
@@ -51,5 +53,5 @@ foreach ($rows as $row) {
 	}
 </style>
 <script>
-	let table = new DataTable('#contributions');
+	let table = new DataTable('#contributions', window.svDataTableOptions);
 </script>
