@@ -108,7 +108,7 @@ class recordChainPlugin extends BaseApplicationPlugin {
 			$label = htmlspecialchars((string)($chain['label'] ?? $code), ENT_QUOTES);
 			$pending += $todo;
 			// one line per kind of record: its name, how many are missing, and a small button, as in the Documents block
-			$row = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid rgba(128,128,128,.45);border-radius:3px;font-size:12px;line-height:1.3;";
+			$row = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:0;border-radius:3px;font-size:12px;line-height:1.3;";
 			if ($todo > 0) {
 				$inner .= caFormTag($o_request, 'Run', $form_id, 'recordChain/Chain', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]);
 				$inner .= caHTMLHiddenInput('chain', ['value' => $code]).caHTMLHiddenInput('table', ['value' => $t_item->tableName()]).caHTMLHiddenInput('id', ['value' => $t_item->getPrimaryKey()]);
@@ -120,7 +120,7 @@ class recordChainPlugin extends BaseApplicationPlugin {
 			}
 		}
 		$buf .= "<details class='recordChain' data-idc-fold='recordChain' style='margin:4px 0;'>"
-			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(self::message($this->opo_config, 'inspector_title'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:".($pending ? '#1b6f7a' : '#9aa3a9').";color:#fff;font-size:11px;text-align:center;'>".$pending."</span></summary>"
+			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:0;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(self::message($this->opo_config, 'inspector_title'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:".($pending ? '#1b6f7a' : '#9aa3a9').";color:#fff;font-size:11px;text-align:center;'>".$pending."</span></summary>"
 			.$inner."</details>";
 		$pa_params['caEditorInspectorAppend'] = $buf;
 		return $pa_params;

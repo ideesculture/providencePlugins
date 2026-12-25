@@ -71,7 +71,7 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 		$labels = ['pdf' => 'PDF', 'docx' => 'Word'];
 		// folded by default: one line in the left column, so that the tabs of the record stay in sight
 		$buf = "<details class='documentTemplates' data-idc-fold='documents' style='margin:4px 0;'>"
-			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:1px solid #cfd4d8;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:#1b6f7a;color:#fff;font-size:11px;text-align:center;'>".sizeof($templates)."</span></summary>";
+			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:0;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:#1b6f7a;color:#fff;font-size:11px;text-align:center;'>".sizeof($templates)."</span></summary>";
 		foreach($templates as $template) {
 			$links = [];
 			foreach($template['formats'] as $format) {
@@ -88,7 +88,7 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 				$links[] = "<a href='".htmlspecialchars($url, ENT_QUOTES)."' target='_blank' "
 					."style='display:inline-block;margin-left:4px;padding:2px 8px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;text-decoration:none;'>".$labels[$format]."</a>";
 			}
-			$buf .= "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid rgba(128,128,128,.45);border-radius:3px;font-size:12px;line-height:1.3;'>"
+			$buf .= "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:0;border-radius:3px;font-size:12px;line-height:1.3;'>"
 				."<span>".htmlspecialchars($template['name'], ENT_QUOTES).($template['background'] ? " <span style='opacity:.7'>(".htmlspecialchars(IdC::_t('in the background'), ENT_QUOTES).")</span>" : '')."</span>"
 				."<span style='white-space:nowrap;display:inline-flex;align-items:center;'>".join('', $links)."</span></div>";
 		}

@@ -72,7 +72,7 @@ class returnCheckPlugin extends BaseApplicationPlugin {
 		$url = caNavUrl($o_request, 'returnCheck', 'Check', 'Index', ['table' => $t_item->tableName(), 'id' => (int)$t_item->getPrimaryKey()]);
 		// one line in the style of the other blocks of the left column: what is still away, and a small button
 		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '')
-			."<div class='returnCheck' style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:1px solid ".($away ? '#cfd4d8' : 'rgba(128,128,128,.45)').";border-radius:3px;font-size:12px;line-height:1.3;'>"
+			."<div class='returnCheck' style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:0;border-radius:3px;font-size:12px;line-height:1.3;'>"
 			."<span>".htmlspecialchars(IdC::_t('Returns'), ENT_QUOTES)." <span style='opacity:.7'>(".htmlspecialchars($away ? IdC::_t('%1 to come back', $away) : IdC::_t('every object is back'), ENT_QUOTES).")</span></span>"
 			."<a href='".htmlspecialchars($url, ENT_QUOTES)."' title='".htmlspecialchars((string)($file['label'] ?? ''), ENT_QUOTES)."' style='flex:none;padding:2px 8px;border-radius:3px;background:".($away ? '#1b6f7a' : '#78909c').";color:#fff;font-size:11px;text-decoration:none;'>".htmlspecialchars(IdC::_t('Check in'), ENT_QUOTES)."</a></div>";
 		return $pa_params;
