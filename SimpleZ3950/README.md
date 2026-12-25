@@ -130,6 +130,12 @@ Une entrée **Z39.50** apparaît dans le menu **Import** du back-office. Recherc
 
 Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Vérifiée actuellement par le menu (le `hookRenderMenuBar` la teste implicitement) ; le contrôleur ne refuse pas l'accès direct par URL — à durcir si nécessaire.
 
+## Sécurité
+
+L'action `Import` reçoit du formulaire le chemin des notices à importer. Jusqu'au 25/12/2026 ce chemin partait tel quel dans la commande `caUtils import-data` : un utilisateur connecté au back-office pouvait donc faire exécuter une commande au serveur. Depuis, le contrôleur n'accepte qu'un fichier `z3950_*.pan` placé directement dans `app/tmp` (ceux qu'écrit la recherche) et cite ses arguments pour le shell.
+
+Une copie plus ancienne du greffon, ou modifiée sur place, se corrige sans la remplacer : les deux méthodes `_idcNoticeValide()` et `_idcArgShell()` du contrôleur, une ligne de validation après la lecture du paramètre `file_N`, et les arguments de la commande passés par `_idcArgShell()`. Les versions qui lisent aussi un paramètre `mapping` doivent le réduire à `[A-Za-z0-9_-]`.
+
 ## Hooks utilisés
 
 `hookRenderMenuBar` — ajoute l'entrée "Z39.50" au menu **Import**.

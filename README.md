@@ -13,6 +13,18 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | <img src="documentation/icons/gallica.svg" alt="" width="64" /> | **[SimpleGallica](SimpleGallica/README.md)** | Import de notices Gallica par ARK ou recherche plein texte, avec rattachement automatique de l'image haute définition comme représentation. |
 | <img src="documentation/icons/simplepubmed.png" alt="" width="64" /> | **[SimplePubmed](SimplePubmed/README.md)** | Import d'articles PubMed par PMID ou recherche textuelle, avec dédoublonnage sur le PMID et correspondance des types de publication. |
 
+## Import de données métier
+
+| | Plugin | Présentation |
+|:---:|---|---|
+| | **[ImportCnap](ImportCnap/README.md)** | Import de notices d'objets depuis un tableur, avec une table de correspondance déclarée en configuration : changer de jeu de colonnes ne demande pas de toucher au code. |
+
+## Travail en lot
+
+| | Plugin | Présentation |
+|:---:|---|---|
+| | **[BatchInterstitial](BatchInterstitial/README.md)** | Modification en lot des données portées par la relation entre un objet et sa localisation — statut, dépositaire, inspection — que l'éditeur de lot standard n'atteint pas. |
+
 ## Catalogage et confort de saisie
 
 | | Plugin | Présentation |
@@ -43,6 +55,16 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | | Plugin | Présentation |
 |:---:|---|---|
 | <img src="documentation/icons/doublefacteur.svg" alt="" width="64" /> | **[doubleFacteur](doubleFacteur/README.md)** | Double authentification par code à usage unique (TOTP), compatible avec les applications usuelles, facultative ou obligatoire selon la configuration. |
+
+## Widgets du tableau de bord
+
+Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord.
+
+| | Widget | Présentation |
+|:---:|---|---|
+| | **[emplacements](widgets/emplacements/README.md)** | Navigateur hiérarchique des emplacements de stockage directement sur le tableau de bord, avec accès à la fiche de chaque emplacement. Suit l'adresse de l'instance, quelle que soit la racine de la gestion. |
+| | **[liens](widgets/liens/README.md)** et **presentsSurSite** | Les valeurs d'une facette du parcours des objets sur le tableau de bord, pour ouvrir le parcours filtré d'un clic. Écrits pour une instance précise : le code de la facette est à adapter. |
+| | **[archives](https://github.com/ideesculture/archivesWidget)** | Arborescence des fonds d'archives sur le tableau de bord. Ce widget a son propre dépôt, à jour pour CollectiveAccess 2.0 ; il n'est pas recopié ici. |
 
 ## Plugins développés pour un client
 
