@@ -2,7 +2,7 @@
 
 <img src="../documentation/icons/abes.svg" alt="ABES" height="60" align="right" />
 
-Plugin Providence d'import de notices depuis le **SUDOC** (catalogue de l'enseignement supérieur français, ABES). Récupère les notices UNIMARC via l'API SRU publique de l'ABES (par PPN, ISBN, ISSN ou recherche texte) et crée les `ca_objects` correspondants — par défaut de type `revue` pour le contexte Cognitio-Fort.
+Plugin Providence d'import de notices depuis le **SUDOC** (catalogue de l'enseignement supérieur français, ABES). Récupère les notices UNIMARC via l'API SRU publique de l'ABES (par PPN, ISBN, ISSN ou recherche texte) et crée les `ca_objects` correspondants — livre ou revue selon la notice.
 
 Conçu comme un complément à [SimpleGallica](../SimpleGallica/) : Gallica fournit les documents numérisés, le SUDOC fournit les notices catalographiques (notamment pour les **revues / périodiques** dont les fac-similés ne sont pas en ligne).
 
@@ -27,8 +27,8 @@ Une entrée **SUDOC** apparaît dans le menu **Import** du back-office. Deux mod
 - **Recherche textuelle** — interroge les index `mti` (mots du titre) et `aut` (auteur) en disjonction.
 
 Pour chaque notice retenue à l'import :
-1. Création d'un `ca_objects` avec `idno = PPN`, type `revue` (configurable), label = titre UNIMARC 200$a (+ 200$e éventuel).
-2. Mapping UNIMARC → `element_codes` Cognitio-Fort (auteurs, date, description, éditeurs, source, motscles, url_entry).
+1. Création d'un `ca_objects` avec `idno = PPN`, label = titre UNIMARC 200$a (+ 200$e éventuel). Le type vient du niveau bibliographique de la notice (`type_mapping` : monographie → `book`, publication en série → `serial`), sinon de `default_type`.
+2. Copie des champs de la notice vers les champs de la base désignés par `field_mapping`. Un champ sans cible n'est pas repris ; une cible absente de la base ou une valeur refusée (une date illisible, par exemple) est signalée au compte rendu sans empêcher la création de la fiche.
 
 Les notices déjà présentes (PPN identique dans `ca_objects.idno`) sont signalées et désactivées dans la liste de résultats.
 
@@ -38,34 +38,42 @@ L'API SRU SUDOC peut renvoyer plusieurs schémas : `dc`, `unimarc`, `pica`, `mar
 
 ## Configuration
 
-Fichier `conf/SimpleSudoc.conf` :
+Le plugin est **désactivé par défaut**. Pour l'activer et le régler, copier `conf/SimpleSudoc.conf` vers `conf/local/SimpleSudoc.conf` (non versionné) : ce fichier remplace alors celui du dépôt.
 
-| Clé                | Défaut    | Effet                                                       |
-|--------------------|-----------|-------------------------------------------------------------|
-| `enabled`          | `1`       | Active le plugin                                            |
-| `locale_id`        | `7`       | Locale d'import (`fr_FR` sur Cognitio-Fort)                 |
-| `max_results`      | `20`      | Nombre max de notices ramenées par la recherche SRU texte   |
-| `default_type`     | `revue`   | Type `ca_objects` créé à l'import                           |
-| `rate_limit_delay` | `2`       | Secondes entre deux requêtes consécutives au SUDOC (min 1)  |
-| `user_agent`       | (interne) | UA envoyé à l'ABES                                          |
+| Clé                | Défaut        | Effet                                                              |
+|--------------------|---------------|--------------------------------------------------------------------|
+| `enabled`          | `0`           | Active le plugin                                                   |
+| `locale`           | `fr_FR`       | Langue des fiches créées, par code (`locale_id`, numérique, reste lu) |
+| `max_results`      | `20`          | Nombre max de notices ramenées par la recherche SRU texte          |
+| `default_type`     | `book`        | Code du type créé quand le niveau bibliographique n'est pas reconnu |
+| `type_mapping`     | `m`, `s`      | Niveau bibliographique UNIMARC → code de type                      |
+| `field_mapping`    | (voir conf)   | Champ de la notice → code du champ de la base                      |
+| `rate_limit_delay` | `2`           | Secondes entre deux requêtes consécutives au SUDOC (min 1)         |
+| `user_agent`       | (interne)     | UA envoyé à l'ABES                                                 |
 
-## Mapping UNIMARC → Cognitio-Fort
+## Champs de la notice
 
-| Champ UNIMARC                       | Sortie               | element_code Cognitio-Fort |
-|-------------------------------------|----------------------|----------------------------|
-| `controlfield 001`                  | PPN                  | `ca_objects.idno`          |
-| `200$a` (+ `200$e` sous-titre)      | titre                | label préféré              |
-| `700/701/702/710/711/712 $a + $b`   | auteurs              | `auteurs`                  |
-| `210$a + $c`                        | lieu, éditeur        | `editeurs`                 |
-| `210$d`                             | date                 | `date`                     |
-| `330$a` + `300$a`                   | résumé + notes       | `description`              |
-| `606/607/610/600/601/602 $a`        | sujets               | `motscles`                 |
-| `035$a`                             | numéros source       | `source`                   |
-| `856$u` (sinon `https://www.sudoc.fr/<ppn>`) | URL          | `url_entry`                |
+| Champ UNIMARC                       | Champ de la notice (`field_mapping`) | Cible livrée (profil Musées de France) |
+|-------------------------------------|--------------------------------------|----------------------------------------|
+| `controlfield 001`                  | PPN                                  | `ca_objects.idno` (toujours)           |
+| `200$a` (+ `200$e` sous-titre)      | titre                                | libellé préféré (toujours)             |
+| `010$a`                             | `isbn`                               | `isbn`                                 |
+| `011$a`                             | `issn`                               | —                                      |
+| `700/701/702/710/711/712 $a + $b`   | `creator`                            | —                                      |
+| `210$a + $c` (ou `214`)             | `publisher`                          | `editeur_isbd`                         |
+| `210$d` (ou `214$d`)                | `date`                               | `objectProductionDate`                 |
+| `330$a` + `300$a`                   | `description`                        | `description`                          |
+| `606/607/610/600/601/602 $a`        | `subject`                            | `tags`                                 |
+| `035$a`                             | `source`                             | —                                      |
+| `856$u` (sinon `https://www.sudoc.fr/<ppn>`) | `url`                       | —                                      |
+
+Les auteurs ne sont pas repris par défaut : le profil Musées de France les porte par des relations vers les entités, que ce plugin ne crée pas.
+
+Ancienne correspondance, codée en dur avant décembre 2026 (à reporter dans `conf/local/` des instances qui s'en servaient) : `creator = auteurs`, `date = date`, `description = description`, `publisher = editeurs`, `source = source`, `subject = motscles`, `url = url_entry`, avec `default_type = revue` et `locale_id = 7`.
 
 ## Permissions
 
-Action de rôle : `can_use_simple_sudoc_plugin`. À accorder via *Manage → Access control → Roles*. Vérifiée par `hookRenderMenuBar` (le menu n'apparaît pas sans la permission).
+Action de rôle : `can_use_simple_sudoc_plugin`. À accorder via *Manage → Access control → Roles*. Vérifiée dans le menu (l'entrée n'apparaît pas sans la permission) et dans le contrôleur (recherche et import refusés sans elle).
 
 ## Hooks utilisés
 

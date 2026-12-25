@@ -2,7 +2,7 @@
 /* ----------------------------------------------------------------------
  * SimpleGallicaController.php
  * ----------------------------------------------------------------------
- * CollectiveAccess — Cognitio-Fort
+ * CollectiveAccess
  *
  * Contrôleur du plugin d'import Gallica.
  * Trois actions :
@@ -16,10 +16,12 @@ require_once(__CA_LIB_DIR__ . '/Configuration.php');
 require_once(__CA_MODELS_DIR__ . '/ca_objects.php');
 require_once(__CA_MODELS_DIR__ . '/ca_object_representations.php');
 require_once(__CA_MODELS_DIR__ . '/ca_locales.php');
+require_once(__CA_MODELS_DIR__ . '/ca_metadata_elements.php');
 
 class SimpleGallicaController extends ActionController {
 	# -------------------------------------------------------
 	protected $opo_config;
+	protected $opb_denied = true; // true when the current user may not use the plugin
 
 	const SRU_URL        = 'https://gallica.bnf.fr/SRU';
 	const OAI_RECORD_URL = 'https://gallica.bnf.fr/services/OAIRecord';
@@ -29,11 +31,76 @@ class SimpleGallicaController extends ActionController {
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths = null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
-		$this->opo_config = Configuration::load(__CA_APP_DIR__ . '/plugins/SimpleGallica/conf/SimpleGallica.conf');
+		$this->opo_config = self::loadConfig();
+
+		// Every action requires the plugin to be enabled and a logged in user holding the plugin action.
+		// The constructor cannot stop the dispatch by itself: each action checks $this->opb_denied first.
+		$this->opb_denied = (
+			!$this->opo_config->get('enabled')
+			|| !$this->request->isLoggedIn()
+			|| !$this->request->user->canDoAction('can_use_simple_gallica_plugin')
+		);
+		if ($this->opb_denied) {
+			$this->response->setRedirect($this->request->config->get('error_display_url') . '/n/2320?r=' . urlencode($this->request->getFullUrlPath()));
+		}
+	}
+
+	# -------------------------------------------------------
+	# Shared helpers: configuration, access, locale, field mapping
+	# -------------------------------------------------------
+	/**
+	 * Loads the plugin configuration; a file in conf/local/ replaces the delivered one.
+	 */
+	public static function loadConfig() {
+		$base = __CA_APP_DIR__ . '/plugins/SimpleGallica/conf/';
+		return Configuration::load(file_exists($base . 'local/SimpleGallica.conf') ? $base . 'local/SimpleGallica.conf' : $base . 'SimpleGallica.conf');
+	}
+
+	/**
+	 * Locale for created records: "locale" holds a locale code (ex. fr_FR);
+	 * "locale_id" (numeric) is still read for older configurations.
+	 */
+	private function _localeId() {
+		$code = trim((string)$this->opo_config->get('locale'));
+		if ($code !== '' && ($id = (int)ca_locales::codeToID($code))) { return $id; }
+		if ($id = (int)$this->opo_config->get('locale_id')) { return $id; }
+		return (int)ca_locales::getDefaultCataloguingLocaleID();
+	}
+
+	/**
+	 * Copies the values of a source record to the metadata elements named in the
+	 * "field_mapping" setting (source field = element code). Fields without a target,
+	 * unknown elements and refused values are skipped and reported, never fatal.
+	 * @return array human readable list of what was left out
+	 */
+	private function _applyFieldMapping($t_object, array $rec, $locale_id) {
+		$mapping = $this->opo_config->getAssoc('field_mapping');
+		$left_out = [];
+		if (!is_array($mapping)) { return $left_out; }
+		foreach ($mapping as $rec_key => $element_code) {
+			$element_code = trim((string)$element_code);
+			$value = isset($rec[$rec_key]) ? trim((string)$rec[$rec_key]) : '';
+			if ($element_code === '' || $value === '') { continue; }
+			if (!ca_metadata_elements::getElementID($element_code)) {
+				$left_out[] = _t('%1 : champ « %2 » absent de la base', $rec_key, $element_code);
+				continue;
+			}
+			// One save per field: a refused value (ex. a date CollectiveAccess cannot read) only loses that field
+			$t_object->addAttribute([$element_code => $value, 'locale_id' => $locale_id], $element_code);
+			$t_object->update();
+			if ($t_object->numErrors()) {
+				$left_out[] = _t('%1 : valeur refusée (%2)', $rec_key, join(', ', $t_object->getErrors()));
+				$t_object->clearErrors();
+				$t_object->load($t_object->getPrimaryKey());
+				$t_object->setMode(ACCESS_WRITE);
+			}
+		}
+		return $left_out;
 	}
 
 	# -------------------------------------------------------
 	public function Index() {
+		if ($this->opb_denied) { return; }
 		$this->view->setVar('max_results', (int)$this->opo_config->get('max_results') ?: 20);
 		$this->render('index_html.php');
 	}
@@ -42,6 +109,7 @@ class SimpleGallicaController extends ActionController {
 	# Search — interrogation Gallica
 	# -------------------------------------------------------
 	public function Search() {
+		if ($this->opb_denied) { return; }
 		$ps_mode   = $this->request->getParameter('mode',   pString); // 'ark' | 'text'
 		$ps_search = trim((string)$this->request->getParameter('search', pString));
 
@@ -125,6 +193,7 @@ class SimpleGallicaController extends ActionController {
 	# Import — création des ca_objects
 	# -------------------------------------------------------
 	public function Import() {
+		if ($this->opb_denied) { return; }
 		$ps_json = (string)$this->request->getParameter('records_json', pString);
 		$va_records = json_decode($ps_json, true);
 
@@ -134,10 +203,9 @@ class SimpleGallicaController extends ActionController {
 			return;
 		}
 
-		$vn_locale_id    = (int)$this->opo_config->get('locale_id');
-		if (!$vn_locale_id) { $vn_locale_id = ca_locales::getDefaultCataloguingLocaleID(); }
+		$vn_locale_id = $this->_localeId();
 
-		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'iconographie';
+		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'acq_other';
 		$vb_download     = (bool)$this->opo_config->get('download_image');
 
 		$results = [];
@@ -148,6 +216,8 @@ class SimpleGallicaController extends ActionController {
 			$title = isset($rec['title']) ? trim((string)$rec['title']) : '';
 			if (!$title) { $title = '(sans titre)'; }
 
+			// The ARK comes back from the browser: only a plain Gallica ARK is accepted
+			if (!preg_match('#^ark:/12148/[a-z0-9]+$#i', $ark)) { $ark = ''; }
 			if ($ark === '') {
 				$results[] = ['ark' => '', 'title' => $title, 'status' => 'error', 'message' => _t('ARK manquant')];
 				continue;
@@ -180,27 +250,8 @@ class SimpleGallicaController extends ActionController {
 
 			$t_object->addLabel(['name' => $title], $vn_locale_id, null, true);
 
-			// Mapping DC → element_codes Cognitio-Fort
-			$attr_map = [
-				'auteurs'     => 'creator',
-				'date'        => 'date',
-				'description' => 'description',
-				'editeurs'    => 'publisher',
-				'source'      => 'source',
-				'droits'      => 'rights',
-				'motscles'    => 'subject',
-				'url_entry'   => 'url',
-				'objets_lies' => 'relation',
-			];
-			foreach ($attr_map as $element_code => $rec_key) {
-				$value = isset($rec[$rec_key]) ? trim((string)$rec[$rec_key]) : '';
-				if ($value !== '') {
-					$t_object->addAttribute(
-						[$element_code => $value, 'locale_id' => $vn_locale_id],
-						$element_code
-					);
-				}
-			}
+			// Source fields are copied to the elements named in the configuration (field_mapping)
+			$left_out = $this->_applyFieldMapping($t_object, $rec, $vn_locale_id);
 
 			$t_object->update();
 
@@ -218,7 +269,7 @@ class SimpleGallicaController extends ActionController {
 				'ark'       => $ark,
 				'title'     => $title,
 				'status'    => 'ok',
-				'message'   => _t('Fiche créée — id %1', $t_object->getPrimaryKey()),
+				'message'   => _t('Fiche créée — id %1', $t_object->getPrimaryKey()) . (sizeof($left_out) ? ' — ' . _t('non repris : %1', join(' ; ', $left_out)) : ''),
 				'object_id' => $t_object->getPrimaryKey(),
 			];
 

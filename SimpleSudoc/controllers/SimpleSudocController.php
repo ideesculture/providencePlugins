@@ -2,7 +2,7 @@
 /* ----------------------------------------------------------------------
  * SimpleSudocController.php
  * ----------------------------------------------------------------------
- * CollectiveAccess — Cognitio-Fort
+ * CollectiveAccess
  *
  * Contrôleur du plugin d'import SUDOC (ABES).
  * Utilise l'API SRU publique du SUDOC en demandant des notices UNIMARC
@@ -17,21 +17,88 @@
 require_once(__CA_LIB_DIR__ . '/Configuration.php');
 require_once(__CA_MODELS_DIR__ . '/ca_objects.php');
 require_once(__CA_MODELS_DIR__ . '/ca_locales.php');
+require_once(__CA_MODELS_DIR__ . '/ca_metadata_elements.php');
 
 class SimpleSudocController extends ActionController {
 	# -------------------------------------------------------
 	protected $opo_config;
+	protected $opb_denied = true; // true when the current user may not use the plugin
 
 	const SRU_URL = 'https://www.sudoc.abes.fr/cbs/sru';
 
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths = null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
-		$this->opo_config = Configuration::load(__CA_APP_DIR__ . '/plugins/SimpleSudoc/conf/SimpleSudoc.conf');
+		$this->opo_config = self::loadConfig();
+
+		// Every action requires the plugin to be enabled and a logged in user holding the plugin action.
+		// The constructor cannot stop the dispatch by itself: each action checks $this->opb_denied first.
+		$this->opb_denied = (
+			!$this->opo_config->get('enabled')
+			|| !$this->request->isLoggedIn()
+			|| !$this->request->user->canDoAction('can_use_simple_sudoc_plugin')
+		);
+		if ($this->opb_denied) {
+			$this->response->setRedirect($this->request->config->get('error_display_url') . '/n/2320?r=' . urlencode($this->request->getFullUrlPath()));
+		}
+	}
+
+	# -------------------------------------------------------
+	# Shared helpers: configuration, access, locale, field mapping
+	# -------------------------------------------------------
+	/**
+	 * Loads the plugin configuration; a file in conf/local/ replaces the delivered one.
+	 */
+	public static function loadConfig() {
+		$base = __CA_APP_DIR__ . '/plugins/SimpleSudoc/conf/';
+		return Configuration::load(file_exists($base . 'local/SimpleSudoc.conf') ? $base . 'local/SimpleSudoc.conf' : $base . 'SimpleSudoc.conf');
+	}
+
+	/**
+	 * Locale for created records: "locale" holds a locale code (ex. fr_FR);
+	 * "locale_id" (numeric) is still read for older configurations.
+	 */
+	private function _localeId() {
+		$code = trim((string)$this->opo_config->get('locale'));
+		if ($code !== '' && ($id = (int)ca_locales::codeToID($code))) { return $id; }
+		if ($id = (int)$this->opo_config->get('locale_id')) { return $id; }
+		return (int)ca_locales::getDefaultCataloguingLocaleID();
+	}
+
+	/**
+	 * Copies the values of a source record to the metadata elements named in the
+	 * "field_mapping" setting (source field = element code). Fields without a target,
+	 * unknown elements and refused values are skipped and reported, never fatal.
+	 * @return array human readable list of what was left out
+	 */
+	private function _applyFieldMapping($t_object, array $rec, $locale_id) {
+		$mapping = $this->opo_config->getAssoc('field_mapping');
+		$left_out = [];
+		if (!is_array($mapping)) { return $left_out; }
+		foreach ($mapping as $rec_key => $element_code) {
+			$element_code = trim((string)$element_code);
+			$value = isset($rec[$rec_key]) ? trim((string)$rec[$rec_key]) : '';
+			if ($element_code === '' || $value === '') { continue; }
+			if (!ca_metadata_elements::getElementID($element_code)) {
+				$left_out[] = _t('%1 : champ « %2 » absent de la base', $rec_key, $element_code);
+				continue;
+			}
+			// One save per field: a refused value (ex. a date CollectiveAccess cannot read) only loses that field
+			$t_object->addAttribute([$element_code => $value, 'locale_id' => $locale_id], $element_code);
+			$t_object->update();
+			if ($t_object->numErrors()) {
+				$left_out[] = _t('%1 : valeur refusée (%2)', $rec_key, join(', ', $t_object->getErrors()));
+				$t_object->clearErrors();
+				$t_object->load($t_object->getPrimaryKey());
+				$t_object->setMode(ACCESS_WRITE);
+			}
+		}
+		return $left_out;
 	}
 
 	# -------------------------------------------------------
 	public function Index() {
+		if ($this->opb_denied) { return; }
 		$this->view->setVar('max_results', (int)$this->opo_config->get('max_results') ?: 20);
 		$this->render('index_html.php');
 	}
@@ -40,6 +107,7 @@ class SimpleSudocController extends ActionController {
 	# Search — interrogation SRU SUDOC
 	# -------------------------------------------------------
 	public function Search() {
+		if ($this->opb_denied) { return; }
 		$ps_mode   = $this->request->getParameter('mode',   pString); // 'id' | 'text'
 		$ps_search = trim((string)$this->request->getParameter('search', pString));
 
@@ -111,6 +179,7 @@ class SimpleSudocController extends ActionController {
 	# Import — création des ca_objects
 	# -------------------------------------------------------
 	public function Import() {
+		if ($this->opb_denied) { return; }
 		$ps_json    = (string)$this->request->getParameter('records_json', pString);
 		$va_records = json_decode($ps_json, true);
 
@@ -120,9 +189,9 @@ class SimpleSudocController extends ActionController {
 			return;
 		}
 
-		$vn_locale_id = (int)$this->opo_config->get('locale_id');
-		if (!$vn_locale_id) { $vn_locale_id = ca_locales::getDefaultCataloguingLocaleID(); }
-		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'revue';
+		$vn_locale_id = $this->_localeId();
+		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'book';
+		$va_type_mapping = $this->opo_config->getAssoc('type_mapping');
 
 		$results = [];
 		foreach ($va_records as $rec) {
@@ -130,6 +199,7 @@ class SimpleSudocController extends ActionController {
 			$title = isset($rec['title']) ? trim((string)$rec['title']) : '';
 			if (!$title) { $title = '(sans titre)'; }
 
+			if (!preg_match('/^[0-9]{4,9}[0-9Xx]?$/', $ppn)) { $ppn = ''; }
 			if ($ppn === '') {
 				$results[] = ['ppn' => '', 'title' => $title, 'status' => 'error', 'message' => _t('PPN manquant')];
 				continue;
@@ -142,7 +212,10 @@ class SimpleSudocController extends ActionController {
 
 			$t_object = new ca_objects();
 			$t_object->setMode(ACCESS_WRITE);
-			$t_object->set('type_id',   $vs_default_type);
+			// Bibliographic level of the UNIMARC leader (m = monograph, s = serial...) picks the record type
+			$level = strtolower(substr((string)($rec['type'] ?? ''), 1, 1));
+			$type_code = (is_array($va_type_mapping) && $level !== '' && !empty($va_type_mapping[$level])) ? $va_type_mapping[$level] : $vs_default_type;
+			$t_object->set('type_id',   $type_code);
 			$t_object->set('locale_id', $vn_locale_id);
 			$t_object->set('idno',      $ppn);
 			$t_object->insert();
@@ -159,24 +232,8 @@ class SimpleSudocController extends ActionController {
 
 			$t_object->addLabel(['name' => $title], $vn_locale_id, null, true);
 
-			$attr_map = [
-				'auteurs'     => 'creator',
-				'date'        => 'date',
-				'description' => 'description',
-				'editeurs'    => 'publisher',
-				'source'      => 'source',
-				'motscles'    => 'subject',
-				'url_entry'   => 'url',
-			];
-			foreach ($attr_map as $element_code => $rec_key) {
-				$value = isset($rec[$rec_key]) ? trim((string)$rec[$rec_key]) : '';
-				if ($value !== '') {
-					$t_object->addAttribute(
-						[$element_code => $value, 'locale_id' => $vn_locale_id],
-						$element_code
-					);
-				}
-			}
+			// Source fields are copied to the elements named in the configuration (field_mapping)
+			$left_out = $this->_applyFieldMapping($t_object, $rec, $vn_locale_id);
 
 			$t_object->update();
 
@@ -194,7 +251,7 @@ class SimpleSudocController extends ActionController {
 				'ppn'       => $ppn,
 				'title'     => $title,
 				'status'    => 'ok',
-				'message'   => _t('Fiche créée — id %1', $t_object->getPrimaryKey()),
+				'message'   => _t('Fiche créée — id %1', $t_object->getPrimaryKey()) . (sizeof($left_out) ? ' — ' . _t('non repris : %1', join(' ; ', $left_out)) : ''),
 				'object_id' => $t_object->getPrimaryKey(),
 			];
 		}
@@ -291,9 +348,11 @@ class SimpleSudocController extends ActionController {
 		}
 
 		// Édition : 210$a (lieu), 210$c (éditeur), 210$d (date)
-		$pub_a = $getSub('210', 'a');
-		$pub_c = $getSub('210', 'c');
-		$pub_d = $getSub('210', 'd');
+		// (214 replaces 210 in records catalogued under RDA-FR)
+		$pub_tag = sizeof($getSub('210', 'a')) || sizeof($getSub('210', 'c')) || sizeof($getSub('210', 'd')) ? '210' : '214';
+		$pub_a = array_unique($getSub($pub_tag, 'a'));
+		$pub_c = array_unique($getSub($pub_tag, 'c'));
+		$pub_d = array_unique($getSub($pub_tag, 'd'));
 		$publisher = trim(implode(', ', array_filter([
 			implode(' ; ', $pub_a),
 			implode(' ; ', $pub_c),
@@ -320,6 +379,10 @@ class SimpleSudocController extends ActionController {
 		$url_856 = $getSub('856', 'u');
 		$url = !empty($url_856) ? $url_856[0] : ($ppn ? 'https://www.sudoc.fr/' . $ppn : '');
 
+		// ISBN : 010$a ; ISSN : 011$a
+		$isbn = implode(' ; ', $getSub('010', 'a'));
+		$issn = implode(' ; ', $getSub('011', 'a'));
+
 		// Type de document UNIMARC : leader[6] = type, leader[7] = niveau bibliographique
 		$leader = (string)$rec->leader;
 		$type_marc = strlen($leader) > 7 ? substr($leader, 6, 2) : '';
@@ -337,6 +400,8 @@ class SimpleSudocController extends ActionController {
 			'source'      => $source,
 			'url'         => $url,
 			'type'        => $type_marc,
+			'isbn'        => $isbn,
+			'issn'        => $issn,
 		];
 	}
 
