@@ -52,7 +52,9 @@ your own without touching the generic templates.
 
 ## Technical details
 
-- **Hook:** `hookRenderMenuBar` (menu entry).
+- **Hook:** `hookRenderMenuBar` (menu entry). The entry "Statistiques" sits in the
+  shared "Tools" menu (`menu = idc_tools`); set `menu = statisticsViewer_menu` in
+  the configuration to get a top-level menu instead.
 - **Controller:** `StatisticsController`.
 - **Layout keys** in `conf/statisticsViewer.conf`: `positions` declares the
   available table/chart layouts (`tableonly`, `tablebottom_charttop`…),

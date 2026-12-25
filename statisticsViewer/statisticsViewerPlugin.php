@@ -94,13 +94,45 @@ class statisticsViewerPlugin extends BaseApplicationPlugin
 				)
 			);
 
-			$pa_menu_bar['statisticsViewer_menu'] = array(
-				'displayName' => _t('Statistiques'),
-				'navigation' => $va_menu_items
-			);
+			// The entry sits in the "Tools" menu shared by the IdéesCulture plugins (key
+			// idc_tools), created here when no other plugin or navigation file has.
+			// Set menu = statisticsViewer_menu in the configuration to get the former
+			// top-level "Statistiques" menu back.
+			$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');
+			if ($menu === 'statisticsViewer_menu') {
+				$pa_menu_bar['statisticsViewer_menu'] = array(
+					'displayName' => _t('Statistiques'),
+					'navigation' => $va_menu_items
+				);
+			} else {
+				if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = array('displayName' => (string)($this->opo_config->get('menu_label') ?: _t('Tools')), 'navigation' => array()); }
+				if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = array(); }
+				// The reports stay one level down, as a submenu of the single "Statistiques" entry.
+				// AppNavigation only links a submenu item that carries is_enabled.
+				foreach ($va_menu_items as $vs_key => $va_item) { $va_menu_items[$vs_key]['is_enabled'] = 1; }
+				$pa_menu_bar[$menu]['navigation']['statisticsViewer'] = array(
+					'displayName' => _t('Statistiques'),
+					'default' => $va_menu_items['NbFichesCataloguees']['default'],
+					'submenu' => array('type' => 'static', 'navigation' => $va_menu_items)
+				);
+			}
 		}
 
 		return $pa_menu_bar;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Left column of the screens of the plugin
+	 */
+	public function hookRenderWidgets($pa_widgets_config)
+	{
+		$pa_widgets_config['statisticsViewerInfo'] = array(
+			'domain' => array('module' => 'statisticsViewer', 'controller' => 'Statistics'),
+			'handler' => array('module' => 'statisticsViewer', 'controller' => 'Statistics', 'action' => 'Info', 'isplugin' => true),
+			'requires' => array(),
+			'parameters' => array()
+		);
+		return $pa_widgets_config;
 	}
 	# -------------------------------------------------------
 	/**

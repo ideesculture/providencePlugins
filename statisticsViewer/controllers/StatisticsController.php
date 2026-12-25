@@ -271,6 +271,17 @@ class StatisticsController extends ActionController
 		$this->render("repartition_emplacement_type_html.php");
 	}
 
+	/**
+	 * Left column: the icon of the plugin and the reports of the menu
+	 */
+	public function Info($pa_parameters) {
+		$this->view->setVar('reports', array(
+			'NbContributions' => 'Nombre de contributions',
+			'NbFichesCataloguees' => 'Nombre de fiches cataloguées'
+		));
+		return $this->render('widget_info_html.php', true);
+	}
+
 	public function NbContributions() {
 		$o_data = new Db();
 		$query = 'select ca_users.user_id, concat(user_name, " <small>(", fname, " ", lname,")</small>") as user_name_display, ca_objects.object_id, ca_objects.idno, ca_objects.deleted, ca_objects.type_id, ca_objects.status
