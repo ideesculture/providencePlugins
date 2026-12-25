@@ -7,8 +7,8 @@
 #smTimeline .smTag.smSoft { background: #b26a00; }
 #smTimeline .smTag.smPending { background: #ef6c00; animation: smPulse 1.6s ease-in-out infinite; }
 @keyframes smPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-#smTimeline .smHelp { position: absolute; top: 6px; right: 8px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; border: 1px solid #bbb; color: #777; font-size: 12px; cursor: pointer; background: #fff; }
-#smTimeline .smHelp:hover { border-color: #1b6f7a; color: #1b6f7a; }
+#smTimeline .smHelp { position: absolute; top: 6px; right: 8px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; border: 1px solid #bbb; color: #777; font-size: 12px; cursor: pointer; background: #fff; text-decoration: none; }
+#smTimeline .smHelp:hover { border-color: #1b6f7a; color: #1b6f7a; text-decoration: none; }
 #smTimeline .smSteps { display: flex; gap: 2px; align-items: stretch; }
 #smTimeline .smStep { flex: 1 1 0; min-width: 0; position: relative; padding: 6px 8px 6px 20px; font-size: 12px; line-height: 1.25; color: #fff; background: #b8bec3; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%, 11px 50%); display: flex; align-items: center; justify-content: center; text-align: center; min-height: 30px; }
 #smTimeline .smStep:first-child { clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%); padding-left: 10px; }
