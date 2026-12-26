@@ -6,6 +6,8 @@ $types = $this->getVar('types');
 $settings = $this->getVar('settings');
 $engine = $this->getVar('engine');
 $jobs = $this->getVar('jobs');
+$values = (array)$this->getVar('values');
+$v = fn($key, $default='') => $e(array_key_exists($key, $values) ? $values[$key] : $default);
 include(__DIR__.'/_style.php');
 ?>
 <div class="ctPage">
@@ -21,21 +23,21 @@ include(__DIR__.'/_style.php');
 	<div class="ctForm">
 		<div><label for="ctType"><?= $e(IdC::_t('Type')); ?></label>
 			<select name="type" id="ctType">
-<?php foreach ($types as $code => $name) { ?>				<option value="<?= $e($code); ?>" data-spine="<?= in_array($code, $this->getVar('spine_types'), true) ? 1 : 0; ?>"><?= $e($name); ?></option>
+<?php foreach ($types as $code => $name) { ?>				<option value="<?= $e($code); ?>"<?= (($values['type'] ?? '') === $code) ? ' selected' : ''; ?> data-spine="<?= in_array($code, $this->getVar('spine_types'), true) ? 1 : 0; ?>"><?= $e($name); ?></option>
 <?php } ?>
 			</select></div>
-		<div><label for="ctPrefix"><?= $e(IdC::_t('Prefix')); ?></label><input type="text" name="prefix" id="ctPrefix" maxlength="40" required></div>
-		<div><label for="ctStart"><?= $e(IdC::_t('First number')); ?></label><input type="number" name="start" id="ctStart" min="0" value="1" required></div>
-		<div><label for="ctQuantity"><?= $e(IdC::_t('Quantity')); ?></label><input type="number" name="quantity" id="ctQuantity" min="1" max="<?= (int)$settings['series_max']; ?>" value="10" required></div>
+		<div><label for="ctPrefix"><?= $e(IdC::_t('Prefix')); ?></label><input type="text" name="prefix" id="ctPrefix" maxlength="40" value="<?= $v('prefix'); ?>" required></div>
+		<div><label for="ctStart"><?= $e(IdC::_t('First number')); ?></label><input type="number" name="start" id="ctStart" min="0" value="<?= $v('start', 1); ?>" required></div>
+		<div><label for="ctQuantity"><?= $e(IdC::_t('Quantity')); ?></label><input type="number" name="quantity" id="ctQuantity" min="1" max="<?= (int)$settings['series_max']; ?>" value="<?= $v('quantity', 10); ?>" required></div>
 		<div class="ctWide ctMuted" id="ctPreview" data-digits="<?= (int)$settings['series_digits']; ?>" data-text="<?= $e(IdC::_t('The numbers will run from %1 to %2.', '%1', '%2')); ?>"></div>
-		<div><label for="ctHeight"><?= $e(IdC::_t('Height')); ?></label><input type="text" name="height" id="ctHeight"></div>
-		<div><label for="ctWidth"><?= $e(IdC::_t('Width')); ?></label><input type="text" name="width" id="ctWidth"></div>
-		<div><label for="ctDepth"><?= $e(IdC::_t('Depth')); ?></label><input type="text" name="depth" id="ctDepth"></div>
-		<div id="ctSpineBox"><label for="ctSpine"><?= $e(IdC::_t('Spine thickness')); ?> <span class="ctMuted">(<?= $e(IdC::_t('archive boxes only')); ?>)</span></label><input type="text" name="spine" id="ctSpine"></div>
+		<div><label for="ctHeight"><?= $e(IdC::_t('Height')); ?></label><input type="text" name="height" id="ctHeight" value="<?= $v('height'); ?>"></div>
+		<div><label for="ctWidth"><?= $e(IdC::_t('Width')); ?></label><input type="text" name="width" id="ctWidth" value="<?= $v('width'); ?>"></div>
+		<div><label for="ctDepth"><?= $e(IdC::_t('Depth')); ?></label><input type="text" name="depth" id="ctDepth" value="<?= $v('depth'); ?>"></div>
+		<div id="ctSpineBox"><label for="ctSpine"><?= $e(IdC::_t('Spine thickness')); ?></label><input type="text" name="spine" id="ctSpine" value="<?= $v('spine'); ?>"></div>
 		<div class="ctWide ctMuted"><?= $e(IdC::_t('Dimensions are optional. A number without unit is read in %1.', $settings['default_unit'])); ?></div>
 		<div class="ctWide"><label for="ctLocation"><?= $e(IdC::_t('Storage location')); ?></label>
 			<select name="location_id" id="ctLocation"><option value="0"><?= $e(IdC::_t('— none —')); ?></option>
-<?php foreach ($this->getVar('locations') as $location_id => $path) { ?>				<option value="<?= (int)$location_id; ?>"><?= $e($path); ?></option>
+<?php foreach ($this->getVar('locations') as $location_id => $path) { ?>				<option value="<?= (int)$location_id; ?>"<?= ((int)($values['location_id'] ?? 0) === (int)$location_id) ? ' selected' : ''; ?>><?= $e($path); ?></option>
 <?php } ?>
 			</select></div>
 		<div class="ctWide"><button type="submit" class="ctButton"><?= $e(IdC::_t('Create')); ?></button></div>

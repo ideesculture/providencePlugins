@@ -24,7 +24,8 @@ class ContenantsController extends ActionController {
 		$plugin_path = __CA_APP_DIR__.'/plugins/contenants';
 		$this->settings = contenantsPlugin::settings($plugin_path);
 		if (!$this->settings['enabled']) { throw new ApplicationException(_t('contenants is not enabled'), 404); }
-		if (!$this->request->isLoggedIn() || (!$this->can('create') && !$this->can('fill'))) { throw new ApplicationException(_t('Access denied'), 403); }
+		// what a container holds is shown to whoever may read the record; every other action asks for its own right
+		if (!$this->request->isLoggedIn()) { throw new ApplicationException(_t('Access denied'), 403); }
 		contenantsPlugin::loadTranslations($plugin_path);
 		if (!Contenants::installed()) { Contenants::install(); }
 		$this->engine = new Contenants($this->settings);
@@ -53,8 +54,17 @@ class ContenantsController extends ActionController {
 		});
 	}
 	# -------------------------------------------------------
-	private function need(string $what) : void {
-		if (!$this->can($what)) { throw new ApplicationException(_t('Access denied'), 403); }
+	/** False when the user lacks the right: the usual "access denied" screen is shown, the action stops there */
+	private function need(string $what) : bool {
+		if ($this->can($what)) { return true; }
+		$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
+		return false;
+	}
+	# -------------------------------------------------------
+	/** A record that no longer exists, or that the user may not read: said on the home screen, not as a fatal error */
+	private function unknown() : void {
+		$this->notify(IdC::_t('Unknown record.'), true);
+		$this->response->setRedirect(caNavUrl($this->request, '', '', ''));
 	}
 	# -------------------------------------------------------
 	/** A writing action runs on POST, with the security token of the session; checked here too, so that the plugin does not depend on the dispatcher of the fork */
@@ -91,8 +101,10 @@ class ContenantsController extends ActionController {
 		return $names;
 	}
 	# -------------------------------------------------------
-	public function Index() {
-		$this->need('create');
+	public function Index(?array $values=null) {
+		if (!$this->need('create')) { return; }
+		// after a refusal the form comes back as it was filled in
+		$this->view->setVar('values', is_array($values) ? $values : []);
 		$this->view->setVar('context', $this->context());
 		$this->view->setVar('types', $this->typeNames());
 		$this->view->setVar('spine_types', $this->settings['spine_types']);
@@ -104,7 +116,7 @@ class ContenantsController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Create() {
-		$this->need('create');
+		if (!$this->need('create')) { return; }
 		$this->requirePost();
 		$in = [];
 		foreach (['type', 'prefix', 'height', 'width', 'depth', 'spine', 'context_table'] as $key) { $in[$key] = (string)$this->request->getParameter($key, pString); }
@@ -113,6 +125,8 @@ class ContenantsController extends ActionController {
 		$back = ['context_table' => $in['context_table'], 'context_id' => $in['context_id']];
 		if (isset($check['error'])) {
 			$this->notify(IdC::_t('Nothing was created: %1', IdC::_t($check['error'], $check['arg'] ?? '')), true);
+			$this->Index($in);
+			return;
 		} else {
 			$params = $check['params'];
 			$job_id = $this->engine->addJob($params, (int)$this->request->getUserID());
@@ -147,13 +161,18 @@ class ContenantsController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Ranger() {
-		$this->need('fill');
+		if (!$this->need('fill')) { return; }
 		$records = $this->recordsToPutAway();
-		if (!sizeof($records['ids'])) { throw new ApplicationException(IdC::_t('Unknown record.'), 404); }
+		if (!sizeof($records['ids'])) { $this->unknown(); return; }
 		$search = trim((string)$this->request->getParameter('q', pString));
 		$this->view->setVar('records', $records);
 		$this->view->setVar('search', $search);
-		$this->view->setVar('containers', $this->engine->findContainers($search, 30, $records['context'][0] ?? null, (int)($records['context'][1] ?? 0)));
+		// a container is never offered as its own container
+		$containers = array_values(array_filter(
+			$this->engine->findContainers($search, 30 + sizeof($records['ids']), $records['context'][0] ?? null, (int)($records['context'][1] ?? 0)),
+			fn($container) => !in_array((int)$container['object_id'], $records['ids'], true)
+		));
+		$this->view->setVar('containers', array_slice($containers, 0, 30));
 		$this->view->setVar('types', $this->typeNames());
 		$this->view->setVar('type_ids', $this->engine->containerTypeIds());
 		$this->view->setVar('engine', $this->engine);
@@ -162,32 +181,38 @@ class ContenantsController extends ActionController {
 	}
 	# -------------------------------------------------------
 	public function Attach() {
-		$this->need('fill');
+		if (!$this->need('fill')) { return; }
 		$this->requirePost();
 		$records = $this->recordsToPutAway();
-		if (!sizeof($records['ids'])) { throw new ApplicationException(IdC::_t('Unknown record.'), 404); }
+		if (!sizeof($records['ids'])) { $this->unknown(); return; }
 		$back = $records['set'] ? ['set' => $records['set']['id']] : ['id' => $records['ids'][0]];
 		$t_container = $this->object((int)$this->request->getParameter('container_id', pInteger), true);
 		if (!$t_container || !$this->engine->isContainerType((int)$t_container->get('type_id'))) {
 			$this->notify(IdC::_t('Choose a container.'), true);
 		} else {
-			$result = $this->engine->attach($records['ids'], (int)$t_container->getPrimaryKey());
+			$result = $this->engine->attach($records['ids'], (int)$t_container->getPrimaryKey(), (bool)$this->request->getParameter('move', pInteger));
 			if ($result['added']) { $this->later(); }
-			$parts = [IdC::_t('%1 record(s) put into %2.', $result['added'], (string)$t_container->get('ca_objects.idno'))];
+			$parts = [];
+			if ($result['added']) { $parts[] = IdC::_t('%1 record(s) put into %2.', $result['added'], (string)$t_container->get('ca_objects.idno')); }
+			if ($result['left']) { $parts[] = IdC::_t('%1 taken out of the container it was in.', $result['left']); }
 			if ($result['already']) { $parts[] = IdC::_t('%1 was already there.', $result['already']); }
 			if ($result['refused']) { $parts[] = IdC::_t('A container cannot be put into itself or into what it holds.'); }
 			if (sizeof($result['errors'])) { $parts[] = join(' ; ', array_unique($result['errors'])); }
-			$this->notify(join(' ', $parts));
+			if (!sizeof($parts)) { $parts[] = IdC::_t('Nothing was put away.'); }
+			$this->notify(join(' ', $parts), !$result['added'] && !$result['already']);
 		}
 		$this->response->setRedirect(caNavUrl($this->request, 'contenants', 'Contenants', 'Ranger', $back));
 	}
 	# -------------------------------------------------------
 	public function Contenu() {
 		$t_container = $this->object((int)$this->request->getParameter('id', pInteger));
-		if (!$t_container || !$this->engine->isContainerType((int)$t_container->get('type_id'))) { throw new ApplicationException(IdC::_t('Unknown record.'), 404); }
+		if (!$t_container || !$this->engine->isContainerType((int)$t_container->get('type_id'))) { $this->unknown(); return; }
 		$id = (int)$t_container->getPrimaryKey();
 		$rows = [];
+		$hidden = 0;
 		foreach ($this->engine->contents($id) as $row) {
+			// a record the user may not read is counted, not shown
+			if (!$this->object((int)$row['object_id'])) { $hidden++; continue; }
 			$location = $this->engine->currentLocation((int)$row['object_id']);
 			$row['location'] = $location ? $this->engine->locationPath($location['location_id']) : '';
 			$row['inherited'] = $location && ($location['source_info'] === 'contenants:'.$id);
@@ -198,16 +223,17 @@ class ContenantsController extends ActionController {
 		$this->view->setVar('container_location', $location ? $this->engine->locationPath($location['location_id']) : '');
 		$this->view->setVar('queued', $this->engine->isQueued($id));
 		$this->view->setVar('rows', $rows);
+		$this->view->setVar('hidden', $hidden);
 		$this->view->setVar('can_fill', $this->can('fill') && $t_container->isSaveable($this->request));
 		$this->render('contenu_html.php');
 	}
 	# -------------------------------------------------------
 	public function Detach() {
-		$this->need('fill');
+		if (!$this->need('fill')) { return; }
 		$this->requirePost();
 		$t_container = $this->object((int)$this->request->getParameter('id', pInteger), true);
 		$t_object = $this->object((int)$this->request->getParameter('object_id', pInteger), true);
-		if (!$t_container || !$t_object) { throw new ApplicationException(IdC::_t('Unknown record.'), 404); }
+		if (!$t_container || !$t_object) { $this->unknown(); return; }
 		if ($this->engine->detach((int)$t_object->getPrimaryKey(), (int)$t_container->getPrimaryKey())) {
 			$this->notify(IdC::_t('Taken out of the container.'));
 		}

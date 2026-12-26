@@ -102,6 +102,9 @@ class contenantsPlugin extends BaseApplicationPlugin {
 				(new Contenants($settings))->runQueue($limit);
 			} catch (Throwable $e) {
 				caLogEvent('ERR', 'contenants: '.$e->getMessage(), 'contenantsPlugin::afterResponse');
+			} finally {
+				// another plugin may save the container again after this point (state recomputed after the response): the queue is then worked through once more
+				self::$s_after_response = false;
 			}
 		});
 	}
@@ -124,11 +127,16 @@ class contenantsPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
 	# Left column of the records
 	# -------------------------------------------------------
-	private static function line(string $text, string $detail, string $url='', string $button='', string $title='') : string {
+	/** One line of the left column: a text, and one or several buttons [url, label, title] */
+	private static function line(string $text, string $detail, array $buttons=[]) : string {
 		$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
+		$links = '';
+		foreach ($buttons as $button) {
+			$links .= "<a href='".$e($button[0])."' title='".$e($button[2] ?? '')."' style='padding:2px 8px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;text-decoration:none;'>".$e($button[1])."</a>";
+		}
 		return "<div class='contenants' style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:0;border-radius:3px;font-size:12px;line-height:1.3;'>"
 			."<span>".$e($text).($detail !== '' ? " <span style='opacity:.7'>".$detail."</span>" : '')."</span>"
-			.(($url !== '') ? "<a href='".$e($url)."' title='".$e($title)."' style='flex:none;padding:2px 8px;border-radius:3px;background:#1b6f7a;color:#fff;font-size:11px;text-decoration:none;'>".$e($button)."</a>" : '')
+			.(($links !== '') ? "<span style='flex:none;display:flex;gap:4px;'>".$links."</span>" : '')
 			."</div>";
 	}
 	# -------------------------------------------------------
@@ -142,7 +150,7 @@ class contenantsPlugin extends BaseApplicationPlugin {
 		$can_create = $o_request->user->canDoAction('can_create_contenants');
 		$can_fill = $o_request->user->canDoAction('can_fill_contenants');
 		$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-		$buf = '';
+		$buf = ''; $buttons = [];
 		try {
 			$o_engine = $this->engine();
 			if ($table === 'ca_objects') {
@@ -150,20 +158,19 @@ class contenantsPlugin extends BaseApplicationPlugin {
 				if ($is_container) {
 					$held = sizeof($o_engine->contentIds($id));
 					$buf .= self::line(IdC::_t('Holds'), '('.$e(IdC::_t('%1 record(s)', $held)).($o_engine->isQueued($id) ? ', '.$e(IdC::_t('update in progress')) : '').')',
-						caNavUrl($o_request, 'contenants', 'Contenants', 'Contenu', ['id' => $id]), IdC::_t('See'));
+						[[caNavUrl($o_request, 'contenants', 'Contenants', 'Contenu', ['id' => $id]), IdC::_t('See'), IdC::_t('What this container holds')]]);
 				}
 				foreach ($o_engine->containersOf($id) as $container) {
 					$buf .= self::line(IdC::_t('In'), "<a href='".$e(caEditorUrl($o_request, 'ca_objects', (int)$container['object_id']))."'>".$e($container['idno'])."</a>");
 				}
-				if ($can_fill) {
-					$buf .= self::line(IdC::_t('Containers'), '', caNavUrl($o_request, 'contenants', 'Contenants', 'Ranger', ['id' => $id]), IdC::_t('Put away'), IdC::_t('Put into a container'));
-				}
+				if ($can_fill) { $buttons[] = [caNavUrl($o_request, 'contenants', 'Contenants', 'Ranger', ['id' => $id]), IdC::_t('Put away'), IdC::_t('Put into a container')]; }
 			} elseif (($table === 'ca_sets') && $can_fill && ((int)$t_item->get('table_num') === (int)Datamodel::getTableNum('ca_objects'))) {
-				$buf .= self::line(IdC::_t('Containers'), '', caNavUrl($o_request, 'contenants', 'Contenants', 'Ranger', ['set' => $id]), IdC::_t('Put away'), IdC::_t('Put into a container'));
+				$buttons[] = [caNavUrl($o_request, 'contenants', 'Contenants', 'Ranger', ['set' => $id]), IdC::_t('Put away'), IdC::_t('Put into a container')];
 			}
 			if ($can_create && in_array($table, ['ca_objects', 'ca_collections'], true) && $o_engine->isContext($t_item)) {
-				$buf .= self::line(IdC::_t('Containers'), '', caNavUrl($o_request, 'contenants', 'Contenants', 'Index', ['context_table' => $table, 'context_id' => $id]), IdC::_t('Create'), IdC::_t('Create containers in series'));
+				$buttons[] = [caNavUrl($o_request, 'contenants', 'Contenants', 'Index', ['context_table' => $table, 'context_id' => $id]), IdC::_t('Create'), IdC::_t('Create containers in series')];
 			}
+			if (sizeof($buttons)) { $buf .= self::line(IdC::_t('Containers'), '', $buttons); }
 		} catch (Throwable $e2) {
 			caLogEvent('ERR', 'contenants: '.$e2->getMessage(), 'contenantsPlugin::hookAppendToEditorInspector');
 			return $pa_params;

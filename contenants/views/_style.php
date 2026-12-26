@@ -18,4 +18,11 @@
 .ctPage .ctSearch { display: flex; gap: 8px; max-width: 520px; margin: 10px 0; }
 .ctPage .ctTag { display: inline-block; padding: 1px 6px; border-radius: 3px; background: #eceff1; color: #455a64; font-size: 11px; }
 .ctPage .ctWait { color: #b26a00; }
+/* narrow screens: the number never breaks, the columns that repeat it or that can be read on the record are dropped */
+.ctPage .ctNumber { white-space: nowrap; }
+@media (max-width: 640px) {
+	.ctPage { padding: 10px 12px 30px 12px; }
+	.ctPage .ctNarrowHide { display: none; }
+	.ctPage th, .ctPage td { padding: 6px 5px; }
+}
 </style>

@@ -11,11 +11,14 @@ le suit, sans ressaisie.
   facultatives, emplacement facultatif. Les premiers contenants sont créés tout de suite, les
   suivants par la tâche de fond ; l'écran montre l'avancement de chaque série.
 - **Rangement** (bouton « Ranger » dans la colonne de gauche d'un objet ou d'un ensemble
-  d'objets) : choix d'un contenant par son numéro ou son nom. Une fiche peut être rangée dans
-  plusieurs contenants (un dossier réparti sur deux boîtes) ; un contenant peut en contenir un
-  autre, jamais lui-même ni ce qu'il contient.
+  d'objets) : choix d'un contenant par son numéro ou son nom. Une fiche déjà rangée ailleurs est
+  d'abord sortie de son ancien contenant ; la case « Sortir ces fiches du contenant où elles se
+  trouvent », cochée par défaut, se décoche pour une fiche répartie sur plusieurs contenants (un
+  dossier sur deux boîtes). Un contenant peut en contenir un autre, jamais lui-même ni ce qu'il
+  contient.
 - **Contenu** (bouton « Voir » sur un contenant) : les fiches contenues, leur emplacement, et un
-  bouton pour en sortir une.
+  bouton pour en sortir une. L'écran est ouvert à quiconque peut lire la fiche du contenant ; les
+  fiches que l'utilisateur ne peut pas lire sont comptées, pas listées.
 - **Emplacement recopié** : quand un contenant change d'emplacement, ou quand une fiche y est
   rangée, le contenu reçoit le même emplacement comme nouvelle entrée de son historique, quelques
   secondes après (ou au passage suivant de la tâche de fond). La recherche par emplacement et les
@@ -40,6 +43,17 @@ Le plugin ne crée ni type ni champ ; il les désigne par leur code dans sa conf
 
 Les dimensions se saisissent à la main, sur la série ou sur chaque contenant.
 
+Deux réglages de l'instance, hors du plugin, comptent pour lui :
+
+- **Déplacer un contenant depuis sa fiche** (bloc « Historique », bouton « Localiser ») suppose
+  que la politique d'historique d'`app.conf` nomme le type de relation à créer :
+  `trackingRelationshipType = related` dans l'élément `ca_storage_locations` de la politique (ou
+  la clé globale `object_storage_location_tracking_relationship_type`). Sans cela l'éditeur
+  enregistre sans rien écrire, pour toutes les fiches objet.
+- **Le bloc des objets liés** de l'écran des contenants gagne à être limité aux types de relation
+  `contenu_dans` et `related` : la liste livrée par le profil propose sinon deux « contient »
+  (celui-ci, et l'inverse de « fait partie de », qui ne déplace rien).
+
 ## Installation
 
 ```bash
@@ -58,11 +72,19 @@ ouverture d'un de ses écrans.
 | `can_create_contenants` | création en série, entrée du menu Outils |
 | `can_fill_contenants` | ranger une fiche dans un contenant, l'en sortir |
 
-Les écrans vérifient en plus que l'utilisateur peut lire, et pour ranger modifier, chaque fiche.
-Les actions qui écrivent ne s'exécutent qu'en POST avec le jeton de la session.
+Voir ce que contient un contenant ne demande aucun de ces deux droits : il suffit de pouvoir
+lire sa fiche. Les écrans vérifient en plus que l'utilisateur peut lire, et pour ranger modifier,
+chaque fiche. Les actions qui écrivent ne s'exécutent qu'en POST avec le jeton de la session. Les
+contenants créés par la tâche de fond sont inscrits au journal au nom de la personne qui a demandé
+la série.
 
 ## Limites connues
 
 - Pas de liste de modèles de contenants : les dimensions sont saisies.
 - Le calcul d'occupation des réserves (mètres linéaires, m³) n'est pas dans ce plugin.
 - Un contenant sans emplacement ne change rien à l'emplacement de son contenu.
+- Une fiche répartie sur plusieurs contenants prend l'emplacement du dernier contenant traité.
+- Un contenant supprimé n'est plus compté ni affiché ; ce qu'il contenait garde son dernier
+  emplacement.
+- L'entrée du menu Outils suit le cache du menu, propre à chaque session : après activation,
+  désactivation ou changement de droits, elle se met à jour à la connexion suivante.

@@ -13,13 +13,16 @@ include(__DIR__.'/_style.php');
 	<p class="ctIntro"><?= $e(IdC::_t('Location')); ?> : <strong><?= ($location !== '') ? $e($location) : $e(IdC::_t('no location yet')); ?></strong>
 <?php if ($this->getVar('queued')) { ?> <span class="ctWait">(<?= $e(IdC::_t('update in progress')); ?>)</span><?php } ?></p>
 	<p class="ctMuted"><?= $e(IdC::_t('What it holds takes the location of the container, a few moments after each move.')); ?></p>
-<?php if (!sizeof($rows)) { ?>
+<?php if ($hidden = (int)$this->getVar('hidden')) { ?>
+	<p class="ctMuted"><?= $e(IdC::_t('%1 record(s) you may not read are not listed.', $hidden)); ?></p>
+<?php } ?>
+<?php if (!sizeof($rows) && !$hidden) { ?>
 	<p><?= $e(IdC::_t('This container is empty.')); ?></p>
-<?php } else { ?>
+<?php } elseif (sizeof($rows)) { ?>
 	<table>
 		<tr><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Name')); ?></th><th><?= $e(IdC::_t('Location')); ?></th><th></th></tr>
 <?php foreach ($rows as $row) { ?>
-		<tr><td><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$row['object_id'])); ?>"><?= $e($row['idno']); ?></a></td>
+		<tr><td class="ctNumber"><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$row['object_id'])); ?>"><?= $e($row['idno']); ?></a></td>
 			<td><?= $e($row['name']); ?></td>
 			<td><?= ($row['location'] !== '') ? $e($row['location']) : "<span class='ctMuted'>".$e(IdC::_t('no location yet'))."</span>"; ?>
 				<?= $row['inherited'] ? " <span class='ctTag'>".$e(IdC::_t('from its container'))."</span>" : ''; ?></td>

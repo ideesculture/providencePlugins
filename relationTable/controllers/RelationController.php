@@ -253,8 +253,10 @@ class RelationController extends ActionController {
 				return $this->_json(['ok' => false, 'errors' => [_t('Invalid table %1', $table)]]);
 			}
 		}
-		$t_subject = Datamodel::getInstanceByTableName($subject, true);
-		$t_related = Datamodel::getInstanceByTableName($related, true);
+		// two separate instances: with the shared one, a relationship between two records of the same table
+		// loaded the related record over the subject and linked the record to itself
+		$t_subject = Datamodel::getInstanceByTableName($subject, false);
+		$t_related = Datamodel::getInstanceByTableName($related, false);
 		if (!$t_subject || !$t_related || !$subject_id || !$related_id || !$type_id || !$t_subject->load($subject_id) || !$t_related->load($related_id)) {
 			return $this->_json(['ok' => false, 'errors' => [_t('Invalid parameters')]]);
 		}

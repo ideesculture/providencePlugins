@@ -270,8 +270,8 @@ class Contenants {
 	 * Puts records into a container.
 	 * @return array ['added' => int, 'already' => int, 'refused' => int, 'errors' => string[]]
 	 */
-	public function attach(array $object_ids, int $container_id) : array {
-		$result = ['added' => 0, 'already' => 0, 'refused' => 0, 'errors' => []];
+	public function attach(array $object_ids, int $container_id, bool $move=false) : array {
+		$result = ['added' => 0, 'already' => 0, 'refused' => 0, 'left' => 0, 'errors' => []];
 		if (!$this->isContainer($container_id) || !$this->contentTypeId()) { $result['errors'][] = 'container'; return $result; }
 		$inside = array_flip($this->contentIds($container_id));
 		// a container never goes into itself, nor into something it holds
@@ -279,6 +279,12 @@ class Contenants {
 		foreach (array_unique(array_map('intval', $object_ids)) as $object_id) {
 			if (!$object_id) { continue; }
 			if (($object_id === $container_id) || isset($above[$object_id])) { $result['refused']++; continue; }
+			if ($move) {
+				// a record moved to another container leaves the one(s) it was in
+				foreach ($this->containersOf($object_id) as $other) {
+					if (((int)$other['object_id'] !== $container_id) && $this->detach($object_id, (int)$other['object_id'])) { $result['left']++; }
+				}
+			}
 			if (isset($inside[$object_id])) { $result['already']++; continue; }
 			$t_object = new ca_objects($object_id);
 			if (!$t_object->getPrimaryKey() || $t_object->get('deleted')) { continue; }
@@ -399,7 +405,8 @@ class Contenants {
 		$type = (string)($in['type'] ?? '');
 		if (!isset($types[$type])) { return ['error' => 'choose a type of container']; }
 		$prefix = trim((string)($in['prefix'] ?? ''));
-		if ($prefix === '' || !preg_match('/^[\p{L}\p{N} ._\/-]{1,40}$/u', $prefix)) { return ['error' => 'the prefix is required']; }
+		if ($prefix === '') { return ['error' => 'the prefix is required']; }
+		if (!preg_match('/^[\p{L}\p{N} ._\/-]{1,40}$/u', $prefix)) { return ['error' => 'the prefix takes letters, digits, spaces and . _ / - only (40 characters at most)']; }
 		$quantity = (int)($in['quantity'] ?? 0); $max = max(1, (int)$this->settings['series_max']);
 		if (($quantity < 1) || ($quantity > $max)) { return ['error' => 'the quantity must be between 1 and %1', 'arg' => $max]; }
 		$start = max(0, (int)($in['start'] ?? 1));
@@ -410,7 +417,11 @@ class Contenants {
 			if ($qr->nextRow()) { return ['error' => 'the number %1 is already used', 'arg' => (string)$qr->get('idno')]; }
 		}
 		$params = ['type' => $type, 'prefix' => $prefix, 'start' => $start, 'quantity' => $quantity, 'location_id' => 0, 'context_table' => '', 'context_id' => 0];
-		foreach (['height', 'width', 'depth', 'spine'] as $dimension) { $params[$dimension] = $this->length((string)($in[$dimension] ?? '')); }
+		foreach (['height', 'width', 'depth', 'spine'] as $dimension) {
+			$params[$dimension] = $this->length((string)($in[$dimension] ?? ''));
+			// a dimension that cannot be read is said, not dropped
+			if (($params[$dimension] === '') && (trim((string)($in[$dimension] ?? '')) !== '')) { return ['error' => 'the dimension %1 cannot be read (examples: 26, 33,5 cm, 0.1 m)', 'arg' => trim((string)$in[$dimension])]; }
+		}
 		if (!in_array($type, (array)$this->settings['spine_types'], true)) { $params['spine'] = ''; }
 		if ($location_id = (int)($in['location_id'] ?? 0)) {
 			$qr = $this->db->query("SELECT location_id FROM ca_storage_locations WHERE location_id = ? AND deleted = 0", [$location_id]);
@@ -461,6 +472,9 @@ class Contenants {
 		if (!isset($types[$params['type']])) { return 'unknown type'; }
 		$number = $this->number((string)$params['prefix'], $n);
 		$locale_id = (int)ca_locales::getDefaultCataloguingLocaleID();
+		// created by the background task, the record is still logged under the name of who asked for the series
+		$previous_user = $GLOBALS['AUTH_CURRENT_USER_ID'] ?? null;
+		if (!$previous_user && $user_id) { $GLOBALS['AUTH_CURRENT_USER_ID'] = $user_id; }
 		self::$writing = true;
 		try {
 			// a fresh instance each time: a reused one loses values every other record
@@ -490,6 +504,7 @@ class Contenants {
 			return $number.': '.$e->getMessage();
 		} finally {
 			self::$writing = false;
+			$GLOBALS['AUTH_CURRENT_USER_ID'] = $previous_user;
 		}
 		return null;
 	}

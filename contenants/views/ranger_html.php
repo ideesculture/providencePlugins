@@ -17,11 +17,13 @@ include(__DIR__.'/_style.php');
 	<h2><?= $e(IdC::_t('Object(s) to put away')); ?><?= $records['set'] ? ' — '.$e(IdC::_t('Set')).' « '.$e($records['set']['label']).' »' : ''; ?></h2>
 	<table>
 		<tr><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Name')); ?></th><th><?= $e(IdC::_t('In')); ?></th></tr>
-<?php foreach (array_slice($records['rows'], 0, 200) as $t_object) {
+<?php $already_in = false;
+	foreach (array_slice($records['rows'], 0, 200) as $t_object) {
 		$in = array_map(fn($c) => "<a href='".$e(caEditorUrl($this->request, 'ca_objects', (int)$c['object_id']))."'>".$e($c['idno'])."</a>", $engine->containersOf((int)$t_object->getPrimaryKey()));
+		if (sizeof($in)) { $already_in = true; }
 ?>
-		<tr><td><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$t_object->getPrimaryKey())); ?>"><?= $e($t_object->get('ca_objects.idno')); ?></a></td>
-			<td><?= $e($t_object->getLabelForDisplay()); ?></td><td><?= join(', ', $in); ?></td></tr>
+		<tr><td class="ctNumber"><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$t_object->getPrimaryKey())); ?>"><?= $e($t_object->get('ca_objects.idno')); ?></a></td>
+			<td><?= $e($t_object->getLabelForDisplay()); ?></td><td class="ctNumber"><?= join(', ', $in); ?></td></tr>
 <?php } ?>
 	</table>
 
@@ -37,17 +39,21 @@ include(__DIR__.'/_style.php');
 	<?= caFormTag($this->request, 'Attach', 'ctAttach', 'contenants/Contenants', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]); ?>
 	<?= $records['set'] ? caHTMLHiddenInput('set', ['value' => (int)$records['set']['id']]) : caHTMLHiddenInput('id', ['value' => (int)$records['ids'][0]]); ?>
 	<table>
-		<tr><th></th><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Name')); ?></th><th><?= $e(IdC::_t('Type')); ?></th><th><?= $e(IdC::_t('Holds')); ?></th><th><?= $e(IdC::_t('Location')); ?></th></tr>
+		<tr><th></th><th><?= $e(IdC::_t('Number')); ?></th><th class="ctNarrowHide"><?= $e(IdC::_t('Name')); ?></th><th class="ctNarrowHide"><?= $e(IdC::_t('Type')); ?></th><th><?= $e(IdC::_t('Holds')); ?></th><th><?= $e(IdC::_t('Location')); ?></th></tr>
 <?php foreach ($containers as $i => $container) {
 		$location = $engine->currentLocation((int)$container['object_id']);
 ?>
 		<tr><td><input type="radio" name="container_id" id="ctC<?= (int)$container['object_id']; ?>" value="<?= (int)$container['object_id']; ?>"<?= (sizeof($containers) === 1) ? ' checked' : ''; ?>></td>
-			<td><label for="ctC<?= (int)$container['object_id']; ?>"><?= $e($container['idno']); ?></label></td><td><?= $e($container['name']); ?></td>
-			<td><?= $e($types[$type_codes[(int)$container['type_id']] ?? ''] ?? ''); ?></td>
+			<td class="ctNumber"><label for="ctC<?= (int)$container['object_id']; ?>"><?= $e($container['idno']); ?></label></td><td class="ctNarrowHide"><?= $e($container['name']); ?></td>
+			<td class="ctNarrowHide"><?= $e($types[$type_codes[(int)$container['type_id']] ?? ''] ?? ''); ?></td>
 			<td><?= $e(IdC::_t('%1 record(s)', (int)$container['held'])); ?></td>
 			<td><?= $location ? $e($engine->locationPath($location['location_id'])) : "<span class='ctMuted'>".$e(IdC::_t('no location yet'))."</span>"; ?></td></tr>
 <?php } ?>
 	</table>
+<?php if ($already_in) { ?>
+	<p><label><input type="checkbox" name="move" value="1" checked> <?= $e(IdC::_t('Take the records out of the container they are in now')); ?></label>
+		<span class="ctMuted"> — <?= $e(IdC::_t('untick for a record spread over several containers')); ?></span></p>
+<?php } ?>
 	<p><button type="submit" class="ctButton"><?= $e(IdC::_t('Put into the chosen container')); ?></button></p>
 	</form>
 <?php } ?>
