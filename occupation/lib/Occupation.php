@@ -35,8 +35,14 @@ class Occupation {
 	# -------------------------------------------------------
 	public static function installed() : bool {
 		if (self::$installed === null) {
-			$qr = (new Db())->query("SHOW TABLES LIKE '".self::VALUES."'");
+			$o_db = new Db();
+			$qr = $o_db->query("SHOW TABLES LIKE '".self::VALUES."'");
 			self::$installed = (bool)$qr->nextRow();
+			// columns added after the first version
+			if (self::$installed) {
+				$qr = $o_db->query("SHOW COLUMNS FROM ".self::VALUES." LIKE 'loose_ml'");
+				if (!$qr->nextRow()) { $o_db->query("ALTER TABLE ".self::VALUES." ADD COLUMN loose_ml DOUBLE NOT NULL DEFAULT 0, ADD COLUMN loose_records INT UNSIGNED NOT NULL DEFAULT 0"); }
+			}
 		}
 		return self::$installed;
 	}
@@ -46,7 +52,8 @@ class Occupation {
 		// location_id 0 of the values table keeps the time of the last full pass
 		$o_db->query("CREATE TABLE IF NOT EXISTS ".self::VALUES." (
 			location_id INT UNSIGNED NOT NULL PRIMARY KEY, direct_ml DOUBLE NOT NULL DEFAULT 0, direct_m3 DOUBLE NOT NULL DEFAULT 0,
-			containers INT UNSIGNED NOT NULL DEFAULT 0, computed_at INT UNSIGNED NOT NULL DEFAULT 0
+			containers INT UNSIGNED NOT NULL DEFAULT 0, computed_at INT UNSIGNED NOT NULL DEFAULT 0,
+			loose_ml DOUBLE NOT NULL DEFAULT 0, loose_records INT UNSIGNED NOT NULL DEFAULT 0
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 		$o_db->query("CREATE TABLE IF NOT EXISTS ".self::DIRTY." (location_id INT UNSIGNED NOT NULL PRIMARY KEY, queued_at INT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 		$o_db->query("CREATE TABLE IF NOT EXISTS ".self::UNMEASURED." (
@@ -128,6 +135,80 @@ class Occupation {
 			ORDER BY (x.sdatetime IS NULL), x.sdatetime DESC, x.relation_id DESC LIMIT 2
 		", [$object_id, $rel]);
 		return array_values(array_unique(array_map('intval', $qr->getAllFieldValues('location_id') ?: [])));
+	}
+	# -------------------------------------------------------
+	# Linear metres kept out of boxes (archives)
+	# -------------------------------------------------------
+	/** @return int[] ids of the object types that may carry linear metres kept out of boxes */
+	public function looseTypeIds() : array {
+		static $cache = [];
+		$key = join(',', $this->settings['loose_types']);
+		if (!isset($cache[$key])) {
+			$cache[$key] = [];
+			foreach ($this->settings['loose_types'] as $code) { if ($id = (int)caGetListItemID('object_types', $code)) { $cache[$key][] = $id; } }
+		}
+		return ($this->elementId($this->settings['loose_element']) > 0) ? $cache[$key] : [];
+	}
+	# -------------------------------------------------------
+	public function isLooseType(int $type_id) : bool { return in_array($type_id, $this->looseTypeIds(), true); }
+	# -------------------------------------------------------
+	/**
+	 * Records that count for their linear metres kept out of boxes: object_id => metres.
+	 * The figure of a level includes the levels below it: a record whose fonds, or any level above,
+	 * carries a figure is left out, so that the same metres are never counted twice.
+	 */
+	public function looseRecords() : array {
+		if (!sizeof($types = $this->looseTypeIds())) { return []; }
+		$qr = $this->db->query("
+			SELECT o.object_id, o.parent_id, MAX(COALESCE(v.value_decimal1, 0)) metres FROM ca_objects o
+			INNER JOIN ca_attributes a ON a.row_id = o.object_id AND a.table_num = 57
+			INNER JOIN ca_attribute_values v ON v.attribute_id = a.attribute_id AND v.element_id = ?
+			WHERE o.deleted = 0 AND o.type_id IN (?) GROUP BY o.object_id HAVING metres > 0
+		", [$this->elementId($this->settings['loose_element']), $types]);
+		$with = [];
+		while ($qr->nextRow()) { $with[(int)$qr->get('object_id')] = ['parent_id' => (int)$qr->get('parent_id'), 'metres' => (float)$qr->get('metres')]; }
+		if (!sizeof($with)) { return []; }
+		// parents of the records, level by level, to find a figure above
+		$parents = array_map(fn($r) => $r['parent_id'], $with);
+		$todo = array_values(array_unique(array_filter($parents))); $guard = 0;
+		while (sizeof($todo) && ($guard++ < 30)) {
+			$qr = $this->db->query("SELECT object_id, parent_id FROM ca_objects WHERE object_id IN (?)", [$todo]);
+			$todo = [];
+			while ($qr->nextRow()) { $id = (int)$qr->get('object_id'); if (!isset($parents[$id])) { $parents[$id] = (int)$qr->get('parent_id'); if ($parents[$id] && !isset($parents[$parents[$id]])) { $todo[] = $parents[$id]; } } }
+			$todo = array_values(array_unique($todo));
+		}
+		$out = [];
+		foreach ($with as $id => $row) {
+			$above = $row['parent_id']; $covered = false; $guard = 0;
+			while ($above && ($guard++ < 30)) { if (isset($with[$above])) { $covered = true; break; } $above = $parents[$above] ?? 0; }
+			if (!$covered) { $out[$id] = $row['metres']; }
+		}
+		return $out;
+	}
+	# -------------------------------------------------------
+	/** Where the records counted for their linear metres are: ['at' => location_id => [object_id => metres], 'nowhere' => [object_id => metres]] */
+	public function looseByLocation() : array {
+		$out = ['at' => [], 'nowhere' => []];
+		if (!sizeof($records = $this->looseRecords())) { return $out; }
+		$where = [];
+		if ($rel = $this->locationTypeId()) {
+			$qr = $this->db->query("SELECT x.object_id, x.location_id FROM ca_objects_x_storage_locations x WHERE x.object_id IN (?) AND x.type_id = ? AND ".$this->latestEntry(), [array_keys($records), $rel]);
+			while ($qr->nextRow()) { $where[(int)$qr->get('object_id')] = (int)$qr->get('location_id'); }
+		}
+		foreach ($records as $id => $metres) { if (isset($where[$id])) { $out['at'][$where[$id]][$id] = $metres; } else { $out['nowhere'][$id] = $metres; } }
+		return $out;
+	}
+	# -------------------------------------------------------
+	/** Records with linear metres out of boxes and no storage location: [[object_id, idno, name, metres], ...] */
+	public function looseWithoutLocation(int $limit=200) : array {
+		if (!sizeof($nowhere = $this->looseByLocation()['nowhere'])) { return []; }
+		$qr = $this->db->query("
+			SELECT o.object_id, o.idno, l.name FROM ca_objects o LEFT JOIN ca_object_labels l ON l.object_id = o.object_id AND l.is_preferred = 1
+			WHERE o.object_id IN (?) GROUP BY o.object_id ORDER BY o.idno LIMIT ".max(1, $limit)
+		, [array_keys($nowhere)]);
+		$out = [];
+		while ($qr->nextRow()) { $id = (int)$qr->get('object_id'); $out[] = ['object_id' => $id, 'idno' => (string)$qr->get('idno'), 'name' => (string)$qr->get('name'), 'metres' => $nowhere[$id]]; }
+		return $out;
 	}
 	# -------------------------------------------------------
 	/** Among these objects, those that sit in a container: id => true */
@@ -213,14 +294,17 @@ class Occupation {
 	# Computation
 	# -------------------------------------------------------
 	/** Recomputes what is kept directly in one location */
-	public function compute(int $location_id) : void {
+	public function compute(int $location_id, ?array $loose=null) : void {
 		if ($location_id <= 0) { return; }
+		$loose = ($loose ?? $this->looseByLocation())['at'][$location_id] ?? [];
 		$containers = $this->containersAt($location_id);
 		// a container that sits in another one is counted through it, or not at all
 		$held = $this->held($containers);
 		$top = array_values(array_filter($containers, fn($id) => !isset($held[$id])));
 		$measure = $this->measure($top);
-		$this->db->query("REPLACE INTO ".self::VALUES." (location_id, direct_ml, direct_m3, containers, computed_at) VALUES (?, ?, ?, ?, ?)", [$location_id, $measure['ml'], $measure['m3'], sizeof($containers), time()]);
+		// linear metres kept out of boxes add to the spines; they are also kept apart, to be shown
+		$this->db->query("REPLACE INTO ".self::VALUES." (location_id, direct_ml, direct_m3, containers, computed_at, loose_ml, loose_records) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			[$location_id, $measure['ml'] + array_sum($loose), $measure['m3'], sizeof($containers), time(), array_sum($loose), sizeof($loose)]);
 		$this->db->query("DELETE FROM ".self::UNMEASURED." WHERE location_id = ?", [$location_id]);
 		foreach ($measure['unmeasured'] as $unit => $ids) {
 			foreach (array_unique($ids) as $id) { $this->db->query("INSERT IGNORE INTO ".self::UNMEASURED." (location_id, object_id, unit) VALUES (?, ?, ?)", [$location_id, $id, $unit]); }
@@ -240,10 +324,11 @@ class Occupation {
 	public function runDirty(int $limit) : int {
 		if (!self::installed()) { return 0; }
 		$qr = $this->db->query("SELECT location_id FROM ".self::DIRTY." ORDER BY queued_at, location_id LIMIT ".max(1, $limit));
-		$done = 0;
+		$done = 0; $loose = null;
 		foreach (array_map('intval', $qr->getAllFieldValues('location_id') ?: []) as $location_id) {
+			$loose = $loose ?? $this->looseByLocation();
 			$this->db->query("DELETE FROM ".self::DIRTY." WHERE location_id = ?", [$location_id]);
-			$this->compute($location_id);
+			$this->compute($location_id, $loose);
 			$done++;
 		}
 		return $done;
@@ -263,6 +348,15 @@ class Occupation {
 		$differ = [];
 		foreach ($live as $id => $count) { if (($stored[$id] ?? 0) !== $count) { $differ[] = $id; } }
 		foreach ($stored as $id => $count) { if ($count && !isset($live[$id])) { $differ[] = $id; } }
+		// same check for the linear metres kept out of boxes: a figure typed on a fonds changes what its files count for
+		$loose = $this->looseByLocation()['at'];
+		$qr = $this->db->query("SELECT location_id, loose_ml, loose_records FROM ".self::VALUES." WHERE location_id > 0");
+		while ($qr->nextRow()) {
+			$id = (int)$qr->get('location_id'); $now = $loose[$id] ?? [];
+			if ((sizeof($now) !== (int)$qr->get('loose_records')) || (abs(array_sum($now) - (float)$qr->get('loose_ml')) > 0.0005)) { $differ[] = $id; }
+			unset($loose[$id]);
+		}
+		foreach (array_keys($loose) as $id) { $differ[] = $id; }
 		self::flag($differ);
 		return sizeof($differ);
 	}
@@ -271,7 +365,8 @@ class Occupation {
 	public function runAll() : int {
 		$qr = $this->db->query("SELECT location_id FROM ca_storage_locations WHERE deleted = 0");
 		$ids = array_map('intval', $qr->getAllFieldValues('location_id') ?: []);
-		foreach ($ids as $id) { $this->compute($id); }
+		$loose = $this->looseByLocation();
+		foreach ($ids as $id) { $this->compute($id, $loose); }
 		// rows of locations that no longer exist
 		$this->db->query("DELETE v FROM ".self::VALUES." v LEFT JOIN ca_storage_locations s ON s.location_id = v.location_id AND s.deleted = 0 WHERE v.location_id > 0 AND s.location_id IS NULL");
 		$this->db->query("DELETE u FROM ".self::UNMEASURED." u LEFT JOIN ca_storage_locations s ON s.location_id = u.location_id AND s.deleted = 0 WHERE s.location_id IS NULL");
@@ -304,7 +399,7 @@ class Occupation {
 		");
 		while ($qr->nextRow()) {
 			$nodes[(int)$qr->get('location_id')] = ['id' => (int)$qr->get('location_id'), 'parent_id' => (int)$qr->get('parent_id'), 'name' => (string)$qr->get('name'), 'children' => [],
-				'own_unit' => '', 'own_capacity' => null, 'direct_ml' => 0.0, 'direct_m3' => 0.0, 'direct_unmeasured' => ['ml' => 0, 'm3' => 0], 'containers' => 0, 'computed_at' => 0];
+				'own_unit' => '', 'own_capacity' => null, 'direct_ml' => 0.0, 'direct_m3' => 0.0, 'direct_unmeasured' => ['ml' => 0, 'm3' => 0], 'containers' => 0, 'computed_at' => 0, 'loose_ml' => 0.0];
 		}
 		foreach ($nodes as $id => $node) { if (isset($nodes[$node['parent_id']])) { $nodes[$node['parent_id']]['children'][] = $id; } }
 		// unit and capacity typed on the locations
@@ -332,6 +427,7 @@ class Occupation {
 				$id = (int)$qr->get('location_id'); if (!isset($nodes[$id])) { continue; }
 				$nodes[$id]['direct_ml'] = (float)$qr->get('direct_ml'); $nodes[$id]['direct_m3'] = (float)$qr->get('direct_m3');
 				$nodes[$id]['containers'] = (int)$qr->get('containers'); $nodes[$id]['computed_at'] = (int)$qr->get('computed_at');
+				$nodes[$id]['loose_ml'] = (float)$qr->get('loose_ml');
 			}
 			$qr = $this->db->query("SELECT location_id, unit, COUNT(*) c FROM ".self::UNMEASURED." GROUP BY location_id, unit");
 			while ($qr->nextRow()) { $id = (int)$qr->get('location_id'); if (isset($nodes[$id])) { $nodes[$id]['direct_unmeasured'][(string)$qr->get('unit')] = (int)$qr->get('c'); } }
@@ -345,6 +441,7 @@ class Occupation {
 			$node['mixed'] = false;
 			$node['occupied'] = ($unit !== '') ? $node['direct_'.$unit] : 0.0;
 			$node['unmeasured'] = ($unit !== '') ? $node['direct_unmeasured'][$unit] : 0;
+			$node['loose'] = ($unit === 'ml') ? $node['loose_ml'] : 0.0;
 			$with = 0; $partial = 0; $sum = 0.0; $counted = 0;
 			if ($depth < 30) {
 				foreach ($node['children'] as $child_id) {
@@ -354,7 +451,7 @@ class Occupation {
 					$node['computed_at'] = max($node['computed_at'], $child['computed_at']);
 					// a level that gathers linear and cubic metres has no total of its own
 					if (($child['unit'] !== $unit) || $child['mixed']) { if (($child['unit'] !== '') || $child['mixed']) { $node['mixed'] = true; } continue; }
-					$node['occupied'] += $child['occupied']; $node['unmeasured'] += $child['unmeasured'];
+					$node['occupied'] += $child['occupied']; $node['unmeasured'] += $child['unmeasured']; $node['loose'] += $child['loose'];
 					$counted++;
 					if (in_array($child['capacity_state'], ['own', 'sum'], true)) { $with++; $sum += $child['capacity']; }
 					elseif ($child['capacity_state'] === 'partial') { $partial++; }	// "some capacity below", never a complete one

@@ -30,6 +30,17 @@ print OccupationView::style();
 	</ul>
 <?php } ?>
 
+<?php if (sizeof($nowhere = (array)$this->getVar('nowhere'))) { ?>
+	<h2><?= $e(IdC::_t('Linear metres out of boxes without a storage location (%1)', sizeof($nowhere))); ?></h2>
+	<p class="ocMuted"><?= $e(IdC::_t('These records carry linear metres kept out of boxes but no storage location: the metres are counted nowhere.')); ?></p>
+	<table>
+		<tr><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Name')); ?></th><th><?= $e(IdC::_t('Out of boxes')); ?></th></tr>
+<?php foreach ($nowhere as $row) { ?>
+		<tr><td><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$row['object_id'])); ?>"><?= $e($row['idno']); ?></a></td><td><?= $e($row['name']); ?></td><td><?= $e(OccupationView::quantity((float)$row['metres'], 'ml')); ?></td></tr>
+<?php } ?>
+	</table>
+<?php } ?>
+
 	<h2><?= $e(IdC::_t('All storage locations')); ?></h2>
 <?php if (!sizeof($top = Occupation::top($nodes))) { ?>
 	<p><?= $e(IdC::_t('No storage location.')); ?></p>

@@ -47,6 +47,13 @@ class OccupationController extends ActionController {
 		$this->view->setVar('waiting', $this->engine->dirtyCount());
 		$this->view->setVar('can_recompute', (bool)$this->request->user->canDoAction('can_recompute_occupation'));
 		$this->view->setVar('settings', $this->settings);
+		// linear metres typed on a record that has no storage location: they are counted nowhere
+		$nowhere = [];
+		foreach ($this->engine->looseWithoutLocation() as $row) {
+			$t_object = new ca_objects($row['object_id']);
+			if ($t_object->getPrimaryKey() && $t_object->isReadable($this->request)) { $nowhere[] = $row; }
+		}
+		$this->view->setVar('nowhere', $nowhere);
 		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------

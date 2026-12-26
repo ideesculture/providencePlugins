@@ -67,6 +67,7 @@ class OccupationView {
 			$parts[] = $e(IdC::_t('%1 taken', self::quantity($node['occupied'], $node['unit'])));
 			$parts[] = "<span class='ocMuted'>".$e(($node['capacity_state'] === 'partial') ? IdC::_t('partial capacity (%1 of the %2 levels below filled in): no rate', $node['with_capacity'], $node['of']) : IdC::_t('capacity not filled in'))."</span>";
 		}
+		if (($node['loose'] ?? 0) > 0) { $parts[] = self::e(IdC::_t('of which %1 out of boxes', self::quantity($node['loose'], 'ml'))); }
 		if ($node['unmeasured'] > 0) {
 			$parts[] = "<a href='".$e(caNavUrl($request, 'occupation', 'Occupation', 'Unmeasured', ['id' => $node['id']]))."'>".$e(IdC::_t('plus %1 container(s) without measure', $node['unmeasured']))."</a>";
 		}

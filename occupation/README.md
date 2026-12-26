@@ -38,7 +38,18 @@ Sur un contenant : l'épaisseur du dos (ml), ou hauteur, largeur et profondeur (
   profondeur, pas de hauteur, rien dessus) compte pour zéro et n'est pas signalée.
 - `exclusion_element` et `exclusion_values` écartent les contenants qui ne prennent plus de place
   (un contenant versé, par exemple).
-- Seuls les contenants sont mesurés : un objet rangé directement sur une tablette ne compte pas.
+- Hors contenants, seul le **métrage hors boîte** des archives compte (voir ci-dessous) : un objet
+  rangé directement sur une tablette ne compte pas.
+
+**Métrage hors boîte (archives)**
+
+- Un champ nombre, en mètres linéaires, saisi sur un fonds ou un dossier pour la part qui n'est
+  pas en boîte (`loose_element`, `loose_types`).
+- Il s'ajoute, en ml, à l'emplacement courant de la fiche. L'écran le distingue : « dont 0,5 ml
+  hors boîte ».
+- **Une seule source par fonds** : le chiffre d'un niveau englobe les niveaux inférieurs. Quand un
+  fonds (ou tout niveau supérieur) porte un chiffre, ceux de ses dossiers ne sont pas comptés.
+- Une fiche chiffrée sans emplacement n'est comptée nulle part : l'écran la liste à part.
 
 ## Écrans
 
@@ -76,7 +87,9 @@ Le plugin est **désactivé par défaut** : créer `conf/local/occupation.conf` 
 créées à la première ouverture de l'écran ou au premier passage de la tâche de fond.
 
 Le profil doit porter, sur les emplacements, un champ nombre (`occ_capacite`) et un champ liste
-(`occ_unite`, valeurs `ml` et `m3`) ; leurs codes se règlent dans la configuration.
+(`occ_unite`, valeurs `ml` et `m3`) ; leurs codes se règlent dans la configuration. Pour le métrage hors
+boîte : un champ nombre sur les types fonds et dossier (`arch_metrage_hb`), et le bloc d'historique
+d'emplacement sur leur écran de saisie.
 
 ## Droits
 
@@ -87,7 +100,9 @@ Le profil doit porter, sur les emplacements, un champ nombre (`occ_capacite`) et
 
 ## Limites connues
 
-- Pas de prévision (entrées annoncées, sorties prévues) ni de métrage hors boîte : lots suivants.
+- Pas de prévision (entrées annoncées, sorties prévues) : lot suivant.
+- Le chiffre saisi sur un fonds change ce que comptent ses dossiers à leur propre emplacement :
+  cet effet est pris en compte au passage suivant de la tâche de fond (trois minutes au plus).
 - Pas de recherche d'une place libre, une seule jauge par emplacement.
 - La jauge n'apparaît pas dans le navigateur d'emplacements de CollectiveAccess, seulement sur
   l'écran du plugin et sur la fiche.

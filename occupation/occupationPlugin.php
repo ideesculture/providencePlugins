@@ -38,6 +38,7 @@ class occupationPlugin extends BaseApplicationPlugin {
 			'container_types' => $list('container_types'), 'content_relationship' => $scalar('content_relationship'), 'location_relationship' => $scalar('location_relationship'),
 			'dimension_elements' => array_map('strval', $assoc('dimension_elements')), 'spine_element' => $scalar('spine_element'),
 			'exclusion_element' => $scalar('exclusion_element'), 'exclusion_values' => $list('exclusion_values'),
+			'loose_element' => $scalar('loose_element'), 'loose_types' => $list('loose_types'),
 			'capacity_element' => $scalar('capacity_element'), 'unit_element' => $scalar('unit_element'),
 			'unit_codes' => ['ml' => $units['ml'] ?? 'ml', 'm3' => $units['m3'] ?? 'm3'],
 			'warning_threshold' => (float)($scalar('warning_threshold') ?: 75), 'alert_threshold' => (float)($scalar('alert_threshold') ?: 90),
@@ -67,9 +68,10 @@ class occupationPlugin extends BaseApplicationPlugin {
 			$o_engine = new Occupation($settings);
 			$table = $instance->tableName();
 			$locations = [];
+			// containers, and the records that may carry linear metres kept out of boxes
 			$container = function(int $object_id) use ($o_engine) : bool {
 				$qr = (new Db())->query("SELECT type_id FROM ca_objects WHERE object_id = ?", [$object_id]);
-				return $qr->nextRow() && $o_engine->isContainerType((int)$qr->get('type_id'));
+				return $qr->nextRow() && ($o_engine->isContainerType((int)$qr->get('type_id')) || $o_engine->isLooseType((int)$qr->get('type_id')));
 			};
 			if ($table === 'ca_objects_x_storage_locations') {
 				// a container arrives: the location it comes from and the one it goes to
@@ -84,7 +86,7 @@ class occupationPlugin extends BaseApplicationPlugin {
 				$locations = [(int)$instance->getPrimaryKey()];
 			} elseif ($table === 'ca_objects') {
 				// its measures may have been edited
-				if ($o_engine->isContainerType((int)$instance->get('type_id'))) { $locations = array_slice($o_engine->lastLocations((int)$instance->getPrimaryKey()), 0, 1); }
+				if ($o_engine->isContainerType((int)$instance->get('type_id')) || $o_engine->isLooseType((int)$instance->get('type_id'))) { $locations = array_slice($o_engine->lastLocations((int)$instance->getPrimaryKey()), 0, 1); }
 			}
 			if (sizeof($locations)) { Occupation::flag($locations); $this->afterResponse(); }
 		} catch (Throwable $e) {
