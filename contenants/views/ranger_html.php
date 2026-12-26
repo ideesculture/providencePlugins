@@ -17,15 +17,24 @@ include(__DIR__.'/_style.php');
 	<h2><?= $e(IdC::_t('Object(s) to put away')); ?><?= $records['set'] ? ' — '.$e(IdC::_t('Set')).' « '.$e($records['set']['label']).' »' : ''; ?></h2>
 	<table>
 		<tr><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Name')); ?></th><th><?= $e(IdC::_t('In')); ?></th></tr>
-<?php $already_in = false;
-	foreach (array_slice($records['rows'], 0, 200) as $t_object) {
-		$in = array_map(fn($c) => "<a href='".$e(caEditorUrl($this->request, 'ca_objects', (int)$c['object_id']))."'>".$e($c['idno'])."</a>", $engine->containersOf((int)$t_object->getPrimaryKey()));
-		if (sizeof($in)) { $already_in = true; }
+<?php $already_in = false; $listed = 200;
+	foreach ($records['rows'] as $i => $t_object) {
+		$held_in = $engine->containersOf((int)$t_object->getPrimaryKey());
+		if (sizeof($held_in)) { $already_in = true; }
+		// a long set is put away whole, only its first records are listed
+		if ($i >= $listed) { continue; }
+		$in = array_map(fn($c) => "<a href='".$e(caEditorUrl($this->request, 'ca_objects', (int)$c['object_id']))."'>".$e($c['idno'])."</a>", $held_in);
 ?>
 		<tr><td class="ctNumber"><a href="<?= $e(caEditorUrl($this->request, 'ca_objects', (int)$t_object->getPrimaryKey())); ?>"><?= $e($t_object->get('ca_objects.idno')); ?></a></td>
 			<td><?= $e($t_object->getLabelForDisplay()); ?></td><td class="ctNumber"><?= join(', ', $in); ?></td></tr>
 <?php } ?>
 	</table>
+<?php if (sizeof($records['rows']) > $listed) { ?>
+	<p class="ctMuted"><?= $e(IdC::_t('%1 records will be put away; the first %2 are listed.', sizeof($records['rows']), $listed)); ?></p>
+<?php } ?>
+<?php if ((int)$records['skipped']) { ?>
+	<p class="ctMuted"><?= $e(IdC::_t('%1 record(s) of the set you may not modify are left aside.', (int)$records['skipped'])); ?></p>
+<?php } ?>
 
 	<h2><?= $e(IdC::_t('Find a container')); ?></h2>
 	<form method="get" action="<?= $e(caNavUrl($this->request, 'contenants', 'Contenants', 'Ranger', $who)); ?>" class="ctSearch">

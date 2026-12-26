@@ -88,10 +88,13 @@ class contenantsPlugin extends BaseApplicationPlugin {
 	public function hookInsertItem(array $pa_params = []) { $this->flag($pa_params['instance'] ?? null); return $pa_params; }
 	public function hookAfterBundleUpdate(array $pa_params = []) { $this->flag($pa_params['instance'] ?? null); return $pa_params; }
 	# -------------------------------------------------------
-	/** Works through the queue once the response has been sent. Web requests only. */
+	/**
+	 * Works through the queue once the response has been sent, or at the end of a command-line run
+	 * (the periodic task of another plugin may save a container after the queue of this one was emptied).
+	 */
 	private function afterResponse() : void {
 		$settings = self::settings($this->ops_plugin_path);
-		if (self::$s_after_response || (PHP_SAPI === 'cli') || (($limit = (int)$settings['queue_after_save']) <= 0)) { return; }
+		if (self::$s_after_response || (($limit = (int)$settings['queue_after_save']) <= 0)) { return; }
 		self::$s_after_response = true;
 		$path = $this->ops_plugin_path;
 		register_shutdown_function(static function() use ($settings, $limit, $path) {

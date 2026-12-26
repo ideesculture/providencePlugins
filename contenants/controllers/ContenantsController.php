@@ -141,13 +141,16 @@ class ContenantsController extends ActionController {
 	# -------------------------------------------------------
 	/** Ids of the records to put away, read from the request: one object, or the objects of a set */
 	private function recordsToPutAway() : array {
-		$records = ['ids' => [], 'rows' => [], 'set' => null, 'back' => null, 'context' => null];
+		$records = ['ids' => [], 'rows' => [], 'set' => null, 'back' => null, 'context' => null, 'skipped' => 0];
 		if ($set_id = (int)$this->request->getParameter('set', pInteger)) {
 			$t_set = new ca_sets($set_id);
 			if ($t_set->getPrimaryKey() && !$t_set->get('deleted') && ((int)$t_set->get('table_num') === (int)Datamodel::getTableNum('ca_objects')) && $t_set->haveAccessToSet($this->request->getUserID(), __CA_SET_READ_ACCESS__)) {
 				$records['set'] = ['id' => $set_id, 'label' => (string)$t_set->getLabelForDisplay()];
 				$records['back'] = caEditorUrl($this->request, 'ca_sets', $set_id);
-				foreach (array_keys($t_set->getItemRowIDs() ?: []) as $id) { if ($t_object = $this->object((int)$id, true)) { $records['ids'][] = (int)$id; $records['rows'][] = $t_object; } }
+				// a record of the set the user may not modify is left aside, and counted
+				foreach (array_keys($t_set->getItemRowIDs() ?: []) as $id) {
+					if ($t_object = $this->object((int)$id, true)) { $records['ids'][] = (int)$id; $records['rows'][] = $t_object; } else { $records['skipped']++; }
+				}
 			}
 		} elseif ($t_object = $this->object((int)$this->request->getParameter('id', pInteger), true)) {
 			$records['ids'][] = (int)$t_object->getPrimaryKey(); $records['rows'][] = $t_object;

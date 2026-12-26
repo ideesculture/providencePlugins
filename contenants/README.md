@@ -86,5 +86,14 @@ la série.
 - Une fiche répartie sur plusieurs contenants prend l'emplacement du dernier contenant traité.
 - Un contenant supprimé n'est plus compté ni affiché ; ce qu'il contenait garde son dernier
   emplacement.
+- Seul l'**emplacement** d'un contenant se reporte sur son contenu. Un contenant ajouté à un
+  mouvement ou à un prêt y figure seul : son contenu n'y est pas ajouté et garde son dernier
+  emplacement, comme la ligne « Emplacement » des écrans du plugin.
+- Une fiche que l'utilisateur ne peut pas lire (accès par type ou par fiche) est comptée, jamais
+  listée, et ne peut être ni rangée ni sortie par lui. Quand il déplace le contenant, les fiches
+  qu'il ne peut pas modifier suivent par la tâche de fond (quelques minutes), les autres aussitôt.
+- Un ensemble se range en entier quelle que soit sa taille (260 fiches essayées) ; l'écran n'en
+  liste que les 200 premières et le dit.
 - L'entrée du menu Outils suit le cache du menu, propre à chaque session : après activation,
-  désactivation ou changement de droits, elle se met à jour à la connexion suivante.
+  désactivation ou changement de droits, elle se met à jour au bout de dix minutes, ou à la
+  connexion suivante. Entre-temps, l'entrée d'un plugin désactivé mène à la page d'erreur générique.

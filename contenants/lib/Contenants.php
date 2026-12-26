@@ -22,6 +22,8 @@ class Contenants {
 	private $db;
 	/** @var bool true while the engine itself writes: its own saves are not queued again */
 	private static $writing = false;
+	/** True when a record was left for the background task during the last pass */
+	private $deferred = false;
 	/** @var bool|null */
 	private static $installed = null;
 	/** @var array caches for the life of the request */
@@ -344,9 +346,11 @@ class Contenants {
 		$qr = $this->db->query("SELECT object_id FROM ".self::QUEUE." ORDER BY queued_at, object_id LIMIT ".max(1, $limit));
 		foreach (array_map('intval', $qr->getAllFieldValues('object_id') ?: []) as $container_id) {
 			$this->db->query("DELETE FROM ".self::QUEUE." WHERE object_id = ?", [$container_id]);
-			$seen = [];
+			$seen = []; $this->deferred = false;
 			$result['moved'] += $this->propagate($container_id, 0, $seen);
 			$result['containers']++;
+			// something was left for the background task: the container stays flagged
+			if ($this->deferred) { self::push($container_id); }
 		}
 		return $result;
 	}
@@ -357,6 +361,7 @@ class Contenants {
 	 * @return int records moved
 	 */
 	public function propagate(int $container_id, int $depth, array &$seen) : int {
+		global $g_request;
 		if (($depth > self::MAX_DEPTH) || isset($seen[$container_id])) { return 0; }
 		$seen[$container_id] = true;
 		if (!$this->isContainer($container_id) || !($location = $this->currentLocation($container_id))) { return 0; }
@@ -366,6 +371,9 @@ class Contenants {
 			if (!$current || ($current['location_id'] !== $location['location_id'])) {
 				$t_object = new ca_objects($object_id);
 				if (!$t_object->getPrimaryKey()) { continue; }
+				// In a web request the application computes the current location of a record with the rights of
+				// the user: a record this user may not modify is left to the background task, which has no user.
+				if ($g_request && $g_request->isLoggedIn() && !$t_object->isSaveable($g_request)) { $this->deferred = true; continue; }
 				self::$writing = true;
 				try {
 					// the entry is dated now, and says which container it comes from
