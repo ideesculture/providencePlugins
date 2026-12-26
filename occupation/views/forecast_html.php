@@ -14,16 +14,12 @@ $record = fn(array $row) => "<a href='".$e(caEditorUrl($this->request, $row['tab
 $amount = fn(array $row) => (($row['quantity'] !== null) && ($row['unit'] !== '')) ? OccupationView::quantity((float)$row['quantity'], $row['unit']) : IdC::_t('no quantity');
 // rows of the table: the locations that have a unit, in the order of the tree
 $rows = [];
-$measured = function(int $id, int $depth=0) use (&$measured, $nodes) : bool {
-	if ($nodes[$id]['unit'] !== '') { return true; }
-	if ($depth < 30) { foreach ($nodes[$id]['children'] as $child) { if ($measured($child, $depth + 1)) { return true; } } }
-	return false;
-};
-$hidden = 0;
-$walk = function(array $ids, int $depth) use (&$walk, &$rows, &$hidden, $measured, $nodes) {
+$without_unit = Occupation::withoutUnit($nodes);
+$hidden = sizeof($without_unit);
+$walk = function(array $ids, int $depth) use (&$walk, &$rows, $without_unit, $nodes) {
 	foreach ($ids as $id) {
 		// a branch where no unit is filled in has nothing to forecast: it is counted, not listed
-		if (!$measured($id)) { $hidden++; continue; }
+		if (isset($without_unit[$id])) { continue; }
 		$rows[] = [$id, $depth];
 		if ($depth < 30) { $walk($nodes[$id]['children'], $depth + 1); }
 	}
@@ -61,6 +57,18 @@ print OccupationView::style();
 		<input type="date" id="ocForecastDate" name="date" value="<?= $e($iso); ?>" min="<?= $e(date('Y-m-d')); ?>" required>
 		<button type="submit" class="ocButton"><?= $e(IdC::_t('Show')); ?></button>
 	</form>
+<?php
+	// shortcuts: the usual horizons, and the date at which every entry announced is counted
+	$url = fn(int $d) => caNavUrl($this->request, 'occupation', 'Occupation', 'Forecast', ['date' => sprintf('%04d-%02d-%02d', intdiv($d, 10000), intdiv($d, 100) % 100, $d % 100)]);
+	$links = [];
+	foreach ([3 => IdC::_t('in 3 months'), 6 => IdC::_t('in 6 months'), 12 => IdC::_t('in 1 year')] as $months => $label) { $links[] = [(int)date('Ymd', strtotime("+{$months} months")), $label]; }
+	if ($horizon = (int)$this->getVar('horizon')) { $links[] = [$horizon, IdC::_t('up to the last entry announced (%1)', $show_day($horizon))]; }
+?>
+	<p class="ocMuted"><?= $e(IdC::_t('See the forecast')); ?> :
+<?php foreach ($links as $i => [$d, $label]) { ?>
+		<?= $i ? ' · ' : ''; ?><?php if ($d === $day) { ?><strong><?= $e($label); ?></strong><?php } else { ?><a href="<?= $e($url($d)); ?>"><?= $e($label); ?></a><?php } ?>
+<?php } ?>
+	</p>
 <?php if ($forecast['undated'] > 0) { ?>
 	<div class="ocMessage"><?= $e(IdC::_t('%1 entry(ies) counted have no planned date: they are counted from today.', (int)$forecast['undated'])); ?></div>
 <?php } ?>
@@ -90,7 +98,7 @@ print OccupationView::style();
 	</table></div>
 <?php } ?>
 <?php if ($hidden > 0) { ?>
-	<p class="ocMuted"><?= $e(IdC::_t('%1 branch(es) of locations without a unit are not listed.', $hidden)); ?></p>
+	<p class="ocMuted"><?= $e(IdC::_t('%1 branch(es) of locations without a unit are not listed.', $hidden)); ?> <a href="<?= $e(caNavUrl($this->request, 'occupation', 'Occupation', 'NoUnit')); ?>"><?= $e(IdC::_t('See these locations')); ?></a></p>
 <?php } ?>
 
 <?php

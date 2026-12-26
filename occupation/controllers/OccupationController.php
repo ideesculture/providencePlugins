@@ -2,6 +2,7 @@
 /**
  * Index (GET)        every storage location with its rate, and the saturated ones first
  * Forecast (GET)     taken today + entries announced - exits planned, at a chosen date
+ * NoUnit (GET)       branches of locations where no unit is filled in
  * Unmeasured (GET)   containers without measure in a location and below
  * Recompute (POST)   full computation on demand
  */
@@ -58,6 +59,16 @@ class OccupationController extends ActionController {
 		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------
+	public function NoUnit() {
+		if (!$this->allowed('can_view_occupation')) { return; }
+		$nodes = $this->engine->tree();
+		$rows = [];
+		foreach (Occupation::withoutUnit($nodes) as $id => $size) { $rows[] = ['id' => $id, 'path' => Occupation::path($nodes, $id), 'size' => $size]; }
+		$this->view->setVar('rows', $rows);
+		$this->view->setVar('can_edit', (bool)$this->request->user->canDoAction('can_edit_ca_storage_locations'));
+		$this->render('no_unit_html.php');
+	}
+	# -------------------------------------------------------
 	/** Entries not received yet, from the entrees plugin; null when it is absent or disabled */
 	private function announcedEntries() : ?array {
 		$path = __CA_APP_DIR__.'/plugins/entrees';
@@ -87,6 +98,10 @@ class OccupationController extends ActionController {
 		if (!$day || ($day < $today)) { $day = (int)date('Ymd', time() + ((int)$this->settings['forecast_days'] * 86400)); }
 		$entries = $this->announcedEntries();
 		$forecast = $this->engine->forecast($day, $entries ?? []);
+		// latest planned date among the entries announced: the date at which everything announced is counted
+		$horizon = 0;
+		foreach (($entries ?? []) as $entry) { $horizon = max($horizon, (int)$entry['planned']); }
+		$this->view->setVar('horizon', ($horizon >= $today) ? $horizon : 0);
 		// the totals count every entry; a list only names the records the user may read
 		$readable = function(array $rows) : array {
 			$out = [];

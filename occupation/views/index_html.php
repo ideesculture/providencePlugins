@@ -13,7 +13,11 @@ print OccupationView::style();
 	<p class="ocMuted"><?= $e(IdC::_t('Measures of the containers kept in each storage location and below, against its useful capacity. Linear metres count the thickness of the spines, cubic metres the volume of the containers.')); ?></p>
 	<p class="ocMuted"><?= $e($last ? IdC::_t('Last full computation: %1.', date('d/m/Y H:i', $last)) : IdC::_t('The full computation has not run yet.')); ?>
 		<?= ((int)$this->getVar('waiting') > 0) ? $e(IdC::_t('%1 storage location(s) are being recomputed.', (int)$this->getVar('waiting'))) : ''; ?></p>
-	<p><a class="ocButton" href="<?= $e(caNavUrl($this->request, 'occupation', 'Occupation', 'Forecast')); ?>"><?= $e(IdC::_t('Forecast at a date')); ?></a></p>
+	<p><a class="ocButton" href="<?= $e(caNavUrl($this->request, 'occupation', 'Occupation', 'Forecast')); ?>"><?= $e(IdC::_t('Forecast at a date')); ?></a>
+<?php if ($without = sizeof(Occupation::withoutUnit($nodes))) { ?>
+		&nbsp; <a href="<?= $e(caNavUrl($this->request, 'occupation', 'Occupation', 'NoUnit')); ?>"><?= $e(IdC::_t('%1 branch(es) of locations without a unit', $without)); ?></a>
+<?php } ?>
+	</p>
 <?php if ($this->getVar('can_recompute')) { ?>
 	<?= caFormTag($this->request, 'Recompute', 'ocRecompute', 'occupation/Occupation', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]); ?>
 		<button type="submit" class="ocButton"><?= $e(IdC::_t('Recompute everything now')); ?></button>

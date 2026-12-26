@@ -60,7 +60,11 @@ Aucun code de type, de champ ou de relation n'est écrit dans le code. `conf/loc
 
 `parametrage/lots.json` décrit ce qui est posé sur les lots du profil Musées de France v4 : les
 quatre champs, le champ `note` étendu aux lots, le type de relation `emplacement_vise`, et l'écran
-principal des deux éditeurs de lots. C'est une spécification pour l'outil de paramétrage
+principal des deux éditeurs de lots. L'éditeur simplifié (`object_lots_cataloguers_ui`, servi par
+défaut) ne reçoit que ce qui fait la prévision : versé par, date prévue, date de réception, quantité
+et unité, emplacement visé. L'éditeur avancé (`standard_object_lots_ui`) reçoit en plus le nombre de
+contenants, les documents et la note. Chacun choisit son éditeur, par type de lot, dans
+« Mes préférences > Modification ». C'est une spécification pour l'outil de paramétrage
 d'idéesculture ; elle sert aussi de référence pour reporter le socle dans un profil d'installation.
 L'unité réutilise la liste `occ_unites` du plugin `occupation`.
 

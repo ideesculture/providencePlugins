@@ -598,6 +598,32 @@ class Occupation {
 		return ['nodes' => $nodes, 'exits' => $exits['records']] + $out;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Branches where no unit is filled in, on the location nor above nor below: nothing can be measured there.
+	 * @return array top location of each branch => number of locations in the branch
+	 */
+	public static function withoutUnit(array $nodes) : array {
+		$out = [];
+		$measured = function(int $id, int $depth=0) use (&$measured, $nodes) : bool {
+			if ($nodes[$id]['unit'] !== '') { return true; }
+			if ($depth < 30) { foreach ($nodes[$id]['children'] as $child) { if ($measured($child, $depth + 1)) { return true; } } }
+			return false;
+		};
+		$size = function(int $id, int $depth=0) use (&$size, $nodes) : int {
+			$n = 1;
+			if ($depth < 30) { foreach ($nodes[$id]['children'] as $child) { $n += $size($child, $depth + 1); } }
+			return $n;
+		};
+		$walk = function(array $ids, int $depth) use (&$walk, &$out, $measured, $size, $nodes) {
+			foreach ($ids as $id) {
+				if (!$measured($id)) { $out[$id] = $size($id); continue; }
+				if ($depth < 30) { $walk($nodes[$id]['children'], $depth + 1); }
+			}
+		};
+		$walk(self::top($nodes), 0);
+		return $out;
+	}
+	# -------------------------------------------------------
 	/** Top level shown: the children of the root(s) of the hierarchy */
 	public static function top(array $nodes) : array {
 		$out = [];

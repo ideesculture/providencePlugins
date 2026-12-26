@@ -97,7 +97,6 @@
       "entree_date_reception",
       "entree_quantite",
       "entree_unite",
-      "entree_nb_contenants",
       {
        "name": "ca_storage_locations",
        "label": "Emplacement visé",
@@ -106,14 +105,6 @@
          "emplacement_vise"
         ]
        }
-      },
-      {
-       "name": "ca_object_representations",
-       "label": "Documents (bordereau, listing, courriers)"
-      },
-      {
-       "name": "note",
-       "label": "Note (réserves à la réception)"
       },
       "extent",
       "extent_units",

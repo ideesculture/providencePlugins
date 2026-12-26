@@ -67,7 +67,13 @@ Sur un contenant : l'épaisseur du dos (ml), ou hauteur, largeur et profondeur (
 ## Prévision
 
 La prévision est calculée à l'affichage, pour la date choisie (180 jours plus tard à l'ouverture,
-clé `forecast_days`). Elle ne stocke rien.
+clé `forecast_days`). Elle ne stocke rien. Quatre raccourcis sous la date : dans 3 mois, dans
+6 mois, dans 1 an, et jusqu'à la dernière entrée annoncée (la date où tout ce qui est annoncé est
+compté).
+
+Les branches d'emplacements où aucune unité n'est renseignée n'ont pas de prévision : l'écran en
+donne le nombre, avec un lien vers leur liste (« Emplacements sans unité », aussi accessible depuis
+l'écran des réserves). Renseigner l'unité sur l'emplacement listé suffit : ceux du dessous en héritent.
 
 - **Entrées annoncées** : lues dans le plugin `entrees`, s'il est activé (lots et lignes de bloc
   sans date de réception). Une entrée compte à partir de sa date prévue ; sans date prévue, elle
