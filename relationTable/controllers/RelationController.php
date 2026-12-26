@@ -74,6 +74,7 @@ class RelationController extends ActionController {
 	private function _columns(array $screen, BaseModel $t_rel) : array {
 		$placements = $screen['ui']->getScreenBundlePlacements($screen['screen']);
 		$placements = is_array($placements) ? array_values($placements) : [];
+		$placements = $this->_applicableToBundle($placements, $t_rel);
 		$wanted = $this->_wantedColumns($t_rel->tableName());
 		if (!is_array($wanted)) { return $this->_wideLast($placements, $t_rel); }
 		$by_code = [];
@@ -99,6 +100,34 @@ class RelationController extends ActionController {
 			if (in_array($code, $codes, true)) { $placement['idc_wide'] = true; $own[] = $placement; } else { $line[] = $placement; }
 		}
 		return array_merge($line, $own);
+	}
+	# -------------------------------------------------------
+	/**
+	 * A relationships bundle limited to some relationship types only shows the fields that apply to one
+	 * of them at least: a field made for the translators of a book says nothing in the "author" block of
+	 * a museum object. A bundle open to every type keeps every column.
+	 */
+	private function _applicableToBundle(array $placements, BaseModel $t_rel) : array {
+		static $cache = [];
+		$placement_id = (int)$this->request->getParameter('placement_id', pInteger);
+		if (!$placement_id) { return $placements; }
+		$key = $placement_id.'/'.$t_rel->tableName();
+		if (!array_key_exists($key, $cache)) {
+			$cache[$key] = null;
+			$qr = (new Db())->query("SELECT settings FROM ca_editor_ui_bundle_placements WHERE placement_id = ?", [$placement_id]);
+			$settings = $qr->nextRow() ? caUnserializeForDatabase($qr->get('settings', ['binary' => true])) : null;
+			$types = array_values(array_filter(array_map('intval', (array)($settings['restrict_to_relationship_types'] ?? []))));
+			if (sizeof($types)) {
+				$codes = [];
+				foreach($types as $type_id) { foreach((array)$t_rel->getApplicableElementCodes($type_id, false, false) as $code) { $codes[$code] = true; } }
+				$cache[$key] = $codes;
+			}
+		}
+		if (!is_array($cache[$key])) { return $placements; }
+		return array_values(array_filter($placements, function($placement) use ($cache, $key, $t_rel) {
+			$code = preg_replace('/^ca_attribute_/', '', (string)preg_replace('/^ca_[a-z_]+\./', '', (string)$placement['bundle_name']));
+			return isset($cache[$key][$code]) || $t_rel->hasField($code);
+		}));
 	}
 	# -------------------------------------------------------
 	/** Columns the settings ask for on the screen of the request, null when they say nothing */
