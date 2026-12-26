@@ -5,13 +5,7 @@ Import de notices d'objets depuis le catalogue en ligne du Mobilier national
 
 ## Lien avec ImportCnap
 
-Les deux plugins vont ensemble. `ImportCnap` charge deux fichiers de celui-ci :
-
-- `lib/importObjetCulture.php` — classe `ImportObjetCulture`, le moteur d'import commun ;
-- `lib/vueImportCulture.php` — fonctions d'affichage `icStyle`, `icEchapper`, `icCompteRendu`.
-
-`ImportCnap` ne fonctionne donc pas sans `ImportMobilierNational` posé à côté de lui dans
-`app/plugins/`.
+Aucun depuis le 26/12/2026 : `ImportCnap` a son propre moteur et ne charge plus rien de ce plugin.
 
 ## Configuration
 

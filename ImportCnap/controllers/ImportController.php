@@ -1,84 +1,99 @@
 <?php
-/* ----------------------------------------------------------------------
- * ImportCnap : recherche, apercu et import d'une notice du Cnap
- * (API JSON navigart, base 14). Mantis 0053055.
- * ----------------------------------------------------------------------
+/**
+ * Index (GET)    search form
+ * Search (GET)   notices found at the Cnap, with those already in the base
+ * Details (GET)  one notice: what the import would write, nothing is written
+ * Import (POST)  creates the record and shows the report
  */
-require_once(__CA_APP_DIR__.'/plugins/ImportCnap/lib/sourceCnap.php');
+require_once(__CA_APP_DIR__.'/plugins/ImportCnap/lib/ImportCnapSource.php');
+require_once(__CA_APP_DIR__.'/plugins/ImportCnap/lib/ImportCnapEngine.php');
 
 class ImportController extends ActionController {
 	# -------------------------------------------------------
-	protected $config;		// plugin configuration file
-
+	// State-changing action: POST with the session security token only
+	const POST_ONLY_ACTIONS = ['Import'];
+	/** @var array */
+	protected $settings;
+	/** @var ImportCnapSource */
+	protected $source;
+	/** @var ImportCnapEngine */
+	protected $engine;
 	# -------------------------------------------------------
-	/**
-	 * Mantis 0053055 : acces reserve aux comptes portant l'action de la cle controle_action de
-	 * conf/ImportCnap.conf. Sans ce droit, redirection vers la page "Access denied"
-	 * (2320) : l'action n'est pas executee.
-	 */
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
-		$this->config = Configuration::load(__CA_APP_DIR__.'/plugins/ImportCnap/conf/ImportCnap.conf');
-		$vs_action = trim((string)$this->config->get('controle_action'));
-		if (!$po_request->getUser() || ($vs_action === '') || !$po_request->getUser()->canDoAction($vs_action)) {
-			$po_response->setRedirect($po_request->config->get('error_display_url').'/n/2320?r='.urlencode($po_request->getFullUrlPath()));
-			return;
-		}
+		$plugin_path = __CA_APP_DIR__.'/plugins/ImportCnap';
+		$this->settings = ImportCnapPlugin::settings($plugin_path);
+		if (!$this->settings['enabled']) { throw new ApplicationException(_t('ImportCnap is not enabled'), 404); }
+		ImportCnapPlugin::loadTranslations($plugin_path);
+		$this->source = new ImportCnapSource($this->settings);
+		$this->engine = new ImportCnapEngine($this->settings);
+	}
+	# -------------------------------------------------------
+	/** False when the user lacks the right: the usual "access denied" screen is shown, the action stops there */
+	private function allowed() : bool {
+		$action = $this->settings['controle_action'];
+		if ($this->request->isLoggedIn() && ($action !== '') && $this->request->user->canDoAction($action)) { return true; }
+		$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
+		return false;
 	}
 	# -------------------------------------------------------
 	public function Index() {
-		$this->view->setVar('recherche', '');
-		$this->render("index_html.php");
+		if (!$this->allowed()) { return; }
+		$this->view->setVar('search', '');
+		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------
 	public function Search() {
-		$vs_recherche = trim($this->request->getParameter("search", pString));
-		$vn_page = max(1, (int)$this->request->getParameter("page", pInteger));
-		$this->view->setVar('recherche', $vs_recherche);
-		$this->view->setVar('page', $vn_page);
-		$this->view->setVar('erreur', null);
-		$this->view->setVar('resultats', null);
-		if ($vs_recherche === '') {
-			$this->view->setVar('erreur', 'Saisissez un numéro d\'inventaire ou des mots à chercher.');
-		} elseif (!($va_res = SourceCnap::rechercher($vs_recherche, $vn_page, $vs_erreur))) {
-			$this->view->setVar('erreur', $vs_erreur);
+		if (!$this->allowed()) { return; }
+		$search = trim((string)$this->request->getParameter('search', pString));
+		$page = max(1, (int)$this->request->getParameter('page', pInteger));
+		$this->view->setVar('search', $search);
+		$this->view->setVar('per_page', (int)$this->settings['results_per_page']);
+		$this->view->setVar('error', null);
+		$this->view->setVar('results', null);
+		if ($search === '') {
+			$this->view->setVar('error', IdC::_t('Type an inventory number or words to search for.'));
+		} elseif (!($results = $this->source->search($search, $page, $error))) {
+			$this->view->setVar('error', $error);
 		} else {
-			foreach ($va_res['notices'] as $vn_i => $va_n) {
-				$va_res['notices'][$vn_i]['_numero'] = trim((string)($va_n['_source']['ua']['artwork']['inventory'] ?? ''));
-				$va_res['notices'][$vn_i]['_existante'] = ImportObjetCulture::ficheExistante($va_res['notices'][$vn_i]['_numero']);
+			foreach ($results['notices'] as $i => $notice) {
+				$number = trim((string)($notice['_source']['ua']['artwork']['inventory'] ?? ''));
+				$results['notices'][$i]['_number'] = $number;
+				$results['notices'][$i]['_existing'] = $this->engine->existing($number);
 			}
-			$this->view->setVar('resultats', $va_res);
+			$this->view->setVar('results', $results);
 		}
-		$this->render("search_results_html.php");
+		$this->render('search_results_html.php');
 	}
 	# -------------------------------------------------------
 	public function Details() {
-		$vs_inv = $this->request->getParameter("id", pString);
-		$this->view->setVar('inventaire', $vs_inv);
-		if (!($va_p = SourceCnap::notice($vs_inv, $vs_erreur))) {
-			$this->view->setVar('erreur', $vs_erreur);
-			$this->render("details_html.php");
-			return;
+		if (!$this->allowed()) { return; }
+		$id = (string)$this->request->getParameter('id', pString);
+		$this->view->setVar('id', $id);
+		$this->view->setVar('error', null);
+		if (!($notice = $this->source->notice($id, $error))) {
+			$this->view->setVar('error', $error);
+		} else {
+			$this->view->setVar('notice', $notice);
+			$this->view->setVar('public_url', $this->source->publicUrl($id));
+			$this->view->setVar('report', $this->engine->preview($this->source->normalise($notice)));
 		}
-		$this->view->setVar('erreur', null);
-		$this->view->setVar('produit', $va_p);
-		$this->view->setVar('lien_public', SourceCnap::lienPublic($vs_inv));
-		$this->view->setVar('apercu', ImportObjetCulture::previsualiser(SourceCnap::fiche($va_p)));
-		$this->render("details_html.php");
+		$this->render('details_html.php');
 	}
 	# -------------------------------------------------------
 	public function Import() {
-		$vs_inv = $this->request->getParameter("id", pString);
-		$this->view->setVar('inventaire', $vs_inv);
-		$this->view->setVar('lien_public', SourceCnap::lienPublic($vs_inv));
-		if (strtoupper((string)$this->request->getRequestMethod()) !== 'POST') {
-			$this->view->setVar('resultat', ['ok' => false, 'object_id' => null, 'message' => 'L\'import se lance depuis le bouton « Importer » de la notice.', 'repris' => [], 'non_repris' => []]);
-		} elseif (!($va_p = SourceCnap::notice($vs_inv, $vs_erreur))) {
-			$this->view->setVar('resultat', ['ok' => false, 'object_id' => null, 'message' => $vs_erreur, 'repris' => [], 'non_repris' => []]);
+		if (!$this->allowed()) { return; }
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request)) { throw new ApplicationException(_t('Access denied'), 403); }
+		$id = (string)$this->request->getParameter('id', pString);
+		$this->view->setVar('id', $id);
+		$this->view->setVar('public_url', $this->source->publicUrl($id));
+		$empty = ['ok' => false, 'object_id' => null, 'message' => '', 'duplicate' => [], 'siblings' => [], 'warnings' => [], 'taken' => [], 'not_taken' => [], 'created_entities' => []];
+		if (!($notice = $this->source->notice($id, $error))) {
+			$this->view->setVar('report', array_merge($empty, ['message' => $error]));
 		} else {
-			$this->view->setVar('resultat', ImportObjetCulture::importer(SourceCnap::fiche($va_p)));
+			$this->view->setVar('report', $this->engine->import($this->source->normalise($notice)));
 		}
-		$this->render("import_resultat_html.php");
+		$this->render('import_result_html.php');
 	}
 	# -------------------------------------------------------
 }

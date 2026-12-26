@@ -1,6 +1,9 @@
 <?php
-require_once(__CA_APP_DIR__.'/plugins/ImportMobilierNational/lib/vueImportCulture.php');
-print icStyle();
+/** Search form */
+require_once(__CA_APP_DIR__.'/plugins/ImportCnap/lib/ImportCnapView.php');
+print ImportCnapView::style();
 ?>
-<h1>Import Cnap</h1>
-<?= icFormulaire($this->request, 'ImportCnap', $this->getVar('recherche'), "Chercher dans la collection en ligne du Centre national des arts plastiques (navigart) : numéro d'inventaire (ex. <b>FNAC 93192</b>), auteur ou mots (ex. <b>fauteuil starck</b>).") ?>
+<div class="icnPage">
+	<h1><?= ImportCnapView::e(IdC::_t('Cnap import')); ?></h1>
+	<?= ImportCnapView::searchForm($this->request, (string)$this->getVar('search'), IdC::_t('Search the online collection of the Centre national des arts plastiques: inventory number (e.g. FNAC 93192), author or words (e.g. fauteuil starck).')); ?>
+</div>
