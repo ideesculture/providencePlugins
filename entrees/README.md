@@ -60,17 +60,16 @@ Aucun code de type, de champ ou de relation n'est écrit dans le code. `conf/loc
 
 `parametrage/lots.json` décrit ce qui est posé sur les lots du profil Musées de France v4 : les
 quatre champs, le champ `note` étendu aux lots, le type de relation `emplacement_vise`, et l'écran
-principal des deux éditeurs de lots. L'éditeur simplifié (`object_lots_cataloguers_ui`, servi par
-défaut) ne reçoit que ce qui fait la prévision : versé par, date prévue, date de réception, quantité
-et unité, emplacement visé. L'éditeur avancé (`standard_object_lots_ui`) reçoit en plus le nombre de
-contenants, les documents et la note. Chacun choisit son éditeur, par type de lot, dans
-« Mes préférences > Modification ». C'est une spécification pour l'outil de paramétrage
+principal de l'éditeur de lots. Les lots n'ont qu'un éditeur (`object_lots_cataloguers_ui`) : son
+écran principal ne reçoit que ce qui fait la prévision (versé par, date prévue, date de réception,
+quantité et unité, emplacement visé), et un second écran « Réception » porte le nombre de
+contenants, les documents et la note. C'est une spécification pour l'outil de paramétrage
 d'idéesculture ; elle sert aussi de référence pour reporter le socle dans un profil d'installation.
 L'unité réutilise la liste `occ_unites` du plugin `occupation`.
 
-Deux retraits ne sont pas faits par l'outil, qui n'enlève rien : le champ natif « Statut
-d'acquisition » sur l'écran principal des lots (le plugin n'a pas de statut), et sur l'éditeur
-`object_lots_cataloguers_ui` du profil le bloc « autres noms » qui tenait la place du nom.
+Trois retraits ne sont pas faits par l'outil, qui n'enlève rien : le second éditeur de lots du
+profil (`standard_object_lots_ui`, doublon), le champ natif « Statut d'acquisition » de l'écran
+principal (le plugin n'a pas de statut), et le bloc « autres noms » qui y tenait la place du nom.
 
 Le bloc « Versement » des opérations archéologiques est décrit dans le dépôt `archeologie`.
 

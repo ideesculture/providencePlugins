@@ -112,51 +112,12 @@
       "status",
       "avisScientifiques"
      ]
-    }
-   ]
-  },
-  {
-   "code": "standard_object_lots_ui",
-   "existing": true,
-   "label": "",
-   "table": "ca_object_lots",
-   "screens": [
+    },
     {
-     "idno": "basic",
-     "label": "",
+     "idno": "reception",
+     "label": "Réception",
      "bundles": [
-      {
-       "name": "preferred_labels",
-       "label": "Nom"
-      },
-      {
-       "name": "idno_stub",
-       "label": "Numéro du lot"
-      },
-      {
-       "name": "ca_entities",
-       "label": "Versé par",
-       "settings": {
-        "restrict_to_relationship_types": [
-         "donor",
-         "provider"
-        ]
-       }
-      },
-      "entree_date_prevue",
-      "entree_date_reception",
-      "entree_quantite",
-      "entree_unite",
       "entree_nb_contenants",
-      {
-       "name": "ca_storage_locations",
-       "label": "Emplacement visé",
-       "settings": {
-        "restrict_to_relationship_types": [
-         "emplacement_vise"
-        ]
-       }
-      },
       {
        "name": "ca_object_representations",
        "label": "Documents (bordereau, listing, courriers)"
@@ -164,12 +125,7 @@
       {
        "name": "note",
        "label": "Note (réserves à la réception)"
-      },
-      "extent",
-      "extent_units",
-      "access",
-      "status",
-      "avisScientifiques"
+      }
      ]
     }
    ]
