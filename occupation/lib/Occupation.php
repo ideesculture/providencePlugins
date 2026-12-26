@@ -291,6 +291,19 @@ class Occupation {
 		return $result;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Measures of a set of containers by the rules above, for another plugin (volume of an operation...).
+	 * A container of the set that sits in another container of the set is counted through it, or not at all.
+	 * @return array ['ml' => float, 'm3' => float, 'unmeasured' => ['ml' => [ids], 'm3' => [ids]]]
+	 */
+	public function measureSet(array $ids) : array {
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		if (!sizeof($ids) || !($rel = $this->contentTypeId())) { return $this->measure($ids); }
+		$qr = $this->db->query("SELECT DISTINCT x.object_left_id FROM ca_objects_x_objects x WHERE x.type_id = ? AND x.object_left_id IN (?) AND x.object_right_id IN (?)", [$rel, $ids, $ids]);
+		$inside = array_fill_keys(array_map('intval', $qr->getAllFieldValues('object_left_id') ?: []), true);
+		return $this->measure(array_values(array_filter($ids, fn($id) => !isset($inside[$id]))));
+	}
+	# -------------------------------------------------------
 	# Computation
 	# -------------------------------------------------------
 	/** Recomputes what is kept directly in one location */
