@@ -352,12 +352,36 @@ class SimpleZ3950Controller extends ActionController {
 				}
 			}
 
+			foreach ($extract['containers'] as $block) {
+				if (!ca_metadata_elements::getElementID($block['element'])) {
+					$left_out[] = _t("champ « %1 » absent de la base", $block['element']);
+					continue;
+				}
+				$t_object->addAttribute(array_merge($block['values'], ['locale_id' => $vn_locale_id]), $block['element']);
+				$t_object->update();
+				if ($t_object->numErrors()) {
+					$left_out[] = _t("%1 : valeur refusée (%2)", $block['element'], join(', ', $t_object->getErrors()));
+					$t_object->clearErrors();
+					$t_object->load($t_object->getPrimaryKey());
+					$t_object->setMode(ACCESS_WRITE);
+				}
+			}
+
+			$rank_element = (string)$this->opo_config->get('responsibility_rank_element');
 			$entity_msgs = [];
 			foreach ($extract['entity_relations'] as $rel) {
 				$entity_id = $this->_findOrCreateEntity($rel['name'], $rel['entity_type'], $rel['auth_idno'], $vn_locale_id);
 				if ($entity_id) {
 					$ok = $t_object->addRelationship('ca_entities', $entity_id, $rel['rel_type']);
-					if ($ok) { $entity_msgs[] = $rel['name']; }
+					if ($ok) {
+						$entity_msgs[] = $rel['name'];
+						// rank of the responsibility (main, other main, secondary), kept on the relationship itself
+						if ($rank_element !== '' && !empty($rel['rank']) && is_object($ok) && ca_metadata_elements::getElementID($rank_element)) {
+							$ok->setMode(ACCESS_WRITE);
+							$ok->addAttribute([$rank_element => $rel['rank']], $rank_element);
+							$ok->update();
+						}
+					}
 					else {
 						$left_out[] = _t("%1 : lien non créé (%2)", $rel['name'], join(', ', $t_object->getErrors()));
 						$t_object->clearErrors();
@@ -399,27 +423,49 @@ class SimpleZ3950Controller extends ActionController {
 			'idno'             => null,
 			'preferred_label'  => '',
 			'attributes'       => [],
+			'containers'       => [],
 			'entity_relations' => [],
 		];
+		// UNIMARC function code ($4) => relationship type, and tag => rank of responsibility (list value)
+		$function_relations = $this->opo_config->getAssoc('function_relations');
+		$responsibility_ranks = $this->opo_config->getAssoc('responsibility_ranks');
 
-		foreach ($rules as $source_key => $target_spec) {
+		// A source may feed several targets: "210d" = [ca_objects.date, ca_objects.address.address_date]
+		$pairs = [];
+		foreach ($rules as $source_key => $target_specs) {
+			foreach ((is_array($target_specs) ? $target_specs : [$target_specs]) as $target_spec) { $pairs[] = [$source_key, $target_spec]; }
+		}
+		foreach ($pairs as [$source_key, $target_spec]) {
 			$src = $this->_parseSourceKey($source_key);
 			if (!$src) { continue; }
 			$tgt = $this->_parseTargetSpec($target_spec);
 			if (!$tgt) { continue; }
 
 			$occurrences = $this->_extractMarcOccurrences($marc_record, $src['tag']);
-			foreach ($occurrences as $occ) {
+			foreach ($occurrences as $occ_index => $occ) {
+				if ($tgt['table'] === 'ca_objects' && !empty($tgt['container'])) {
+					// One value of the block per occurrence of the MARC field: the sub-fields of a same
+					// occurrence, whatever the rule they come from, land in the same value
+					$value = $this->_buildOccurrenceValue($occ, $src['subcodes'], ' ');
+					if ($value === '') { continue; }
+					$key = $src['tag'].'#'.$occ_index.'#'.$tgt['container'];
+					if (!isset($extract['containers'][$key])) { $extract['containers'][$key] = ['element' => $tgt['container'], 'values' => []]; }
+					$extract['containers'][$key]['values'][$tgt['field']] = $value;
+					foreach ($tgt['fixed'] as $sub_code => $sub_value) { $extract['containers'][$key]['values'][$sub_code] = $sub_value; }
+					continue;
+				}
 				if ($tgt['table'] === 'ca_entities') {
 					// "surname, forename": _findOrCreateEntity() splits a person name on the comma
 					$name = $this->_buildOccurrenceValue($occ, $src['subcodes'], ', ');
 					if ($name === '') { continue; }
 					$auth_idno = isset($occ['3']) && $occ['3'] !== '' ? 'ppn:' . $occ['3'] : '';
+					$function = isset($occ['4']) ? trim(explode(' ', $occ['4'])[0]) : '';
 					$extract['entity_relations'][] = [
 						'entity_type' => $tgt['entity_type'] ?? 'ind',
-						'rel_type'    => $tgt['rel_type'],
+						'rel_type'    => (is_array($function_relations) && $function !== '' && !empty($function_relations[$function])) ? $function_relations[$function] : $tgt['rel_type'],
 						'name'        => $name,
 						'auth_idno'   => $auth_idno,
+						'rank'        => (is_array($responsibility_ranks) && !empty($responsibility_ranks[$src['tag']])) ? $responsibility_ranks[$src['tag']] : '',
 					];
 					continue;
 				}
@@ -484,6 +530,12 @@ class SimpleZ3950Controller extends ActionController {
 				'entity_type' => $m[1] !== '' ? $m[1] : 'ind',
 				'rel_type'    => $m[2],
 			];
+		}
+		// "ca_objects.<block>.<sub-field>", optionally followed by fixed sub-field values: "%<sub-field>:<value>"
+		if (preg_match('/^ca_objects\.([a-zA-Z0-9_]+)\.([a-zA-Z0-9_]+)((?:%[a-zA-Z0-9_]+:[a-zA-Z0-9_]+)*)$/', $spec, $m)) {
+			$fixed = [];
+			if (preg_match_all('/%([a-zA-Z0-9_]+):([a-zA-Z0-9_]+)/', $m[3], $mm, PREG_SET_ORDER)) { foreach ($mm as $f) { $fixed[$f[1]] = $f[2]; } }
+			return ['table' => 'ca_objects', 'container' => $m[1], 'field' => $m[2], 'fixed' => $fixed, 'modifier' => null];
 		}
 		if (preg_match('/^ca_objects\.([a-zA-Z0-9_]+)(?::([a-z]+))?$/', $spec, $m)) {
 			return [

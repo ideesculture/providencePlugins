@@ -95,7 +95,7 @@ Pour les entités liées : si le sous-champ `$3` est présent dans le datafield 
 
 #### Profil Musées de France
 
-`conf/SimpleZ3950.museesDeFrance.conf` est une configuration complète pour ce profil : livre (`book`), ISBN, sous-titre, éditeur, date, importance matérielle, format, résumé, sujets, auteurs liés comme entités (`creation_auteur`). La copier dans `conf/local/SimpleZ3950.conf`.
+`conf/SimpleZ3950.museesDeFrance.conf` est une configuration complète pour ce profil : livre (`book`), zones UNIMARC 001 à 801 rangées dans les champs `bib_*` du profil (titre et mentions de responsabilité, édition, adresse, collation, collection, notes 3XX typées, classification, origine de la notice), personnes, collectivités et familles liées comme entités avec le type de relation tiré du code de fonction `$4` (`resp_auteur`, `resp_traducteur`…) et le rang de responsabilité (7x0, 7x1, 7x2) porté par la relation. La copier dans `conf/local/SimpleZ3950.conf`.
 
 Une cible absente de la base, une valeur refusée (une date illisible, par exemple) ou un type de relation inconnu ne font pas échouer l'import : la fiche est créée et ce qui n'a pas été repris est listé au compte rendu.
 
