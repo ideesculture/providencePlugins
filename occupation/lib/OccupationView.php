@@ -30,6 +30,11 @@ class OccupationView {
 			.ocPage table { border-collapse: collapse; width: 100%; margin: 6px 0 14px 0; }
 			.ocPage th, .ocPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 			.ocPage th { background: #f2f2f2; }
+			.ocPage td.ocNumber, .ocPage th.ocNumber { text-align: right; white-space: nowrap; }
+			.ocScroll { overflow-x: auto; }
+			.ocForm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+			.ocForm input[type=date] { padding: 5px 6px; font-size: 13px; }
+			@media screen and (max-width: 640px) { .ocNarrowHide { display: none; } }
 			.ocMessage { padding: 8px 10px; margin: 10px 0; border: 1px solid #ccc; border-left: 4px solid #a15c00; background: #fff6e0; }
 			@media screen and (max-width: 900px) { .ocName, .ocText { flex-basis: 100%; } .ocGauge { flex-basis: 140px; } .ocNoGauge { display: none; } .ocTree ul { margin-left: 8px; } }
 		</style>";

@@ -58,8 +58,31 @@ Sur un contenant : l'épaisseur du dos (ml), ou hauteur, largeur et profondeur (
   d'un mot (« place disponible », « à surveiller », « saturé »).
 - **Fiche d'un emplacement** : la même ligne dans la colonne de gauche, avec la date du calcul.
 - **Contenants sans mesure** d'un emplacement et de ses sous-emplacements.
+- **Prévision à une date** (bouton en haut de l'écran) : pour chaque emplacement qui a une unité,
+  occupé aujourd'hui + entrées annoncées − sorties prévues, la capacité et le taux prévu. Voir
+  « Prévision » plus bas.
 - **Widget « Réserves saturées »** du tableau de bord (`Widgets/occupation`, à lier dans
   `app/widgets/`).
+
+## Prévision
+
+La prévision est calculée à l'affichage, pour la date choisie (180 jours plus tard à l'ouverture,
+clé `forecast_days`). Elle ne stocke rien.
+
+- **Entrées annoncées** : lues dans le plugin `entrees`, s'il est activé (lots et lignes de bloc
+  sans date de réception). Une entrée compte à partir de sa date prévue ; sans date prévue, elle
+  compte dès aujourd'hui et un message le dit. Sa quantité s'ajoute à l'emplacement visé et aux
+  niveaux au-dessus qui le comptent déjà dans leur total.
+- **Entrée reçue** : elle n'est plus annoncée. Seuls ses contenants comptent, dans l'occupé.
+- **Ce qui n'est pas ajouté**, et listé à part sous le tableau : entrée sans emplacement visé
+  (« à placer », jamais répartie d'office), entrée sans quantité ou sans unité, entrée dont l'unité
+  n'est pas celle de l'emplacement visé.
+- **Sorties prévues** (clé `planned_exits`, vide à la livraison) : des fiches qui portent une date
+  de sortie. À cette date, leurs contenants quittent l'emplacement où ils se trouvent. Un contenant
+  rangé dans un contenant qui ne sort pas ne libère rien. Table prise en charge : `ca_collections`
+  (une opération archéologique et sa date de sortie prévue, par exemple).
+
+Sans le plugin `entrees`, l'écran le dit et n'ajoute aucune entrée.
 
 ## Calcul
 
@@ -100,7 +123,10 @@ d'emplacement sur leur écran de saisie.
 
 ## Limites connues
 
-- Pas de prévision (entrées annoncées, sorties prévues) : lot suivant.
+- La prévision ne compte pas deux fois ce qui est reçu, à condition que la date de réception soit
+  saisie : des contenants rattachés à une entrée encore « annoncée » comptent dans l'occupé pendant
+  que l'entrée compte dans la prévision.
+- Les sorties prévues ne lisent que des collections ; les éliminations d'archives s'y brancheront.
 - Le chiffre saisi sur un fonds change ce que comptent ses dossiers à leur propre emplacement :
   cet effet est pris en compte au passage suivant de la tâche de fond (trois minutes au plus).
 - Pas de recherche d'une place libre, une seule jauge par emplacement.

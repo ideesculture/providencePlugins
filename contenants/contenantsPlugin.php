@@ -149,7 +149,7 @@ class contenantsPlugin extends BaseApplicationPlugin {
 		if (!$settings['enabled'] || !($t_item instanceof BaseModel) || !($id = (int)$t_item->getPrimaryKey())) { return $pa_params; }
 		if (!($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_params; }
 		$table = $t_item->tableName();
-		if (!in_array($table, ['ca_objects', 'ca_collections', 'ca_sets'], true)) { return $pa_params; }
+		if (!in_array($table, ['ca_objects', 'ca_collections', 'ca_object_lots', 'ca_sets'], true)) { return $pa_params; }
 		$can_create = $o_request->user->canDoAction('can_create_contenants');
 		$can_fill = $o_request->user->canDoAction('can_fill_contenants');
 		$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
@@ -170,7 +170,7 @@ class contenantsPlugin extends BaseApplicationPlugin {
 			} elseif (($table === 'ca_sets') && $can_fill && ((int)$t_item->get('table_num') === (int)Datamodel::getTableNum('ca_objects'))) {
 				$buttons[] = [caNavUrl($o_request, 'contenants', 'Contenants', 'Ranger', ['set' => $id]), IdC::_t('Put away'), IdC::_t('Put into a container')];
 			}
-			if ($can_create && in_array($table, ['ca_objects', 'ca_collections'], true) && $o_engine->isContext($t_item)) {
+			if ($can_create && in_array($table, ['ca_objects', 'ca_collections', 'ca_object_lots'], true) && $o_engine->isContext($t_item)) {
 				$buttons[] = [caNavUrl($o_request, 'contenants', 'Contenants', 'Index', ['context_table' => $table, 'context_id' => $id]), IdC::_t('Create'), IdC::_t('Create containers in series')];
 			}
 			if (sizeof($buttons)) { $buf .= self::line(IdC::_t('Containers'), '', $buttons); }

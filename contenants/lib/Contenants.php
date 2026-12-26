@@ -224,7 +224,10 @@ class Contenants {
 		$params = [array_values($types)]; $where = '';
 		if (($search = trim($search)) !== '') { $where = " AND (o.idno LIKE ? OR l.name LIKE ?)"; $params[] = "%{$search}%"; $params[] = "%{$search}%"; }
 		$first = [];
-		if ($context_id && ($relationship = $this->contextRelationship((string)$context_table)) && $relationship['type_id']) {
+		if ($context_id && ($context_table === 'ca_object_lots') && $this->contextRelationship($context_table)) {
+			$qr = $this->db->query("SELECT object_id FROM ca_objects WHERE lot_id = ? AND deleted = 0", [$context_id]);
+			$first = array_map('intval', $qr->getAllFieldValues('object_id') ?: []);
+		} elseif ($context_id && ($relationship = $this->contextRelationship((string)$context_table)) && $relationship['type_id']) {
 			if ($context_table === 'ca_collections') {
 				$qr = $this->db->query("SELECT object_id FROM ca_objects_x_collections WHERE collection_id = ? AND type_id = ?", [$context_id, $relationship['type_id']]);
 				$first = array_map('intval', $qr->getAllFieldValues('object_id') ?: []);
@@ -253,7 +256,10 @@ class Contenants {
 	/** Settings of a context table with its relationship type resolved, or null */
 	public function contextRelationship(string $table) : ?array {
 		$context = $this->settings['context'][$table] ?? null;
-		if (!is_array($context) || empty($context['relationship'])) { return null; }
+		if (!is_array($context)) { return null; }
+		// a container belongs to an object lot through its own "lot" field: no relationship type there
+		if ($table === 'ca_object_lots') { return ['relationship' => '', 'types' => array_values(array_filter((array)($context['types'] ?? []), 'strlen')), 'type_id' => 0, 'lot' => true]; }
+		if (empty($context['relationship'])) { return null; }
 		$rel_table = ($table === 'ca_collections') ? 'ca_objects_x_collections' : (($table === 'ca_objects') ? 'ca_objects_x_objects' : null);
 		if (!$rel_table) { return null; }
 		return ['relationship' => (string)$context['relationship'], 'types' => array_values(array_filter((array)($context['types'] ?? []), 'strlen')), 'type_id' => $this->relationshipTypeId($rel_table, (string)$context['relationship'])];
@@ -505,7 +511,8 @@ class Contenants {
 				$t_object->addRelationship('ca_storage_locations', (int)$params['location_id'], (string)$this->settings['location_relationship'], date('Y-m-d H:i:s'));
 			}
 			if (!empty($params['context_id']) && ($context = $this->contextRelationship((string)$params['context_table']))) {
-				$t_object->addRelationship((string)$params['context_table'], (int)$params['context_id'], $context['relationship']);
+				if (!empty($context['lot'])) { $t_object->set('lot_id', (int)$params['context_id']); $t_object->update(); }
+				else { $t_object->addRelationship((string)$params['context_table'], (int)$params['context_id'], $context['relationship']); }
 			}
 			$t_object->clearErrors();
 		} catch (Throwable $e) {

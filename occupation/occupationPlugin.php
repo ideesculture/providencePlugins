@@ -41,6 +41,7 @@ class occupationPlugin extends BaseApplicationPlugin {
 			'loose_element' => $scalar('loose_element'), 'loose_types' => $list('loose_types'),
 			'capacity_element' => $scalar('capacity_element'), 'unit_element' => $scalar('unit_element'),
 			'unit_codes' => ['ml' => $units['ml'] ?? 'ml', 'm3' => $units['m3'] ?? 'm3'],
+			'forecast_days' => max(1, (int)($scalar('forecast_days') ?: 180)), 'planned_exits' => array_filter($assoc('planned_exits'), 'is_array'),
 			'warning_threshold' => (float)($scalar('warning_threshold') ?: 75), 'alert_threshold' => (float)($scalar('alert_threshold') ?: 90),
 			'dirty_after_save' => (int)$scalar('dirty_after_save'), 'dirty_per_run' => (int)($scalar('dirty_per_run') ?: 500),
 			'full_run_hour' => min(23, max(0, (int)$scalar('full_run_hour'))), 'check_each_run' => (bool)$scalar('check_each_run')

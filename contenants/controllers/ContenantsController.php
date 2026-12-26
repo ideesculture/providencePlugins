@@ -86,10 +86,10 @@ class ContenantsController extends ActionController {
 	private function context() : ?array {
 		$table = (string)$this->request->getParameter('context_table', pString);
 		$id = (int)$this->request->getParameter('context_id', pInteger);
-		if (!$id || !in_array($table, ['ca_collections', 'ca_objects'], true)) { return null; }
+		if (!$id || !in_array($table, ['ca_collections', 'ca_objects', 'ca_object_lots'], true)) { return null; }
 		$t_record = Datamodel::getInstance($table, false);
 		if (!$t_record || !$t_record->load($id) || $t_record->get('deleted') || !$t_record->isReadable($this->request) || !$this->engine->isContext($t_record)) { return null; }
-		return ['table' => $table, 'id' => $id, 'label' => trim((string)$t_record->getLabelForDisplay().' ('.(string)$t_record->get("{$table}.idno").')'), 'url' => caEditorUrl($this->request, $table, $id)];
+		return ['table' => $table, 'id' => $id, 'label' => trim((string)$t_record->getLabelForDisplay().' ('.(string)$t_record->get($table.'.'.$t_record->getProperty('ID_NUMBERING_ID_FIELD')).')'), 'url' => caEditorUrl($this->request, $table, $id)];
 	}
 	# -------------------------------------------------------
 	private function typeNames() : array {

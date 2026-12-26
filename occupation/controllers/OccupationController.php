@@ -1,6 +1,7 @@
 <?php
 /**
  * Index (GET)        every storage location with its rate, and the saturated ones first
+ * Forecast (GET)     taken today + entries announced - exits planned, at a chosen date
  * Unmeasured (GET)   containers without measure in a location and below
  * Recompute (POST)   full computation on demand
  */
@@ -55,6 +56,54 @@ class OccupationController extends ActionController {
 		}
 		$this->view->setVar('nowhere', $nowhere);
 		$this->render('index_html.php');
+	}
+	# -------------------------------------------------------
+	/** Entries not received yet, from the entrees plugin; null when it is absent or disabled */
+	private function announcedEntries() : ?array {
+		$path = __CA_APP_DIR__.'/plugins/entrees';
+		if (!file_exists($path.'/lib/Entrees.php') || !file_exists($path.'/entreesPlugin.php')) { return null; }
+		require_once($path.'/entreesPlugin.php');
+		require_once($path.'/lib/Entrees.php');
+		$settings = entreesPlugin::settings($path);
+		if (empty($settings['enabled']) || !method_exists('Entrees', 'announced')) { return null; }
+		return (new Entrees($settings))->announced();
+	}
+	# -------------------------------------------------------
+	/** Day "Ymd" from "31/12/2027" or "2027-12-31"; 0 when it is not a date */
+	private static function parseDay(string $text) : int {
+		$text = trim($text);
+		if (preg_match('!^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$!', $text, $m)) { [$d, $mo, $y] = [(int)$m[1], (int)$m[2], (int)$m[3]]; }
+		elseif (preg_match('!^(\d{4})-(\d{1,2})-(\d{1,2})$!', $text, $m)) { [$y, $mo, $d] = [(int)$m[1], (int)$m[2], (int)$m[3]]; }
+		else { return 0; }
+		return checkdate($mo, $d, $y) ? ($y * 10000 + $mo * 100 + $d) : 0;
+	}
+	# -------------------------------------------------------
+	public function Forecast() {
+		if (!$this->allowed('can_view_occupation')) { return; }
+		$typed = (string)$this->request->getParameter('date', pString);
+		$today = (int)date('Ymd');
+		$day = self::parseDay($typed);
+		$refused = ($typed !== '') && (!$day || ($day < $today));
+		if (!$day || ($day < $today)) { $day = (int)date('Ymd', time() + ((int)$this->settings['forecast_days'] * 86400)); }
+		$entries = $this->announcedEntries();
+		$forecast = $this->engine->forecast($day, $entries ?? []);
+		// the totals count every entry; a list only names the records the user may read
+		$readable = function(array $rows) : array {
+			$out = [];
+			foreach ($rows as $row) {
+				$t_record = Datamodel::getInstance($row['table'], false);
+				if ($t_record && $t_record->load($row['id']) && $t_record->isReadable($this->request)) { $out[] = $row; }
+			}
+			return $out;
+		};
+		foreach (['counted', 'unplaced', 'unquantified', 'other_unit', 'later', 'exits'] as $key) { $forecast[$key.'_total'] = sizeof($forecast[$key]); $forecast[$key] = $readable($forecast[$key]); }
+		$this->view->setVar('engine', $this->engine);
+		$this->view->setVar('forecast', $forecast);
+		$this->view->setVar('day', $day);
+		$this->view->setVar('refused', $refused);
+		$this->view->setVar('has_entries', $entries !== null);
+		$this->view->setVar('last_full_run', $this->engine->lastFullRun());
+		$this->render('forecast_html.php');
 	}
 	# -------------------------------------------------------
 	public function Unmeasured() {

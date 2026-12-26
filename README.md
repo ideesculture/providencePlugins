@@ -17,6 +17,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 
 | | Plugin | Présentation |
 |:---:|---|---|
+| | **[entrees](entrees/README.md)** | Entrées annoncées et reçues (dons, dépôts, versements) sur les lots et sur un bloc répétable d'une collection : écart entre annoncé et reçu, liste, et source de la prévision d'occupation. |
 | | **[ImportCnap](ImportCnap/README.md)** | Import de notices d'objets depuis un tableur, avec une table de correspondance déclarée en configuration : changer de jeu de colonnes ne demande pas de toucher au code. |
 
 ## Travail en lot

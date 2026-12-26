@@ -7,7 +7,8 @@ le suit, sans ressaisie.
 ## Ce que fait le plugin
 
 - **Création en série** (menu Outils > Contenants, ou bouton « Créer » dans la colonne de gauche
-  d'une opération ou d'un fonds) : type, préfixe, numéro de départ, quantité, dimensions
+  d'une opération, d'un fonds ou d'un lot ; un contenant créé depuis un lot lui est rattaché par
+  son champ natif « lot », sans type de relation) : type, préfixe, numéro de départ, quantité, dimensions
   facultatives, emplacement facultatif. Les premiers contenants sont créés tout de suite, les
   suivants par la tâche de fond ; l'écran montre l'avancement de chaque série.
 - **Rangement** (bouton « Ranger » dans la colonne de gauche d'un objet ou d'un ensemble

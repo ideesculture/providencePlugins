@@ -1,0 +1,187 @@
+{
+ "relationship_types": [
+  {
+   "table": "ca_object_lots_x_storage_locations",
+   "code": "emplacement_vise",
+   "label": "a pour emplacement visé",
+   "label_reverse": "est l'emplacement visé de"
+  }
+ ],
+ "elements": [
+  {
+   "code": "entree_date_prevue",
+   "label": "Date prévue",
+   "datatype": "date",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "entree_date_reception",
+   "label": "Date de réception",
+   "datatype": "date",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "entree_quantite",
+   "label": "Quantité annoncée",
+   "datatype": "numeric",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "entree_unite",
+   "label": "Unité de la quantité annoncée",
+   "datatype": "list",
+   "list": "occ_unites",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "entree_nb_contenants",
+   "label": "Nombre de contenants annoncé",
+   "datatype": "integer",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "note",
+   "label": "Notes",
+   "datatype": "text",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  }
+ ],
+ "uis": [
+  {
+   "code": "object_lots_cataloguers_ui",
+   "existing": true,
+   "label": "",
+   "table": "ca_object_lots",
+   "screens": [
+    {
+     "idno": "basic",
+     "label": "",
+     "bundles": [
+      {
+       "name": "preferred_labels",
+       "label": "Nom"
+      },
+      {
+       "name": "idno_stub",
+       "label": "Numéro du lot"
+      },
+      {
+       "name": "ca_entities",
+       "label": "Versé par",
+       "settings": {
+        "restrict_to_relationship_types": [
+         "donor",
+         "provider"
+        ]
+       }
+      },
+      "entree_date_prevue",
+      "entree_date_reception",
+      "entree_quantite",
+      "entree_unite",
+      "entree_nb_contenants",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement visé",
+       "settings": {
+        "restrict_to_relationship_types": [
+         "emplacement_vise"
+        ]
+       }
+      },
+      {
+       "name": "ca_object_representations",
+       "label": "Documents (bordereau, listing, courriers)"
+      },
+      {
+       "name": "note",
+       "label": "Note (réserves à la réception)"
+      },
+      "extent",
+      "extent_units",
+      "access",
+      "status",
+      "avisScientifiques"
+     ]
+    }
+   ]
+  },
+  {
+   "code": "standard_object_lots_ui",
+   "existing": true,
+   "label": "",
+   "table": "ca_object_lots",
+   "screens": [
+    {
+     "idno": "basic",
+     "label": "",
+     "bundles": [
+      {
+       "name": "preferred_labels",
+       "label": "Nom"
+      },
+      {
+       "name": "idno_stub",
+       "label": "Numéro du lot"
+      },
+      {
+       "name": "ca_entities",
+       "label": "Versé par",
+       "settings": {
+        "restrict_to_relationship_types": [
+         "donor",
+         "provider"
+        ]
+       }
+      },
+      "entree_date_prevue",
+      "entree_date_reception",
+      "entree_quantite",
+      "entree_unite",
+      "entree_nb_contenants",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement visé",
+       "settings": {
+        "restrict_to_relationship_types": [
+         "emplacement_vise"
+        ]
+       }
+      },
+      {
+       "name": "ca_object_representations",
+       "label": "Documents (bordereau, listing, courriers)"
+      },
+      {
+       "name": "note",
+       "label": "Note (réserves à la réception)"
+      },
+      "extent",
+      "extent_units",
+      "access",
+      "status",
+      "avisScientifiques"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -483,6 +483,121 @@ class Occupation {
 		return $nodes;
 	}
 	# -------------------------------------------------------
+	# Forecast
+	# -------------------------------------------------------
+	/** Start of a date value (historic timestamp year.MMDDhhmmss) as a day "Ymd" */
+	private static function day(float $historic) : int {
+		[$year, $rest] = explode('.', sprintf('%.10F', $historic));
+		return ((int)$year * 10000) + (max(1, (int)substr($rest, 0, 2)) * 100) + max(1, (int)substr($rest, 2, 2));
+	}
+	# -------------------------------------------------------
+	/**
+	 * Exits planned up to a day (Ymd): what the containers of the records concerned take where they are now.
+	 * @return array ['locations' => [location_id => ['ml' => float, 'm3' => float]], 'records' => [[table, id, idno, name, day, ml, m3, containers], ...]]
+	 */
+	public function plannedExits(int $until) : array {
+		$out = ['locations' => [], 'records' => []];
+		if (!sizeof($container_types = $this->containerTypeIds()) || !($location_rel = $this->locationTypeId())) { return $out; }
+		foreach ((array)$this->settings['planned_exits'] as $source) {
+			if (!is_array($source) || (($source['table'] ?? '') !== 'ca_collections') || !($element_id = $this->elementId(trim((string)($source['date_element'] ?? ''))))) { continue; }
+			$params = [$element_id]; $where = '';
+			$codes = array_values(array_filter(array_map('strval', (array)($source['types'] ?? [])), 'strlen'));
+			if (sizeof($codes)) {
+				$type_ids = array_values(array_filter(array_map(fn($code) => (int)caGetListItemID('collection_types', $code), $codes)));
+				if (!sizeof($type_ids)) { continue; }
+				$where = ' AND c.type_id IN (?)'; $params[] = $type_ids;
+			}
+			$qr = $this->db->query("
+				SELECT c.collection_id, c.idno, MIN(l.name) name, MIN(v.value_decimal1) starts FROM ca_attributes a
+				INNER JOIN ca_attribute_values v ON v.attribute_id = a.attribute_id AND v.element_id = ? AND v.value_decimal1 IS NOT NULL
+				INNER JOIN ca_collections c ON c.collection_id = a.row_id AND c.deleted = 0
+				LEFT JOIN ca_collection_labels l ON l.collection_id = c.collection_id AND l.is_preferred = 1
+				WHERE a.table_num = 13{$where} GROUP BY c.collection_id ORDER BY starts, c.idno
+			", $params);
+			$rel_sql = ''; $rel_params = [];
+			if (($rel_code = trim((string)($source['relationship'] ?? ''))) !== '') {
+				if (!($rel_id = $this->relationshipTypeId('ca_objects_x_collections', $rel_code))) { continue; }
+				$rel_sql = ' AND x.type_id = ?'; $rel_params[] = $rel_id;
+			}
+			while ($qr->nextRow()) {
+				$day = self::day((float)$qr->get('starts'));
+				if ($day > $until) { continue; }
+				$qc = $this->db->query("
+					SELECT DISTINCT o.object_id FROM ca_objects_x_collections x INNER JOIN ca_objects o ON o.object_id = x.object_id AND o.deleted = 0 AND o.type_id IN (?)
+					WHERE x.collection_id = ?{$rel_sql}
+				", array_merge([$container_types, (int)$qr->get('collection_id')], $rel_params));
+				$ids = array_map('intval', $qc->getAllFieldValues('object_id') ?: []);
+				$record = ['table' => 'ca_collections', 'id' => (int)$qr->get('collection_id'), 'idno' => (string)$qr->get('idno'), 'name' => (string)$qr->get('name'), 'day' => $day, 'ml' => 0.0, 'm3' => 0.0, 'containers' => sizeof($ids)];
+				if (sizeof($ids)) {
+					// a container held in a container that stays frees nothing
+					if ($content_rel = $this->contentTypeId()) {
+						$qh = $this->db->query("SELECT object_left_id, object_right_id FROM ca_objects_x_objects WHERE type_id = ? AND object_left_id IN (?)", [$content_rel, $ids]);
+						$stays = [];
+						while ($qh->nextRow()) { if (!in_array((int)$qh->get('object_right_id'), $ids, true)) { $stays[(int)$qh->get('object_left_id')] = true; } }
+						$ids = array_values(array_filter($ids, fn($id) => !isset($stays[$id])));
+					}
+					$by_location = [];
+					if (sizeof($ids)) {
+						$ql = $this->db->query("SELECT x.object_id, x.location_id FROM ca_objects_x_storage_locations x WHERE x.object_id IN (?) AND x.type_id = ? AND ".$this->latestEntry(), [$ids, $location_rel]);
+						while ($ql->nextRow()) { $by_location[(int)$ql->get('location_id')][] = (int)$ql->get('object_id'); }
+					}
+					foreach ($by_location as $location_id => $there) {
+						$measure = $this->measureSet($there);
+						foreach (['ml', 'm3'] as $unit) {
+							$out['locations'][$location_id][$unit] = (float)($out['locations'][$location_id][$unit] ?? 0) + (float)$measure[$unit];
+							$record[$unit] += (float)$measure[$unit];
+						}
+					}
+				}
+				$out['records'][] = $record;
+			}
+		}
+		return $out;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Forecast at a day (Ymd): taken today + entries announced up to that day - exits planned up to that day.
+	 * $entries: entries not received yet, each ['planned' (Ymd|null), 'quantity' (float|null), 'unit' ('ml'|'m3'|''), 'location_id' (int), ...].
+	 * @return array ['nodes' => tree() with incoming, outgoing, forecast, forecast_percent on each node,
+	 *   'counted' => entries added to a location, 'unplaced' => entries without a location, 'unquantified' => entries without quantity or unit,
+	 *   'other_unit' => entries whose unit is not that of their location, 'later' => entries planned after the day, 'undated' => number of counted entries without a planned date,
+	 *   'exits' => plannedExits()['records']]
+	 */
+	public function forecast(int $until, array $entries) : array {
+		$nodes = $this->tree();
+		foreach ($nodes as $id => $node) { $nodes[$id]['incoming'] = 0.0; $nodes[$id]['outgoing'] = 0.0; }
+		// what is added to a location is added to the levels above that count it in their own total
+		$add = function(int $id, string $key, float $amount) use (&$nodes) : void {
+			$guard = 0;
+			while (isset($nodes[$id]) && ($guard++ < 30)) {
+				$nodes[$id][$key] += $amount;
+				$parent_id = $nodes[$id]['parent_id'];
+				if (!isset($nodes[$parent_id]) || ($nodes[$parent_id]['unit'] !== $nodes[$id]['unit']) || $nodes[$id]['mixed']) { break; }
+				$id = $parent_id;
+			}
+		};
+		$out = ['counted' => [], 'unplaced' => [], 'unquantified' => [], 'other_unit' => [], 'later' => [], 'undated' => 0];
+		foreach ($entries as $entry) {
+			if (($entry['planned'] !== null) && ((int)$entry['planned'] > $until)) { $out['later'][] = $entry; continue; }
+			if (($entry['quantity'] === null) || ((float)$entry['quantity'] <= 0) || ($entry['unit'] === '')) { $out['unquantified'][] = $entry; continue; }
+			$location_id = (int)$entry['location_id'];
+			if (!$location_id || !isset($nodes[$location_id])) { $out['unplaced'][] = $entry; continue; }
+			if ($nodes[$location_id]['unit'] !== $entry['unit']) { $out['other_unit'][] = $entry; continue; }
+			$add($location_id, 'incoming', (float)$entry['quantity']);
+			$out['counted'][] = $entry;
+			if ($entry['planned'] === null) { $out['undated']++; }
+		}
+		$exits = $this->plannedExits($until);
+		foreach ($exits['locations'] as $location_id => $amounts) {
+			if (isset($nodes[$location_id]) && (($unit = $nodes[$location_id]['unit']) !== '') && ($amounts[$unit] > 0)) { $add((int)$location_id, 'outgoing', (float)$amounts[$unit]); }
+		}
+		foreach ($nodes as $id => $node) {
+			$nodes[$id]['forecast'] = max(0.0, (float)$node['occupied'] + $node['incoming'] - $node['outgoing']);
+			$nodes[$id]['forecast_percent'] = (($node['unit'] !== '') && !$node['mixed'] && ($node['capacity'] !== null) && ($node['capacity'] > 0)) ? ($nodes[$id]['forecast'] / $node['capacity'] * 100) : null;
+		}
+		return ['nodes' => $nodes, 'exits' => $exits['records']] + $out;
+	}
+	# -------------------------------------------------------
 	/** Top level shown: the children of the root(s) of the hierarchy */
 	public static function top(array $nodes) : array {
 		$out = [];
