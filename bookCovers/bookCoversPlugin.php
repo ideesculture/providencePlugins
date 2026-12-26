@@ -79,7 +79,9 @@ class bookCoversPlugin extends BaseApplicationPlugin {
 
 		// ne rien afficher si la notice porte déjà une image
 		if ((bool)$this->opo_config->get('only_when_no_representation')) {
-			if (sizeof($t_item->getRepresentations(array('original')))) { return $va_params; }
+			// A record being created has no representation list yet (null, not an empty array)
+			$va_representations = $t_item->getRepresentations(array('original'));
+			if (is_array($va_representations) && sizeof($va_representations)) { return $va_params; }
 		}
 
 		$vs_champ = $this->opo_config->get('isbn_element');
