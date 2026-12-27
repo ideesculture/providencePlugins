@@ -10,5 +10,6 @@ ln -s <chemin>/providencePlugins/Widgets/trackingViews <providence>/app/widgets/
 | Widget | Plugin requis | Ce qu'il montre |
 | --- | --- | --- |
 | `trackingViews` (« Suivi de régie ») | `trackingViews`, activé ; droit `can_use_tracking_views` | Le compteur de chaque vue de suivi, les lignes en retard, un lien vers chaque liste |
+| `randomMediaObject` (« Un objet au hasard ») | aucun | Un objet ayant un média, tiré à parts égales parmi ceux que l'utilisateur peut lire. Remplace le widget natif `randomObject`, dont le tirage tombe presque toujours dans le vide quand les objets avec média ont de petits identifiants. Pour retirer le widget natif sans toucher au cœur : un fichier `app/conf/local/randomObjectWidget.conf` contenant `enabled = 0` |
 
 L'utilisateur l'ajoute à son tableau de bord par « Modifier le tableau de bord ».
