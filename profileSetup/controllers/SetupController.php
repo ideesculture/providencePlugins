@@ -1,14 +1,16 @@
 <?php
 require_once(__CA_APP_DIR__.'/plugins/profileSetup/lib/ProfileSetupRelationFields.php');
+require_once(__CA_APP_DIR__.'/plugins/profileSetup/lib/ProfileSetupModules.php');
 /**
  * Index (GET)   the record types of the establishment: offered or withdrawn, with or without movements,
  *               and the fields shown on relationships
  * Save (POST)   records the choices
+ * RemoveModule (POST)  deletes the fields, lists, types and editors of an optional module nothing uses
  */
 class SetupController extends ActionController {
 	# -------------------------------------------------------
 	// State-changing actions: POST with the session security token only (idc_hosting CA-19)
-	const POST_ONLY_ACTIONS = ['Save'];
+	const POST_ONLY_ACTIONS = ['Save', 'RemoveModule'];
 	protected $settings;
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
@@ -16,7 +18,7 @@ class SetupController extends ActionController {
 		$plugin_path = __CA_APP_DIR__.'/plugins/profileSetup';
 		$this->settings = profileSetupPlugin::settings($plugin_path);
 		if (!$this->settings['enabled'] || !$this->settings['setup_open']) { throw new ApplicationException(_t('profileSetup is not open'), 404); }
-		if (!$this->request->isLoggedIn() || ((int)$this->request->getUserID() !== $this->settings['setup_user_id'])) { throw new ApplicationException(_t('Access denied'), 403); }
+		if (!$this->request->isLoggedIn() || !in_array((int)$this->request->getUserID(), $this->settings['setup_user_ids'], true)) { throw new ApplicationException(_t('Access denied'), 403); }
 		profileSetupPlugin::loadTranslations($plugin_path);
 	}
 	# -------------------------------------------------------
@@ -67,6 +69,9 @@ class SetupController extends ActionController {
 		$this->view->setVar('tables', $tables);
 		$this->view->setVar('relations', ProfileSetupRelationFields::describe());
 		$this->view->setVar('reltypes', ProfileSetupRelationFields::describeTypes($this->settings['related_type_tables']));
+		$modules = ProfileSetupModules::modules($this->settings);
+		foreach($modules as $code => $module) { $modules[$code]['state'] = ProfileSetupModules::state($module); }
+		$this->view->setVar('modules', $modules);
 		$this->view->setVar('log', is_array($log) ? array_reverse(array_slice($log, -20)) : []);
 		$this->render('setup_html.php');
 	}
@@ -156,6 +161,26 @@ class SetupController extends ActionController {
 		AppNavigation::clearMenuBarCache($this->request);
 		$this->notification->addNotification(IdC::_t('Setup saved: %1 type(s) changed.', $changed).($fields_changed ? ' '.IdC::_t('Relationship fields updated.') : ''), __NOTIFICATION_TYPE_INFO__);
 		if (sizeof($refused)) { $this->notification->addNotification(join(' ', $refused), __NOTIFICATION_TYPE_ERROR__); }
+		$this->response->setRedirect(caNavUrl($this->request, 'profileSetup', 'Setup', 'Index'));
+	}
+	# -------------------------------------------------------
+	public function RemoveModule() {
+		$this->requirePost();
+		$modules = ProfileSetupModules::modules($this->settings);
+		$code = (string)$this->request->getParameter('module', pString);
+		if (!isset($modules[$code])) { throw new ApplicationException(_t('Access denied'), 403); }
+		$result = ProfileSetupModules::remove($modules[$code]);
+		$label = IdC::_t($modules[$code]['label']);
+		if (in_array('in_use', $result['errors'], true)) {
+			$this->notification->addNotification(IdC::_t('%1 is in use and was not removed: %2 value(s), %3 record(s), %4 relationship(s).', $label, (int)$result['state']['values'], (int)$result['state']['records'], (int)$result['state']['relations']), __NOTIFICATION_TYPE_ERROR__);
+		} else {
+			$o_vars = new ApplicationVars();
+			profileSetupPlugin::log($o_vars, 'module_removed', '', $code, $label, trim((string)$this->request->user->get('fname').' '.(string)$this->request->user->get('lname')));
+			$o_vars->save();
+			AppNavigation::clearMenuBarCache($this->request);
+			$this->notification->addNotification(IdC::_t('%1 removed: %2 part(s) of the data model deleted.', $label, sizeof($result['removed'])), __NOTIFICATION_TYPE_INFO__);
+			if (sizeof($result['errors'])) { $this->notification->addNotification(join(' ; ', $result['errors']), __NOTIFICATION_TYPE_ERROR__); }
+		}
 		$this->response->setRedirect(caNavUrl($this->request, 'profileSetup', 'Setup', 'Index'));
 	}
 	# -------------------------------------------------------

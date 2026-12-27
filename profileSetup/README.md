@@ -16,10 +16,19 @@ Ajuste un profil commun à un établissement, depuis un écran réservé au prem
   réglages pour être remis tel quel. « Sur toute la largeur » est lu par le plugin `relationTable`
   (variable d'application `relationTable_wide_columns`). Un lien « Réglage fin » ouvre l'écran natif.
 
+- **Modules optionnels.** Un module est un groupe de champs, de listes, de types de fiche, de types de
+  relation, d'éditeurs et d'écrans que le profil commun apporte et dont un établissement peut ne pas
+  vouloir (communicabilité des archives, durées de conservation et éliminations…). L'écran dit pour chacun
+  s'il est en place et s'il est utilisé. « Retirer le module » supprime ses éléments du modèle de données :
+  les blocs quittent tous les éditeurs, puis les champs, types et listes sont supprimés. Le retrait est
+  **refusé tant qu'une valeur, une fiche ou une relation du module existe**, et il ne s'annule pas depuis
+  l'écran : un module retiré ne revient qu'en rechargeant sa partie du profil. Les modules se déclarent
+  dans la clé `modules` de la configuration.
+
 ## Installation
 
 `conf/local/profileSetup.conf` avec `enabled = 1`, puis `caUtils clear-caches`. Aucun droit à donner :
-l'écran n'est ouvert qu'à l'utilisateur `setup_user_id` (1 par défaut).
+l'écran n'est ouvert qu'à l'utilisateur `setup_user_id` (1 par défaut), et à ceux de `setup_user_ids`.
 
 Une fois l'établissement réglé, `setup_open = 0` ferme l'écran ; ses effets restent. Désactiver le
 plugin (`enabled = 0`) laisse les types retirés hors des listes de types, mais leurs entrées de menu

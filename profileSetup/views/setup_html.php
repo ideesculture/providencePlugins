@@ -96,11 +96,45 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 <?php } ?>
 		<div class="psBar"><button type="submit" class="psButton"><?= $e(IdC::_t('Save the setup')); ?></button></div>
 	</form>
+<?php if (sizeof($modules = ($this->getVar('modules') ?: []))) { ?>
+	<h2><?= $e(IdC::_t('Optional modules')); ?></h2>
+	<p class="psMuted"><?= $e(IdC::_t('Removing a module deletes its fields, lists, record types and editors from the data model. It is refused while a value, a record or a relationship of the module exists, and it cannot be undone from this screen.')); ?></p>
+	<table>
+		<thead><tr><th scope="col"><?= $e(IdC::_t('Module')); ?></th><th scope="col"><?= $e(IdC::_t('State')); ?></th><th scope="col"><?= $e(IdC::_t('In use')); ?></th><th scope="col"></th></tr></thead>
+		<tbody>
+<?php 	foreach($modules as $code => $module) { $state = $module['state']; $used = $state['values'] + $state['records'] + $state['relations']; ?>
+		<tr>
+			<td><strong><?= $e(IdC::_t($module['label'])); ?></strong><?php if ($module['description'] !== '') { ?><br><span class="psMuted"><?= $e(IdC::_t($module['description'])); ?></span><?php } ?></td>
+			<td><?= $e($state['present'] ? IdC::_t('In place (%1 part(s))', (int)$state['present']) : IdC::_t('Removed')); ?></td>
+			<td><?= $e($used ? IdC::_t('%1 value(s), %2 record(s), %3 relationship(s)', (int)$state['values'], (int)$state['records'], (int)$state['relations']) : IdC::_t('No')); ?></td>
+			<td>
+<?php 		if ($state['present'] && !$used) { ?>
+				<?= caFormTag($this->request, 'RemoveModule', 'psRemove_'.preg_replace('/[^A-Za-z0-9_]/', '', $code), 'profileSetup/Setup', 'post', 'multipart/form-data', '_top', ['noCSRFToken' => false, 'disableUnsavedChangesWarning' => true]); ?>
+					<input type="hidden" name="module" value="<?= $e($code); ?>">
+					<button type="submit" class="psButton psRemoveModule" data-label="<?= $e(IdC::_t($module['label'])); ?>"><?= $e(IdC::_t('Remove the module')); ?></button>
+				</form>
+<?php 		} elseif ($state['present']) { ?>
+				<span class="psMuted"><?= $e(IdC::_t('Empty its fields and delete its records first.')); ?></span>
+<?php 		} ?>
+			</td>
+		</tr>
+<?php 	} ?>
+		</tbody>
+	</table>
+	<script type="text/javascript">
+	(function() {
+		var question = <?= json_encode(IdC::_t('The fields, lists, record types and editors of this module will be deleted from the data model. This cannot be undone from this screen. Remove:')); ?>;
+		Array.prototype.forEach.call(document.querySelectorAll('.psRemoveModule'), function(button) {
+			button.form.addEventListener('submit', function(ev) { if (!window.confirm(question + ' ' + button.getAttribute('data-label') + ' ?')) { ev.preventDefault(); } });
+		});
+	})();
+	</script>
+<?php } ?>
 <?php if (sizeof($log = $this->getVar('log'))) { ?>
 	<h2><?= $e(IdC::_t('Journal')); ?></h2>
 	<table><tbody>
 <?php 	foreach($log as $line) { ?>
-		<tr><td class="psMuted"><?= $e(date('d/m/Y H:i', (int)$line['date'])); ?></td><td><?= $e($line['user']); ?></td><td><?= $e(['restored' => IdC::_t('restored'), 'field_hidden' => IdC::_t('field hidden'), 'field_shown' => IdC::_t('field shown')][$line['action']] ?? IdC::_t('withdrawn')); ?></td><td><?= $e($line['label']); ?> <span class="psMuted"><?= $e($line['code']); ?></span></td></tr>
+		<tr><td class="psMuted"><?= $e(date('d/m/Y H:i', (int)$line['date'])); ?></td><td><?= $e($line['user']); ?></td><td><?= $e(['restored' => IdC::_t('restored'), 'module_removed' => IdC::_t('module removed'), 'field_hidden' => IdC::_t('field hidden'), 'field_shown' => IdC::_t('field shown')][$line['action']] ?? IdC::_t('withdrawn')); ?></td><td><?= $e($line['label']); ?> <span class="psMuted"><?= $e($line['code']); ?></span></td></tr>
 <?php 	} ?>
 	</tbody></table>
 <?php } ?>

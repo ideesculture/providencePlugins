@@ -37,7 +37,8 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 		$scalar = fn($key) => ($local && in_array($key, $local->getScalarKeys() ?: [], true)) ? $local->get($key) : $base->get($key);
 		$list = fn($key) => array_values(array_filter(($local && is_array($v = $local->getList($key)) && sizeof($v)) ? $v : ($base->getList($key) ?: []), 'strlen'));
 		return $settings[$path] = [
-			'enabled' => (bool)$scalar('enabled'), 'setup_open' => (bool)$scalar('setup_open'), 'setup_user_id' => (int)($scalar('setup_user_id') ?: 1),
+			'enabled' => (bool)$scalar('enabled'), 'setup_open' => (bool)$scalar('setup_open'), 'setup_user_id' => (int)($scalar('setup_user_id') ?: 1), 'setup_user_ids' => array_values(array_unique(array_filter(array_map('intval', array_merge([(int)($scalar('setup_user_id') ?: 1)], $list('setup_user_ids')))))),
+			'modules' => array_filter(($local && is_array($v = $local->getAssoc('modules')) && sizeof($v)) ? $v : ($base->getAssoc('modules') ?: []), 'is_array'),
 			'tables' => $list('tables'), 'related_type_tables' => $list('related_type_tables'), 'menus' => $list('menus'),
 			'locked_types' => array_filter(($local && is_array($v = $local->getAssoc('locked_types')) && sizeof($v)) ? $v : ($base->getAssoc('locked_types') ?: []), 'is_array'), 'menu' => (string)($scalar('menu') ?: 'idc_tools'), 'menu_label' => (string)$scalar('menu_label')
 		];
@@ -169,7 +170,7 @@ class profileSetupPlugin extends BaseApplicationPlugin {
 				if (is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = $this->prune($pa_menu_bar[$menu]['navigation'], $withdrawn); }
 			}
 		}
-		if ($settings['setup_open'] && ($o_request = $this->getRequest()) && $o_request->isLoggedIn() && ((int)$o_request->getUserID() === $settings['setup_user_id'])) {
+		if ($settings['setup_open'] && ($o_request = $this->getRequest()) && $o_request->isLoggedIn() && in_array((int)$o_request->getUserID(), $settings['setup_user_ids'], true)) {
 			$menu = $settings['menu'];
 			if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = ['displayName' => $settings['menu_label'] ?: IdC::_t('Tools'), 'navigation' => []]; }
 			if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = []; }
