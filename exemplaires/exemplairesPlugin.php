@@ -212,10 +212,16 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		if (!$o_request->user->canDoAction('can_use_exemplaires_tools')) { return $pa_menu_bar; }
 		if (!isset($pa_menu_bar['idc_tools'])) { $pa_menu_bar['idc_tools'] = ['displayName' => IdC::_t('Tools'), 'navigation' => []]; }
 		if (!is_array($pa_menu_bar['idc_tools']['navigation'] ?? null)) { $pa_menu_bar['idc_tools']['navigation'] = []; }
-		$pa_menu_bar['idc_tools']['navigation']['exemplaires'] = [
-			'displayName' => IdC::_t('Records without copy'),
-			'default' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Index']
-		];
+		$entry = ['displayName' => IdC::_t('Records without copy'), 'default' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Index'], 'is_enabled' => 1];
+		// With the "Bibliothèque" entry of the lending (navigation file of the instance) and the right to lend,
+		// the list joins its sub-menu; otherwise it stays a line of "Outils".
+		$o_config = Configuration::load();
+		$lends = $o_config->get('enable_library_services') && $o_config->get('enable_object_checkout') && ($o_request->user->canDoAction('can_do_library_checkout') || $o_request->user->canDoAction('can_do_library_checkin'));
+		if ($lends && is_array($pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation'] ?? null)) {
+			$pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation']['exemplaires'] = $entry;
+		} else {
+			$pa_menu_bar['idc_tools']['navigation']['exemplaires'] = $entry;
+		}
 		return $pa_menu_bar;
 	}
 	# -------------------------------------------------------
