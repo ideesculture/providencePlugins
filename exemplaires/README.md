@@ -100,3 +100,16 @@ Sur les instances qui ont encore CKEditor 4 (`assets/ck`, Providence jusqu'à 2.
 ## Licence
 
 GNU GPL v3 — voir [../LICENSE](../LICENSE).
+
+## Livres anciens ou précieux, manuscrits
+
+`parametrage/livres_precieux.json` décrit ce qui est posé sur le profil Musées de France v4 pour les fonds précieux :
+
+- deux types de fiches, « Livre ancien ou précieux » (`livre_ancien`) et « Manuscrit » (`manuscrit`). Ils ne figurent pas dans `types_with_copies` : pas de bouton d'exemplaire, la fiche porte elle-même cote, emplacement et état. Ils ne sont pas déclarés empruntables ; ils se communiquent par le plugin `consultation` ;
+- trois blocs répétables : Reliure (relieur, date, matériau, décor, note), Provenance (ancien possesseur, dates, type de marque, note) et Répertoires (répertoire, numéro, lien). Le possesseur, le relieur et l'auteur d'une pièce sont choisis parmi les fiches de personnes et d'organismes, dans la ligne même ;
+- les champs du manuscrit : date, lieu de copie, support, écriture, et le bloc Contenu (feuillets, auteur, titre) ;
+- le type de relation `ancien_proprietaire` entre une fiche et une personne, pour les cas où il faut retrouver les livres depuis la fiche du possesseur ;
+- les écrans : un écran court « Exemplaire précieux » dans l'éditeur simple des livres, un écran « Exemplaire, reliure, provenance » dans l'éditeur avancé, et deux éditeurs pour le manuscrit.
+
+Le livre ancien reçoit aussi tous les champs bibliographiques du livre. Les écrans de l'éditeur simple limités aux livres doivent être ouverts au type `livre_ancien`. C'est une spécification pour l'outil de paramétrage d'idéesculture ; le profil d'installation en porte le résultat.
+
