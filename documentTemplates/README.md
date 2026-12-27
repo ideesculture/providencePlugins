@@ -43,6 +43,8 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
 | `{{repeat ca_objects}} … {{/repeat}}` | Une partie répétée pour chaque fiche liée |
 | `{{image medium width=4cm}}` | L'image principale de la fiche (version `medium`, `large`… ; `width=` ou `height=`) |
 | `{{today}}`, `{{user}}` | Date du jour, personne qui produit le document |
+| `{{base}}` | Nom du système, tel que l'application l'affiche |
+| `{{image logo width=4cm}}` | Logo des rapports de l'application (`branding` > `report` de `app.conf`) |
 | `{{position}}` | Rang dans une partie répétée |
 
 ### Parties répétées
@@ -69,9 +71,10 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
   paragraphe, qui tient sur toutes les lignes) ; `compact=1` retire un paragraphe resté vide, pour qu'un
   champ absent ne laisse pas de ligne blanche. Une liste en paragraphes se convertit en PDF bien plus vite
   qu'un tableau : 13 secondes pour 29 000 fiches, là où un tableau de même taille n'aboutit pas.
-  Sur une fiche qui a plus de `pdf_max_descendants` fiches sous elle (1 000 par défaut), un tel modèle n'est
-  proposé qu'en Word : la conversion d'un très long tableau en PDF prend un temps qui croît bien plus vite
-  que le tableau (14 secondes pour 3 000 lignes, plus de 20 minutes pour 29 000).
+  La clé `pdf_max_descendants` (0 par défaut : aucune limite) permet de ne proposer qu'en Word un tel modèle
+  sur une fiche qui a plus de fiches sous elle que ce nombre. Elle sert là où le modèle liste la descendance
+  dans un tableau : la conversion d'un très long tableau en PDF prend un temps qui croît bien plus vite que
+  le tableau (14 secondes pour 3 000 lignes, plus de 20 minutes pour 29 000).
 - Les parties répétées ne s'emboîtent pas. Pour les fiches liées à une fiche répétée (l'objet d'un
   constat), utiliser un modèle d'affichage : `{{<unit relativeTo="ca_objects">^ca_objects.idno</unit>}}`.
 

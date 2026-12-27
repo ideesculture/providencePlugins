@@ -18,7 +18,8 @@
  *     the tree (a finding aid). {{level}} is the depth of the row (1 = directly under the main record),
  *     {{indent}} a blank that grows with it, {{branch}} an angle (└) from the second level on. type= keeps some levels only, depth= stops the descent.
  *   {{image medium width=5cm}}     primary representation of the record (of the related record in a repeated part)
- *   {{today}}  {{user}}  {{position}} (rank of the row in a repeated part)
+ *   {{image logo width=4cm}}       logo of the reports of the application (branding > report of app.conf)
+ *   {{today}}  {{user}}  {{base}} (name of the system)  {{position}} (rank of the row in a repeated part)
  */
 class DocumentTemplatesResolver implements DocxMergerResolver {
 	# -------------------------------------------------------
@@ -72,7 +73,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	# -------------------------------------------------------
 	/** May the user read what a tag names? The merger asks, to leave out a table column nothing may fill. */
 	public function readable(string $spec, ?array $context) : bool {
-		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position', 'level', 'niveau', 'indent', 'retrait', 'branch', 'branche'], true)) { return true; }
+		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'base', 'system', 'systeme', 'système', 'position', 'level', 'niveau', 'indent', 'retrait', 'branch', 'branche'], true)) { return true; }
 		[$table, ] = $this->target($spec, $context);
 		return $this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null]);
 	}
@@ -81,6 +82,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		$word = mb_strtolower($spec);
 		if (in_array($word, ['today', 'aujourdhui', "aujourd'hui"], true)) { return date($this->date_format); }
 		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
+		// name of the system, as the application shows it
+		if (in_array($word, ['base', 'system', 'systeme', 'système'], true)) { return defined('__CA_APP_DISPLAY_NAME__') ? (string)__CA_APP_DISPLAY_NAME__ : ''; }
 		if ($word === 'position') { return (string)($context['position'] ?? ''); }
 		if (in_array($word, ['level', 'niveau'], true)) { return (string)($context['level'] ?? ''); }
 		// an angle before a record that hangs from another one of the list: nothing at the first level
@@ -179,6 +182,11 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	public function image(string $spec, ?array $context) : ?array {
 		$parsed = DocxMerger::options($spec);
 		$version = (string)($parsed['words'][0] ?? 'medium');
+		// {{image logo width=4cm}}: the logo of the reports of the application (branding > report of app.conf)
+		if (mb_strtolower($version) === 'logo') {
+			$path = function_exists('caGetReportLogo') ? (string)caGetReportLogo(['name' => 'report', 'absolute' => true, 'returnAsPath' => true]) : '';
+			return (($path !== '') && is_readable($path) && preg_match('!\.(png|jpe?g|gif)$!i', $path)) ? ['path' => $path] : null;
+		}
 		$t_record = $this->record;
 		if ($context) {
 			$t_record = Datamodel::getInstance($context['table'], false);
@@ -221,7 +229,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 					}
 				}
 			} elseif ($tag['kind'] === 'field') {
-				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur'], true)) { $tags[$i]['problem'] = ''; continue; }
+				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'base', 'system', 'systeme', 'système'], true)) { $tags[$i]['problem'] = ''; continue; }
 				if (in_array(mb_strtolower($tag['spec']), ['position', 'level', 'niveau', 'indent', 'retrait', 'branch', 'branche'], true)) { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
 				preg_match_all('/\^?(ca_[a-z_]+)\.([A-Za-z0-9_]+)/', self::template($tag['spec']), $matches, PREG_SET_ORDER);
 				if (!sizeof($matches)) { $problem = 'unknown_field'; }
@@ -241,6 +249,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 					}
 					if (sizeof($without = array_values(array_unique($without)))) { $tags[$i]['empty_for'] = $without; }
 				}
+			} elseif (($tag['kind'] === 'image') && (mb_strtolower((string)(DocxMerger::options($tag['spec'])['words'][0] ?? '')) === 'logo')) {
+				$problem = '';	// the logo of the application belongs to no record
 			} elseif ($tag['kind'] === 'image') {
 				$t_holder = $tag['repeat'] ? Datamodel::getInstance((string)(DocxMerger::options($tag['repeat'])['words'][0] ?? ''), true) : $t_main;
 				if (!$t_holder || !method_exists($t_holder, 'getPrimaryRepresentation')) { $problem = 'no_images'; }
