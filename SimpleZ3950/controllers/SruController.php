@@ -156,7 +156,8 @@ class SruController extends ActionController {
 			$file = __CA_APP_DIR__.'/tmp/z3950_sru-'.$server['format'].'-'.preg_replace('/[^a-z0-9]/', '', strtolower($code)).$stamp.'_'.($i + 1).'.pan';
 			if (@file_put_contents($file, $record->toRaw()) === false) { continue; }
 			$files[] = $file;
-			$previews[] = (string)$record;
+			// subfields shown as librarians write them: "$a Title" rather than the "_aTitle" of the MARC library
+			$previews[] = preg_replace('/^(.{7})_(\S)/mu', '$1\$$2 ', (string)$record);
 			$titles[] = self::_title($record, $template) ?: _t('(notice sans titre)');
 		}
 		$this->view->setVar('nb_results', sizeof($files));
