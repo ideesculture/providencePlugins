@@ -86,7 +86,7 @@ class ExplorationView {
 			.exWatch small { color: #444; }
 			a.exButton, a.exButton:link, a.exButton:visited, button.exButton { display: inline-block; margin: 8px 6px 0 0; padding: 6px 12px; border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; font-size: 13px; cursor: pointer; text-decoration: none; }
 			a.exButton:hover, a.exButton:focus, button.exButton:hover, button.exButton:focus { background: #14545d; color: #fff; }
-			.exLabel { padding: 1px 5px; border-radius: 3px; background: rgba(255,255,255,.92); border: 1px solid #555; font: 600 11px/1.3 sans-serif; color: #111; white-space: nowrap; cursor: pointer; text-align: center; }
+			.exLabel { padding: 1px 5px; border-radius: 3px; background: rgba(255,255,255,.92); border: 1px solid #555; font: 600 11px/1.25 sans-serif; color: #111; white-space: normal; cursor: pointer; text-align: center; box-sizing: border-box; }
 			.exLabel small { display: block; font-weight: 400; }
 			.exPlans { background: #fff; border-radius: 4px; box-shadow: 0 0 0 2px rgba(0,0,0,.1); }
 			.exPlans button { display: block; width: 100%; padding: 4px 8px; border: 0; border-bottom: 1px solid #ddd; background: #fff; font-size: 12px; cursor: pointer; }
@@ -133,6 +133,14 @@ class ExplorationView {
 		function centre(room) { var r = room.rings[0], x = 0, y = 0; r.forEach(function(p) { x += p[0]; y += p[1]; }); return [x / r.length, y / r.length]; }
 		function roomsOf(code) { return D.rooms.filter(function(r) { return (r.plan || null) === (code || null); }); }
 
+		// a label is never wider than its room on the screen, so that two neighbours do not cover each other
+		function fitLabels() {
+			markers.forEach(function(m) {
+				var min = Infinity, max = -Infinity;
+				points(m.exRoom).forEach(function(p) { var x = map.project(p).x; min = Math.min(min, x); max = Math.max(max, x); });
+				m.getElement().style.maxWidth = Math.max(64, Math.round(max - min) - 8) + 'px';
+			});
+		}
 		function show(code, fit) {
 			current = code || null;
 			planCodes().forEach(function(c) { map.setLayoutProperty('ex-plan-' + c, 'visibility', (c === current) ? 'visible' : 'none'); });
@@ -144,9 +152,10 @@ class ExplorationView {
 				var b = el('div', 'exLabel', room.name);
 				b.appendChild(el('small', null, (room.percent !== null ? percent(room.percent) + ' · ' : '') + room.count + ' ' + S.objects));
 				b.addEventListener('click', function(e) { e.stopPropagation(); select(room.id); });
-				markers.push(new lib.Marker({ element: b }).setLngLat(centre(room)).addTo(map));
+				var m = new lib.Marker({ element: b }).setLngLat(centre(room)).addTo(map); m.exRoom = room; markers.push(m);
 			});
 			Object.keys(buttons).forEach(function(k) { buttons[k].classList.toggle('on', k === (current || '')); });
+			fitLabels();
 			if (fit) {
 				var here = roomsOf(current), all = [];
 				here.forEach(function(r) { all = all.concat(points(r)); });
@@ -205,6 +214,7 @@ class ExplorationView {
 				.catch(function() { wait.textContent = S.error; });
 		}
 
+		map.on('zoom', fitLabels); map.on('moveend', fitLabels);
 		map.on('load', function() {
 			planCodes().forEach(function(c) {
 				map.addSource('ex-plan-' + c, { type: 'image', url: D.layers[c].url, coordinates: D.layers[c].corners });
