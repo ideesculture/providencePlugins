@@ -1,0 +1,60 @@
+{
+	"titre": "Salle de lecture",
+	"resume": "Demander, accorder, communiquer et réintégrer un document en salle de lecture.",
+	"metier": "Archiviste",
+	"groupe": "outils",
+	"rang": 220,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "La **salle de lecture** suit un document de la demande du lecteur à sa réintégration en magasin."
+		},
+		{
+			"texte": "Le guichet s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Salle de lecture"
+				],
+				"attend": "texte~Nouvelle demande"
+			}
+		},
+		{
+			"texte": "Une **nouvelle demande** : le lecteur, la date souhaitée, puis les documents, retrouvés par leur cote.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Nouvelle demande"
+			}
+		},
+		{
+			"texte": "Le lecteur se retrouve par son nom ou son numéro de carte.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:#csReader"
+			}
+		},
+		{
+			"texte": "Les **demandes à instruire** : on accorde, ou on refuse en donnant le motif.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Demandes à instruire"
+			}
+		},
+		{
+			"texte": "Les demandes **accordées** indiquent où aller chercher le document.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Accordées, à sortir"
+			}
+		},
+		{
+			"texte": "**En salle de lecture** : les documents communiqués, à réintégrer au départ du lecteur.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~En salle de lecture (",
+				"garder": true
+			}
+		}
+	]
+}

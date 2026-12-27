@@ -1,0 +1,73 @@
+{
+	"titre": "Communicabilité des archives",
+	"resume": "Ce qui est devenu communicable, ce qui reste à déterminer, ce qui ne l'est pas encore.",
+	"metier": "Archiviste",
+	"groupe": "outils",
+	"rang": 60,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "La **communicabilité** se calcule : fin des dates extrêmes, plus le délai choisi sur la fiche."
+		},
+		{
+			"texte": "La vue s'ouvre par **Outils**, puis **Archives**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Archives",
+					"Communicabilité"
+				],
+				"attend": "nom:q"
+			}
+		},
+		{
+			"texte": "Première liste : les unités **communicables et non publiées**, sur lesquelles l'archiviste a une décision à prendre.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:#ac_to_publish"
+			}
+		},
+		{
+			"texte": "Sur un gros volume, on **filtre** par le début d'une cote.",
+			"geste": {
+				"action": "saisir",
+				"cible": "nom:q",
+				"valeur": "VOL-F001-1-3",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "Et par **niveau** de description : ici les dossiers.",
+			"geste": {
+				"action": "choisir",
+				"cible": "nom:level",
+				"valeur": "Dossier"
+			}
+		},
+		{
+			"texte": "**Filtrer** resserre les trois listes.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "bouton:Filtrer",
+				"navigue": true,
+				"attend": "css:#ac_to_publish"
+			}
+		},
+		{
+			"texte": "**À déterminer** : un délai est posé, mais la date de fin manque. Il faut compléter les dates.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:#ac_undetermined"
+			}
+		},
+		{
+			"texte": "**Pas encore communicables** : classées par date d'ouverture, la plus proche d'abord.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:#ac_closed",
+				"garder": true
+			}
+		}
+	]
+}

@@ -1,0 +1,47 @@
+{
+	"titre": "Export Joconde",
+	"resume": "Préparer le versement de notices à la base nationale Joconde.",
+	"metier": "Chargé d'inventaire",
+	"groupe": "outils",
+	"rang": 170,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "L'**export Joconde** prépare le versement de notices au catalogue collectif des musées de France."
+		},
+		{
+			"texte": "Il s'ouvre par **Outils**, puis **Musées de France**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Musées de France",
+					"Export Joconde"
+				],
+				"attend": "texte~Générer un export Joconde"
+			}
+		},
+		{
+			"texte": "Les notices à verser se placent dans l'**ensemble** intitulé « Joconde ».",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~placez les enregistrements à exporter"
+			}
+		},
+		{
+			"texte": "**Ajouter/Retirer des objets** ouvre cet ensemble.",
+			"geste": {
+				"action": "montrer",
+				"cible": "lien~Ajouter/Retirer des objets"
+			}
+		},
+		{
+			"texte": "**Générer un export Joconde** produit le fichier au format attendu. Les exports déjà faits restent listés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Générer un export Joconde",
+				"garder": true
+			}
+		}
+	]
+}

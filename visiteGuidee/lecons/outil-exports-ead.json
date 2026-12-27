@@ -1,0 +1,33 @@
+{
+	"titre": "Exports EAD",
+	"resume": "Retrouver les instruments de recherche demandés en EAD pour les grands fonds.",
+	"metier": "Archiviste",
+	"groupe": "outils",
+	"rang": 80,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "L'instrument de recherche d'un fonds s'exporte en **EAD** depuis la fiche du fonds."
+		},
+		{
+			"texte": "Pour les grands fonds, l'export s'écrit en arrière-plan. On le retrouve par **Outils**, **Archives**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Archives",
+					"Exports EAD"
+				],
+				"attend": "texte~Exports EAD"
+			}
+		},
+		{
+			"texte": "La page liste les exports demandés et leur état. Un document y reste disponible 72 heures.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~un document est gardé 72 heures",
+				"garder": true
+			}
+		}
+	]
+}

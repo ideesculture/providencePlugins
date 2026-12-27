@@ -1,0 +1,46 @@
+{
+	"titre": "Opérations archéologiques",
+	"resume": "Les opérations de fouille, avec le volume et les contenants de leur mobilier.",
+	"metier": "Gestionnaire de mobilier archéologique",
+	"groupe": "outils",
+	"rang": 180,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "En archéologie, le mobilier se gère par **opération** : diagnostic ou fouille, avec son code et sa commune."
+		},
+		{
+			"texte": "La liste s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Opérations archéologiques"
+				],
+				"attend": "texte~Nouvelle opération"
+			}
+		},
+		{
+			"texte": "Pour chaque opération : le code, la commune, l'année.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Commune"
+			}
+		},
+		{
+			"texte": "Le **volume** additionne les contenants versés ; la dernière colonne signale ceux qui n'ont pas de mesure.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Sans mesure"
+			}
+		},
+		{
+			"texte": "**Nouvelle opération** en ouvre la fiche : c'est le point de départ d'un versement.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Nouvelle opération",
+				"garder": true
+			}
+		}
+	]
+}

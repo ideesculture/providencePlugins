@@ -1,0 +1,83 @@
+{
+	"titre": "Lecteurs",
+	"resume": "Inscrire un lecteur, lire sa fiche : carte, catégorie, abonnement, blocage.",
+	"metier": "Bibliothécaire",
+	"groupe": "outils",
+	"rang": 130,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le fichier des **lecteurs** tient la carte, la catégorie, l'abonnement et les blocages."
+		},
+		{
+			"texte": "Il s'ouvre par **Outils**, puis **Bibliothèque**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Bibliothèque",
+					"Lecteurs"
+				],
+				"attend": "nom:q"
+			}
+		},
+		{
+			"texte": "On retrouve un lecteur par son numéro de carte, son nom ou son courriel.",
+			"geste": {
+				"action": "saisir",
+				"cible": "nom:q",
+				"valeur": "Delalec",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "**Chercher** filtre la liste.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "bouton:Chercher",
+				"navigue": true,
+				"attend": "lien:L000001"
+			}
+		},
+		{
+			"texte": "La liste donne la catégorie, la fin d'abonnement, les prêts en cours et la **situation** du lecteur.",
+			"geste": {
+				"action": "montrer",
+				"cible": "ligne:L000001"
+			}
+		},
+		{
+			"texte": "Sa fiche s'ouvre par le numéro de carte.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "lien:L000001",
+				"navigue": true,
+				"attend": "nom:lname"
+			}
+		},
+		{
+			"texte": "Les alertes en rouge sont celles que le comptoir verra au moment de prêter.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:.exAlert"
+			}
+		},
+		{
+			"texte": "La **catégorie** fixe le nombre de prêts simultanés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "nom:category"
+			}
+		},
+		{
+			"texte": "Le **blocage** et son motif avertissent le comptoir, sans interdire le prêt.",
+			"geste": {
+				"action": "montrer",
+				"cible": "nom:block_reason"
+			}
+		},
+		{
+			"texte": "**Inscrire un lecteur**, depuis la liste, crée une fiche avec le prochain numéro de carte."
+		}
+	]
+}

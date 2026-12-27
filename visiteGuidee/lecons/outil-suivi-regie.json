@@ -1,0 +1,60 @@
+{
+	"titre": "Suivi de régie",
+	"resume": "Le tableau de bord du régisseur : œuvres parties, retours en retard, constats à faire.",
+	"metier": "Régisseur",
+	"groupe": "outils",
+	"rang": 10,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le **suivi de régie** rassemble ce que le régisseur doit surveiller : il se lit comme une liste de choses à faire."
+		},
+		{
+			"texte": "Il s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Suivi de régie"
+				],
+				"attend": "texte~Œuvres parties et non revenues"
+			}
+		},
+		{
+			"texte": "Chaque compteur répond à une question. Ici : les œuvres d'un prêt sortant **parties et non revenues**.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Œuvres parties et non revenues"
+			}
+		},
+		{
+			"texte": "Les **retours en retard** : la date de retour prévue est dépassée.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Retours en retard"
+			}
+		},
+		{
+			"texte": "Les **constats à faire** : créés, mais pas encore validés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Constats à faire"
+			}
+		},
+		{
+			"texte": "Les **prêts sortants en cours**, de l'accord au dernier constat de retour.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Prêts sortants en cours"
+			}
+		},
+		{
+			"texte": "Le **calendrier des échéances** place ces dates dans le temps.",
+			"geste": {
+				"action": "montrer",
+				"cible": "lien:Calendrier des échéances",
+				"garder": true
+			}
+		}
+	]
+}

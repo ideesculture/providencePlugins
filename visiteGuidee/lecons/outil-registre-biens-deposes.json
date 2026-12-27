@@ -1,0 +1,33 @@
+{
+	"titre": "Registre des biens déposés",
+	"resume": "Le registre des biens reçus en dépôt, tenu à part de l'inventaire.",
+	"metier": "Chargé d'inventaire",
+	"groupe": "outils",
+	"rang": 160,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Les biens reçus en **dépôt** ne sont pas la propriété du musée : ils ont leur propre registre."
+		},
+		{
+			"texte": "Il s'ouvre par **Outils**, puis **Musées de France**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Musées de France",
+					"Registre des biens déposés"
+				],
+				"attend": "texte~Inventaire des biens déposés"
+			}
+		},
+		{
+			"texte": "Il se tient comme le registre des biens affectés : une notice de bien déposé y entre par versement.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Inventaire des biens déposés",
+				"garder": true
+			}
+		}
+	]
+}

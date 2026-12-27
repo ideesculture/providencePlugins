@@ -1,0 +1,69 @@
+{
+	"titre": "Régler ses préférences",
+	"resume": "Choisir, pour son propre compte, le formulaire simplifié ou avancé de chaque type de fiche.",
+	"metier": "Tous métiers",
+	"groupe": "preferences",
+	"rang": 10,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Chaque utilisateur règle l'application à sa main, sans rien changer pour ses collègues : c'est le rôle de **Mes préférences**."
+		},
+		{
+			"texte": "On les ouvre par le menu **Gérer**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Gérer",
+					"Mes préférences"
+				],
+				"attend": "onglet:Modification"
+			}
+		},
+		{
+			"texte": "La rubrique **Général** règle la langue de l'interface et son apparence.",
+			"geste": {
+				"action": "montrer",
+				"cible": "onglet:Général"
+			}
+		},
+		{
+			"texte": "**Modification** règle la saisie, et surtout le **formulaire** utilisé pour chaque type de fiche.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "onglet:Modification",
+				"navigue": true,
+				"attend": "ligne:Manuscrit"
+			}
+		},
+		{
+			"texte": "Chaque type a un formulaire **simplifié**, proposé d'office, et souvent un formulaire **avancé**, qui porte toutes les rubriques.",
+			"geste": {
+				"action": "montrer",
+				"cible": "ligne:Manuscrit"
+			}
+		},
+		{
+			"texte": "On passe les manuscrits au formulaire avancé.",
+			"geste": {
+				"action": "choisir",
+				"cible": "ligne:Manuscrit|select",
+				"valeur": "Manuscrit (avancé)"
+			}
+		},
+		{
+			"texte": "On **enregistre** : le choix vaut dès la prochaine fiche ouverte, pour ce compte seulement.",
+			"geste": {
+				"action": "enregistrer"
+			},
+			"engageante": true
+		},
+		{
+			"texte": "Les autres rubriques règlent la recherche, l'ajout rapide, les unités de mesure et la duplication des fiches.",
+			"geste": {
+				"action": "montrer",
+				"cible": "onglet:Unités de mesure"
+			}
+		}
+	]
+}

@@ -1,0 +1,18 @@
+{
+	"titre": "Parcourir par facettes",
+	"resume": "Explorer la base sans rien taper : choisir un type, puis affiner par une personne.",
+	"metier": "Tous métiers",
+	"groupe": "recherche",
+	"rang": 30,
+	"depart": "find/BrowseObjects/Index/reset/clear",
+	"etapes": [
+		{ "texte": "**Parcourir** explore la base sans rien taper : on choisit un critère, la liste se resserre, on en ajoute un autre." },
+		{ "texte": "On l'ouvre par **Chercher**, le type de fiche, puis **Parcourir**.", "geste": { "action": "menu", "chemin": ["Chercher", "Objets", "Parcourir"], "attend": "lien~Types" } },
+		{ "texte": "Chaque ligne est une **facette** : un angle sous lequel classer les fiches. On ouvre celle des **types**.", "geste": { "action": "cliquer", "cible": "lien~Types", "attend": "css:.browseSelectPanelLink" } },
+		{ "texte": "Les valeurs présentes dans la base s'affichent. On choisit les **tableaux**.", "geste": { "action": "cliquer", "cible": "lien:Tableau", "navigue": true, "attend": "texte~Résultat :" } },
+		{ "texte": "La liste ne montre plus que les tableaux, et le critère choisi s'affiche au-dessus.", "geste": { "action": "montrer", "cible": "texte~Résultat :" } },
+		{ "texte": "On affine : parmi ces tableaux, ceux liés à une personne. On ouvre la facette **Entités**.", "geste": { "action": "cliquer", "cible": "lien~Entités", "attend": "css:.browseSelectPanelLink" } },
+		{ "texte": "Seules les personnes liées à des tableaux sont proposées. On en choisit une.", "geste": { "action": "cliquer", "cible": "css:a.browseSelectPanelLink", "navigue": true, "attend": "texte~Résultat :" } },
+		{ "texte": "Deux critères se cumulent. Chacun se retire d'un clic, et **Recommencer** repart de zéro.", "geste": { "action": "montrer", "cible": "texte~Résultat :" } }
+	]
+}

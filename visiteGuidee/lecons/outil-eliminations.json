@@ -1,0 +1,61 @@
+{
+	"titre": "Durées de conservation et éliminations",
+	"resume": "Les unités dont la durée de conservation est échue, et le bordereau d'élimination.",
+	"metier": "Archiviste",
+	"groupe": "outils",
+	"rang": 70,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Chaque unité liée à une **règle de conservation** reçoit une échéance et un sort final : conservation, tri ou élimination."
+		},
+		{
+			"texte": "La vue s'ouvre par **Outils**, puis **Archives**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Archives",
+					"Durées de conservation et éliminations"
+				],
+				"attend": "texte~Échéance atteinte"
+			}
+		},
+		{
+			"texte": "**Échéance atteinte** : la durée d'utilité administrative est écoulée.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Échéance atteinte"
+			}
+		},
+		{
+			"texte": "Pour chaque unité : la règle appliquée, la durée, l'échéance et le **sort final**.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Sort final"
+			}
+		},
+		{
+			"texte": "On coche les unités à éliminer.",
+			"geste": {
+				"action": "cocher",
+				"cible": "css:input[name='ids[]']:not([data-confirm])"
+			}
+		},
+		{
+			"texte": "**Créer le bordereau d'élimination** les rassemble sur un bordereau à faire viser. On ne le crée pas ici.",
+			"geste": {
+				"action": "montrer",
+				"cible": "bouton:Créer le bordereau d'élimination"
+			}
+		},
+		{
+			"texte": "Les unités déjà **sur un bordereau** attendent le visa ; les **éliminées** gardent leur fiche.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Sur un bordereau d'élimination",
+				"garder": true
+			}
+		}
+	]
+}

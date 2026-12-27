@@ -1,0 +1,53 @@
+{
+	"titre": "Processus et statuts",
+	"resume": "Comment avancent les statuts d'un prêt, d'une exposition, d'une restauration.",
+	"metier": "Régisseur",
+	"groupe": "outils",
+	"rang": 210,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Un prêt, une exposition, une restauration suivent un **circuit** : chaque étape a ses conditions."
+		},
+		{
+			"texte": "La vue d'ensemble s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Processus et statuts"
+				],
+				"attend": "texte~Dernier passage"
+			}
+		},
+		{
+			"texte": "Les statuts sont recalculés quelques minutes après l'enregistrement d'une fiche.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Dernier passage"
+			}
+		},
+		{
+			"texte": "Chaque processus affiche le nombre de fiches qu'il suit.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Prêt sortant 5"
+			}
+		},
+		{
+			"texte": "Pour le **prêt sortant** : demandé, en instruction, accordé, convention signée, parti, retours complets, terminé.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Demandé"
+			}
+		},
+		{
+			"texte": "Un statut avance seul quand ses conditions sont réunies ; une décision se prend par un bouton sur la fiche.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Retours complets",
+				"garder": true
+			}
+		}
+	]
+}

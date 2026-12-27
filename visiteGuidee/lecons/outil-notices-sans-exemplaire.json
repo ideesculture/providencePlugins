@@ -1,0 +1,40 @@
+{
+	"titre": "Notices sans exemplaire",
+	"resume": "Le contrôle du catalogue : les notices auxquelles aucun exemplaire n'est rattaché.",
+	"metier": "Bibliothécaire",
+	"groupe": "outils",
+	"rang": 140,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Une notice sans exemplaire décrit un livre que la bibliothèque ne peut ni ranger ni prêter."
+		},
+		{
+			"texte": "Le contrôle s'ouvre par **Outils**, puis **Bibliothèque**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Bibliothèque",
+					"Notices sans exemplaire"
+				],
+				"attend": "texte~Notices sans exemplaire"
+			}
+		},
+		{
+			"texte": "La liste donne les notices à compléter : numéro, titre et type de document.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~sans exemplaire."
+			}
+		},
+		{
+			"texte": "Un clic sur le numéro ouvre la notice : on y ajoute l'exemplaire manquant depuis la colonne de gauche.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:.exPage table",
+				"garder": true
+			}
+		}
+	]
+}

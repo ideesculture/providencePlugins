@@ -1,0 +1,44 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1418; font-family: "Helvetica Neue", Arial, sans-serif; }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; background: #fff; }
+#app { position: absolute; left: 0; top: 0; width: 1280px; height: 576px; border: 0; transform-origin: 0 0; transition: transform .6s ease; }
+/* in demonstration the real pointer is hidden over the application and real clicks do nothing there */
+#veil { position: absolute; inset: 0; cursor: none; }
+#banner { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; background: #0c1418; color: #fff; }
+#banner button { flex: none; width: 7%; height: 100%; border: 0; background: transparent; color: #9fb4bd; font-size: 3vh; cursor: pointer; }
+#banner button:hover { color: #fff; }
+/* small button at the top right of the banner: leaves the player for the application in a full page */
+#tools { position: absolute; right: 1.2%; top: 8%; display: flex; gap: .8vh; z-index: 2; }
+#banner #tools button { width: auto; height: auto; padding: .35em .8em; border: 1px solid #5d727b; border-radius: 4px; font-size: 1.7vh; color: #c5d3d8; white-space: nowrap; }
+#banner #tools button:hover { background: #1b2a31; color: #fff; }
+#banner { position: absolute; }
+#banner button[disabled] { opacity: .25; cursor: default; }
+body.shooting #banner button { visibility: hidden; }
+#text { flex: 1; min-width: 0; }
+#line { margin: 0; line-height: 1.22; font-weight: 500; }
+#line b { color: #7fe0c0; }
+#meta { margin: .5vh 0 0 0; color: #8aa0a9; }
+#pointer { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; transition: transform .8s cubic-bezier(.3,.1,.3,1); filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+#ripple { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 3px solid #ff5a36; opacity: 0; pointer-events: none; z-index: 29; }
+#ripple.go { animation: ripple .45s ease-out; }
+@keyframes ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(7); } }
+#halo { position: absolute; border: 3px solid rgba(255,90,54,.75); border-radius: 6px; box-shadow: 0 0 0 6px rgba(255,90,54,.18); pointer-events: none; z-index: 28; display: none; transition: all .25s; }
+#fakeList { position: absolute; display: none; z-index: 27; background: #fff; border: 1px solid #5b6b73; box-shadow: 0 6px 18px rgba(0,0,0,.35); overflow: hidden; }
+#fakeList div { padding: .25em .7em; white-space: nowrap; color: #111; }
+#fakeList div.on { background: #1b6f7a; color: #fff; }
+#log { position: absolute; right: 8px; top: 8px; z-index: 40; max-width: 34%; background: rgba(12,20,24,.88); color: #dfe9ec; font: 12px/1.45 monospace; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; display: none; }
+body.debug #log { display: block; }
+#small { display: none; position: absolute; inset: 0; z-index: 50; background: #0c1418; color: #fff; font-size: 22px; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+body.tooSmall #small { display: flex; }
+@media (prefers-reduced-motion: reduce) { #pointer, #app, #halo { transition: none; } }
+
+/* the visitor's own pointer over the application: greyed, with a "no action" sign, so that it stays locatable */
+#ghost { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: none; z-index: 40; display: none; opacity: .9; }
+/* the picture file carried by the pointer onto the media area */
+#drag { position: absolute; left: 0; top: 0; display: none; z-index: 28; pointer-events: none; padding: 4px; background: #fff; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.4); opacity: 0; transition: transform 1s cubic-bezier(.3,.1,.3,1), opacity .35s, scale .35s; box-sizing: border-box; }
+#drag img { display: block; width: 100%; height: auto; border-radius: 2px; }
+#drag span { display: block; margin-top: 3px; font-size: 1.3vh; color: #222; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+#drag.shown { opacity: 1; } #drag.held { opacity: .85; scale: 1.06; } #drag.dropped { opacity: 0; scale: .5; }
+@media (prefers-reduced-motion: reduce) { #drag { transition: none; } }
+
+#meta.bad { color: #ff9c8a; }
+#banner #next[disabled] { opacity: .35; }

@@ -1,0 +1,60 @@
+{
+	"titre": "Retour",
+	"resume": "Enregistrer le retour d'un exemplaire prêté (à jouer après la leçon Emprunt).",
+	"metier": "Bibliothécaire",
+	"groupe": "outils",
+	"rang": 110,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le **retour** ne demande que l'exemplaire : l'application sait à qui il était prêté."
+		},
+		{
+			"texte": "L'écran s'ouvre par **Outils**, puis **Bibliothèque**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Bibliothèque",
+					"Retour"
+				],
+				"attend": "nom:user"
+			}
+		},
+		{
+			"texte": "On saisit le numéro de l'exemplaire rendu.",
+			"geste": {
+				"action": "saisir",
+				"cible": "nom:user",
+				"valeur": "EX.000002",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "L'exemplaire s'affiche de lui-même, avec le nom de l'emprunteur et la date du prêt.",
+			"geste": {
+				"action": "attendre",
+				"cible": "texte~Emprunté par"
+			}
+		},
+		{
+			"texte": "Une note peut signaler l'état dans lequel il revient.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Emprunté par"
+			}
+		},
+		{
+			"texte": "**Retour** enregistre le retour : l'exemplaire redevient disponible.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "css:#transactionSubmit, button#transactionSubmit, .caLibrarySubmitListButton a, .caLibrarySubmitListButton button",
+				"attend": "texte~retourné"
+			},
+			"engageante": true
+		},
+		{
+			"texte": "Le retour est enregistré. S'il était réservé, l'exemplaire attend maintenant le lecteur suivant."
+		}
+	]
+}

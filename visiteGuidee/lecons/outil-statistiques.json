@@ -1,0 +1,53 @@
+{
+	"titre": "Statistiques",
+	"resume": "Les chiffres de la base : notices par type, créations, accès, prêts.",
+	"metier": "Responsable des collections",
+	"groupe": "outils",
+	"rang": 50,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Les **statistiques** donnent les chiffres de la base, utiles pour un rapport d'activité."
+		},
+		{
+			"texte": "Elles s'ouvrent par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Statistiques"
+				],
+				"attend": "texte~Créations"
+			}
+		},
+		{
+			"texte": "Les notices sont comptées par **type**.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Types"
+			}
+		},
+		{
+			"texte": "Les **créations** montrent le rythme de la saisie.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Créations"
+			}
+		},
+		{
+			"texte": "**Accès et statuts** dit ce qui est publié et ce qui reste interne.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Accès et statuts"
+			}
+		},
+		{
+			"texte": "Les **prêts** ont leurs propres chiffres.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Prêts",
+				"garder": true
+			}
+		}
+	]
+}

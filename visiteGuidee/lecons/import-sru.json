@@ -1,0 +1,91 @@
+{
+	"titre": "Dériver une notice par SRU",
+	"resume": "Interroger le catalogue de la BnF par les mots du titre, lire l'aperçu, importer la notice.",
+	"metier": "Bibliothécaire",
+	"groupe": "import",
+	"rang": 10,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "L'import par **SRU** dérive une notice depuis le catalogue d'une grande bibliothèque : on ne ressaisit pas ce qui y est déjà décrit."
+		},
+		{
+			"texte": "Il s'ouvre par le menu **Importer**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Importer",
+					"SRU"
+				],
+				"attend": "css:#sruSearch"
+			}
+		},
+		{
+			"texte": "On choisit le **catalogue** à interroger : ici le catalogue général de la BnF.",
+			"geste": {
+				"action": "choisir",
+				"cible": "css:#sruServeur",
+				"valeur": "BnF, catalogue général"
+			}
+		},
+		{
+			"texte": "Puis le **critère** : l'ISBN, les mots du titre ou l'auteur.",
+			"geste": {
+				"action": "choisir",
+				"cible": "css:#sruIndex",
+				"valeur": "Mots du titre"
+			}
+		},
+		{
+			"texte": "On saisit quelques mots du titre recherché.",
+			"geste": {
+				"action": "saisir",
+				"cible": "css:#sruSearch",
+				"valeur": "malraux musée imaginaire",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "**Chercher** interroge le catalogue distant.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "bouton:Chercher",
+				"navigue": true,
+				"attend": "texte~Liste des résultats"
+			}
+		},
+		{
+			"texte": "Les notices trouvées s'affichent sous leur forme abrégée, avec le catalogue interrogé.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Catalogue interrogé par SRU"
+			}
+		},
+		{
+			"texte": "**Afficher un aperçu** montre la notice complète, zone par zone, avant de décider.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "lien:Afficher un aperçu"
+			}
+		},
+		{
+			"texte": "On coche la notice à dériver.",
+			"geste": {
+				"action": "cocher",
+				"cible": "css:input[type=checkbox][name^=file_]"
+			}
+		},
+		{
+			"texte": "**Importer** crée la notice dans la base : ses zones sont réparties dans les rubriques du catalogue.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "bouton:Importer",
+				"navigue": true
+			},
+			"engageante": true
+		},
+		{
+			"texte": "La notice est créée. Il reste à vérifier ses rubriques et à lui rattacher ses exemplaires."
+		}
+	]
+}

@@ -1,0 +1,63 @@
+{
+	"titre": "Occupation des réserves",
+	"resume": "Mesurer la place prise dans chaque emplacement et repérer les réserves saturées.",
+	"metier": "Régisseur",
+	"groupe": "outils",
+	"rang": 40,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "L'**occupation des réserves** rapporte ce qui est rangé dans chaque emplacement à sa capacité utile."
+		},
+		{
+			"texte": "Elle s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Occupation des réserves"
+				],
+				"attend": "texte~Emplacements saturés"
+			}
+		},
+		{
+			"texte": "Les mètres linéaires additionnent l'épaisseur des dos ; les mètres cubes, le volume des contenants.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Mesures des contenants rangés"
+			}
+		},
+		{
+			"texte": "Les **emplacements saturés**, à 90 % et plus, sont signalés en tête.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Emplacements saturés"
+			}
+		},
+		{
+			"texte": "Pour chacun : le taux d'occupation, le volume occupé et ce qui reste.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Salle saturée"
+			}
+		},
+		{
+			"texte": "Plus bas, **tous les emplacements**, avec leur mesure et leur capacité.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Tous les emplacements"
+			}
+		},
+		{
+			"texte": "**Prévision à une date** ajoute les entrées annoncées et retire les sorties prévues.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "lien:Prévision à une date",
+				"navigue": true
+			}
+		},
+		{
+			"texte": "On y lit la place qui restera à la date choisie : de quoi décider d'accepter un versement."
+		}
+	]
+}

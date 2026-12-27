@@ -1,0 +1,62 @@
+{
+	"titre": "Contenants",
+	"resume": "Créer d'un coup une série de boîtes ou de caisses, numérotées et mesurées.",
+	"metier": "Régisseur",
+	"groupe": "outils",
+	"rang": 190,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Boîtes d'archives, caisses, palettes : les **contenants** se créent par séries, numérotés et mesurés."
+		},
+		{
+			"texte": "L'écran s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Contenants"
+				],
+				"attend": "nom:prefix"
+			}
+		},
+		{
+			"texte": "On choisit le **type** de contenant.",
+			"geste": {
+				"action": "montrer",
+				"cible": "nom:type"
+			}
+		},
+		{
+			"texte": "Le **modèle** remplit les dimensions : une boîte au dos de 10 cm, une caisse aux normes Europe…",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:#ctModel, select[name=ctModel]"
+			}
+		},
+		{
+			"texte": "Le **préfixe** donne le début des numéros de la série.",
+			"geste": {
+				"action": "saisir",
+				"cible": "nom:prefix",
+				"valeur": "VG-BA",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "**Créer** produirait la série, rangée dans l'emplacement choisi. On s'arrête avant, pour ne rien créer.",
+			"geste": {
+				"action": "montrer",
+				"cible": "bouton:Créer"
+			}
+		},
+		{
+			"texte": "Les **dernières séries** créées restent listées en bas de page.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Dernières séries",
+				"garder": true
+			}
+		}
+	]
+}

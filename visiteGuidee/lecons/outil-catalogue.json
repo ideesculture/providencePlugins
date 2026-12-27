@@ -1,0 +1,46 @@
+{
+	"titre": "Catalogue",
+	"resume": "Composer un catalogue ou un livret à partir des notices de la base.",
+	"metier": "Commissaire d'exposition",
+	"groupe": "outils",
+	"rang": 30,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "L'outil **Catalogue** compose un ouvrage, catalogue d'exposition ou livret, à partir des notices de la base."
+		},
+		{
+			"texte": "Il s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Catalogue"
+				],
+				"attend": "texte~Ajouter un livre"
+			}
+		},
+		{
+			"texte": "Chaque ligne est un ouvrage en préparation, avec son format, ses sections et son nombre de pages.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Catalogue imaginaire des masques"
+			}
+		},
+		{
+			"texte": "Un ouvrage se compose de **sections**, alimentées par des ensembles de notices.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Sections"
+			}
+		},
+		{
+			"texte": "**Ajouter un livre** en commence un nouveau.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Ajouter un livre",
+				"garder": true
+			}
+		}
+	]
+}

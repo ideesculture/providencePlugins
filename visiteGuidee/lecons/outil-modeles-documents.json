@@ -1,0 +1,53 @@
+{
+	"titre": "Modèles de documents",
+	"resume": "Les documents Word et PDF produits depuis une fiche : conventions, bordereaux, fiches.",
+	"metier": "Régisseur",
+	"groupe": "outils",
+	"rang": 200,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Conventions de prêt, bordereaux, accusés de réception : ces documents se produisent à partir de **modèles**."
+		},
+		{
+			"texte": "La liste s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Modèles de documents"
+				],
+				"attend": "texte~Fichier Word en service"
+			}
+		},
+		{
+			"texte": "Un modèle est un fichier Word où les rubriques de la fiche sont écrites entre doubles accolades.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~entre doubles accolades"
+			}
+		},
+		{
+			"texte": "Chaque modèle vaut pour un type de fiche, et se produit en PDF ou en Word.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Fiche Object ID"
+			}
+		},
+		{
+			"texte": "Le document se demande depuis la fiche, dans la colonne de gauche de son formulaire.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Fichier Word en service"
+			}
+		},
+		{
+			"texte": "**Mes documents** garde ceux que vous avez demandés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Mes documents",
+				"garder": true
+			}
+		}
+	]
+}

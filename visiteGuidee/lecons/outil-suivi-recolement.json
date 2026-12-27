@@ -1,0 +1,61 @@
+{
+	"titre": "Suivi du récolement",
+	"resume": "L'avancement des campagnes de récolement décennal, campagne par campagne.",
+	"metier": "Chargé d'inventaire",
+	"groupe": "outils",
+	"rang": 20,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le **suivi du récolement** mesure l'avancement du récolement décennal, campagne par campagne."
+		},
+		{
+			"texte": "Il s'ouvre par le menu **Outils**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Suivi du récolement"
+				],
+				"attend": "texte~Tableau de progression"
+			}
+		},
+		{
+			"texte": "**Rafraîchir** recalcule les chiffres à partir des fiches de récolement.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "css:#reload_button",
+				"attend": "texte~ESSAI-RECOL-2023"
+			}
+		},
+		{
+			"texte": "Le **suivi graphique** compare, pour chaque campagne, les biens récolés et ceux qui restent à voir.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Suivi graphique"
+			}
+		},
+		{
+			"texte": "Le **tableau de progression** donne la localisation, le champ couvert, les dates et le nombre de biens récolés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Tableau de progression"
+			}
+		},
+		{
+			"texte": "Ici, la campagne d'essai compte deux biens récolés sur trois.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~ESSAI-RECOL-2023 :"
+			}
+		},
+		{
+			"texte": "**Générer le tableau de suivi** produit le document à joindre au procès-verbal.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Générer le tableau de suivi",
+				"garder": true
+			}
+		}
+	]
+}

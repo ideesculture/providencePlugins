@@ -1,0 +1,18 @@
+{
+	"titre": "La recherche avancée",
+	"resume": "Interroger un champ précis avec un formulaire : ici les objets de musée par leur auteur.",
+	"metier": "Tous métiers",
+	"groupe": "recherche",
+	"rang": 20,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{ "texte": "La recherche avancée interroge des **champs choisis** : un auteur, un type, une date, au lieu de tous les champs à la fois." },
+		{ "texte": "Elle s'ouvre par **Chercher**, le type de fiche, puis **Recherche avancée**.", "geste": { "action": "menu", "chemin": ["Chercher", "Objets", "Recherche avancée"], "attend": "nom:form_id" } },
+		{ "texte": "Plusieurs **formulaires** existent. On choisit celui des **objets de musée**.", "geste": { "action": "choisir", "cible": "nom:form_id", "valeur": "Objets de musée" } },
+		{ "texte": "Le formulaire propose les rubriques du musée : numéro d'inventaire, titre, domaine, auteur, matériaux…", "geste": { "action": "attendre", "cible": "nom:ca_entity_labels.displayname" } },
+		{ "texte": "On cherche les œuvres liées à une personne : on saisit son nom dans **Auteur, personne ou organisme**.", "geste": { "action": "saisir", "cible": "nom:ca_entity_labels.displayname", "valeur": "Lafable", "loupe": true } },
+		{ "texte": "Le bouton **Recherche** lance l'interrogation.", "geste": { "action": "cliquer", "cible": "lien:Recherche", "navigue": true, "attend": "texte~Résultat :" } },
+		{ "texte": "Seules les notices liées à cette personne ressortent, quel que soit son rôle.", "geste": { "action": "montrer", "cible": "texte~Résultat :" } },
+		{ "texte": "Plusieurs rubriques remplies se cumulent. Une recherche utile peut être **enregistrée** pour être rejouée plus tard.", "geste": { "action": "montrer", "cible": "texte~Sauver la recherche sous" } }
+	]
+}

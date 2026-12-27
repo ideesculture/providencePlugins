@@ -1,0 +1,21 @@
+{
+	"titre": "Inscrire un objet à l'inventaire",
+	"resume": "Créer la notice d'un bien affecté : numéro d'inventaire, titre, prise de vue, fabricant.",
+	"metier": "Chargé d'inventaire",
+	"groupe": "metiers",
+	"rang": 10,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{ "texte": "Bienvenue au musée de Port-Écume. Un pichet en céramique vient d'entrer dans les collections : inscrivons-le à l'inventaire." },
+		{ "texte": "La notice se crée depuis **Nouveau** : un objet, **bien affecté** aux collections, du domaine **Art**.", "geste": { "action": "menu", "chemin": ["Nouveau", "Objet", "Bien affecté", "Art"], "attend": "css:#idno_accession_number" } },
+		{ "texte": "Le **numéro d'inventaire** identifie le bien : millésime d'entrée, numéro de l'acquisition, numéro d'ordre.", "geste": { "action": "saisir", "cible": "css:#idno_accession_number", "valeur": "2026.4.{{n}}", "loupe": true } },
+		{ "texte": "Le **titre** désigne le bien en quelques mots, comme on l'écrirait sur un cartel.", "geste": { "action": "saisir", "cible": "champ:Titre", "valeur": "Pichet à décor de rinceaux (essai)" } },
+		{ "texte": "Une **prise de vue** documente le bien et aidera au récolement : on la glisse sur la notice.", "geste": { "action": "media", "bloc": "Médias", "fichier": "pichet.jpg", "vignette": "pichet_vignette.jpg" } },
+		{ "texte": "Une photo déposée reste **interne** : on ne l'ouvrira au public qu'une fois ses droits établis.", "geste": { "action": "montrer", "cible": "champ:Médias|select" } },
+		{ "texte": "On **enregistre** : la notice est créée, le bien est inscrit à l'inventaire.", "engageante": true, "geste": { "action": "enregistrer" } },
+		{ "texte": "Le fabricant figure déjà au **fichier des personnes** : on le retrouve par les premières lettres de son nom.", "geste": { "action": "lier", "bloc": "Auteur", "lettres": "Lafa", "choix": "Lafable" } },
+		{ "texte": "On précise son **rôle** dans la création du bien : fabricant.", "engageante": true, "geste": { "action": "choisir", "cible": "champ:Auteur|select", "valeur": "Fabricant" } },
+		{ "texte": "On **enregistre** de nouveau : le fabricant est lié à la notice.", "engageante": true, "geste": { "action": "enregistrer" } },
+		{ "texte": "La notice porte son numéro d'inventaire, son titre, son fabricant et sa prise de vue, dont l'aperçu s'affiche à gauche.", "geste": { "action": "montrer", "cible": "css:#leftNav img, #inspectorMedia img", "garder": true } }
+	]
+}

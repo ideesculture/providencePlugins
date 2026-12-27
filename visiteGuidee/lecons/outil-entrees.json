@@ -1,0 +1,47 @@
+{
+	"titre": "Entrées annoncées et reçues",
+	"resume": "Suivre les versements annoncés, puis reçus, et mesurer l'écart.",
+	"metier": "Archiviste",
+	"groupe": "outils",
+	"rang": 90,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Un versement s'**annonce** avant d'arriver : on sait ainsi quelle place lui réserver."
+		},
+		{
+			"texte": "La vue s'ouvre par **Outils**, puis **Archives**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Archives",
+					"Entrées annoncées et reçues"
+				],
+				"attend": "texte~Annoncées ("
+			}
+		},
+		{
+			"texte": "Une entrée est **annoncée** tant que sa date de réception est vide.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Annoncées ("
+			}
+		},
+		{
+			"texte": "Pour chacune : le service versant, la date prévue, le volume annoncé et l'emplacement visé.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Emplacement visé"
+			}
+		},
+		{
+			"texte": "Une fois **reçue**, on compare l'annoncé et le reçu : l'écart se lit en volume et en contenants.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Reçues (",
+				"garder": true
+			}
+		}
+	]
+}

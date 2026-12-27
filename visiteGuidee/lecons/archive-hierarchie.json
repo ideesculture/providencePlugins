@@ -1,0 +1,30 @@
+{
+	"titre": "Décrire un fonds, sa série et un dossier",
+	"resume": "Du général au particulier : créer un fonds, y rattacher une série, puis un dossier, et retrouver l'arborescence.",
+	"metier": "Archiviste",
+	"groupe": "metiers",
+	"rang": 20,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{ "texte": "Un fonds se décrit du général au particulier : le **fonds** d'abord, puis ses **séries**, puis leurs **dossiers**." },
+		{ "texte": "On crée le niveau le plus haut depuis **Nouveau** : un objet de type **Fonds**.", "geste": { "action": "menu", "chemin": ["Nouveau", "Objet", "Fonds"], "attend": "champ:Cote" } },
+		{ "texte": "La **cote** identifie le fonds. Celles des séries et des dossiers en découleront.", "geste": { "action": "saisir", "cible": "champ:Cote", "valeur": "VG-F{{n}}", "loupe": true } },
+		{ "texte": "L'**intitulé** nomme le producteur et la nature des documents.", "geste": { "action": "saisir", "cible": "champ:Intitulé", "valeur": "Fonds de la Société nautique de Port-Écume (essai)" } },
+		{ "texte": "Les **dates extrêmes** bornent le fonds : celle du document le plus ancien, celle du plus récent.", "geste": { "action": "saisir", "cible": "champ:Dates", "valeur": "1890-1975" } },
+		{ "texte": "On **enregistre** : le fonds existe, on peut maintenant le subdiviser.", "engageante": true, "geste": { "action": "enregistrer" } },
+		{ "texte": "La rubrique **Rattachement et niveau** montre la place de l'unité. Son onglet **Ajouter** crée un niveau inférieur.", "geste": { "action": "cliquer", "cible": "lien:Ajouter", "attend": "css:select[id$=typeList]" } },
+		{ "texte": "On choisit le niveau à créer sous le fonds : une **série organique**.", "geste": { "action": "choisir", "cible": "css:select[id$=typeList]", "valeur": "Série organique" } },
+		{ "texte": "La flèche ouvre la fiche de la série, déjà rattachée au fonds.", "geste": { "action": "cliquer", "cible": "css:div[id$=HierarchyBrowserTabs-add] a[onclick*=_navigateToNewForm]", "navigue": true, "attend": "champ:Cote" } },
+		{ "texte": "La cote de la série prolonge celle du fonds.", "geste": { "action": "saisir", "cible": "champ:Cote", "valeur": "VG-F{{n}}-1" } },
+		{ "texte": "Son intitulé dit la fonction dont les documents procèdent.", "geste": { "action": "saisir", "cible": "champ:Intitulé", "valeur": "Régates et manifestations" } },
+		{ "texte": "On **enregistre** la série.", "engageante": true, "geste": { "action": "enregistrer" } },
+		{ "texte": "Même geste un niveau plus bas : sous la série, on ajoute un **dossier**.", "geste": { "action": "cliquer", "cible": "lien:Ajouter", "attend": "css:select[id$=typeList]" } },
+		{ "texte": "Le niveau à créer est cette fois le **dossier**.", "geste": { "action": "choisir", "cible": "css:select[id$=typeList]", "valeur": "Dossier" } },
+		{ "texte": "La fiche du dossier s'ouvre, rattachée à la série.", "geste": { "action": "cliquer", "cible": "css:div[id$=HierarchyBrowserTabs-add] a[onclick*=_navigateToNewForm]", "navigue": true, "attend": "champ:Cote" } },
+		{ "texte": "On lui donne sa cote.", "geste": { "action": "saisir", "cible": "champ:Cote", "valeur": "VG-F{{n}}-1-1" } },
+		{ "texte": "Et son intitulé : l'objet du dossier, tel qu'on le lirait sur la chemise.", "geste": { "action": "saisir", "cible": "champ:Intitulé", "valeur": "Régate du centenaire : programme et correspondance" } },
+		{ "texte": "Les dates du dossier serviront au calcul de sa **communicabilité**.", "geste": { "action": "saisir", "cible": "champ:Dates", "valeur": "1955-1956" } },
+		{ "texte": "On **enregistre** le dossier.", "engageante": true, "geste": { "action": "enregistrer" } },
+		{ "texte": "La rubrique **Rattachement et niveau** donne le chemin complet : fonds, série, dossier. L'arborescence est en place.", "geste": { "action": "montrer", "cible": "bloc:Rattachement et niveau", "garder": true } }
+	]
+}

@@ -1,0 +1,54 @@
+{
+	"titre": "Tableau de bord des prêts",
+	"resume": "Les chiffres du prêt : sortis, retournés, réservés, en retard.",
+	"metier": "Bibliothécaire",
+	"groupe": "outils",
+	"rang": 120,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le **tableau de bord des prêts** donne l'activité du comptoir sur une période."
+		},
+		{
+			"texte": "Il s'ouvre par **Outils**, puis **Bibliothèque**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Bibliothèque",
+					"Tableau de bord des prêts"
+				],
+				"attend": "texte~Tableau de bord des statistiques"
+			}
+		},
+		{
+			"texte": "Les exemplaires **sortis** sur la période, et les lecteurs concernés.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Sortis :"
+			}
+		},
+		{
+			"texte": "Les **retours**.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Retournés :"
+			}
+		},
+		{
+			"texte": "Les **réservations** en attente.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Réservations :"
+			}
+		},
+		{
+			"texte": "Et les prêts **en retard**, à relancer.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~En retard :",
+				"garder": true
+			}
+		}
+	]
+}

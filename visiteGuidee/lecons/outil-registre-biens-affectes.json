@@ -1,0 +1,47 @@
+{
+	"titre": "Registre des biens affectés",
+	"resume": "Le registre d'inventaire réglementaire, alimenté par versement des notices.",
+	"metier": "Chargé d'inventaire",
+	"groupe": "outils",
+	"rang": 150,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Le **registre des biens affectés** est l'inventaire réglementaire du musée, distinct des notices de travail."
+		},
+		{
+			"texte": "Il s'ouvre par **Outils**, puis **Musées de France**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Musées de France",
+					"Registre des biens affectés"
+				],
+				"attend": "texte~Inventaire des biens affectés"
+			}
+		},
+		{
+			"texte": "Une notice n'y entre qu'après son **versement**, depuis le bouton Inventaire de la notice.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:.mdfRegistreNote"
+			}
+		},
+		{
+			"texte": "Chaque ligne reprend les rubriques réglementaires : numéro d'inventaire, désignation, auteur, date d'inscription.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Date d'inscription"
+			}
+		},
+		{
+			"texte": "**Générer le PDF** édite le registre, à imprimer et à faire signer.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Générer le PDF",
+				"garder": true
+			}
+		}
+	]
+}

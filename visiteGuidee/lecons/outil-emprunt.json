@@ -1,0 +1,86 @@
+{
+	"titre": "Emprunt",
+	"resume": "Au comptoir : retrouver le lecteur par sa carte et lui prêter un exemplaire.",
+	"metier": "Bibliothécaire",
+	"groupe": "outils",
+	"rang": 100,
+	"depart": "Dashboard/Index",
+	"etapes": [
+		{
+			"texte": "Au comptoir de prêt, tout part du **lecteur**, puis de l'**exemplaire**."
+		},
+		{
+			"texte": "L'écran s'ouvre par **Outils**, puis **Bibliothèque**.",
+			"geste": {
+				"action": "menu",
+				"chemin": [
+					"Outils",
+					"Bibliothèque",
+					"Emprunt"
+				],
+				"attend": "nom:user"
+			}
+		},
+		{
+			"texte": "On retrouve le lecteur par son **numéro de carte** ou par son nom.",
+			"geste": {
+				"action": "proposer",
+				"cible": "nom:user",
+				"lettres": "L000001",
+				"choix": "Delalecture",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "**Suivant** ouvre ses prêts.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "bouton:Suivant",
+				"navigue": true,
+				"attend": "texte~ajouter des objets"
+			}
+		},
+		{
+			"texte": "Un avertissement signale un lecteur bloqué ou un abonnement échu. Le prêt reste possible : la décision est au bibliothécaire.",
+			"geste": {
+				"action": "montrer",
+				"cible": "css:.notification-warning-box"
+			}
+		},
+		{
+			"texte": "On saisit le **numéro d'exemplaire**, comme le ferait une douchette.",
+			"geste": {
+				"action": "saisir",
+				"cible": "css:#objectAutocomplete, input.ui-autocomplete-input",
+				"valeur": "EX.000002",
+				"loupe": true
+			}
+		},
+		{
+			"texte": "L'exemplaire s'ajoute de lui-même, avec son état et la date de retour proposée.",
+			"geste": {
+				"action": "attendre",
+				"cible": "texte~Echéance le"
+			}
+		},
+		{
+			"texte": "La date de retour se corrige au besoin, et une note peut accompagner le prêt.",
+			"geste": {
+				"action": "montrer",
+				"cible": "texte~Echéance le"
+			}
+		},
+		{
+			"texte": "**Emprunter** enregistre le prêt.",
+			"geste": {
+				"action": "cliquer",
+				"cible": "texte~Emprunter",
+				"attend": "texte~date de retour prévu"
+			},
+			"engageante": true
+		},
+		{
+			"texte": "Le prêt est enregistré, avec sa date de retour. La leçon **Retour** rendra cet exemplaire."
+		}
+	]
+}
