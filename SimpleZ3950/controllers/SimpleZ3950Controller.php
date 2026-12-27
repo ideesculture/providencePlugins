@@ -274,17 +274,10 @@ class SimpleZ3950Controller extends ActionController {
 		$vn_locale_id = $this->_localeId();
 
 		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'object';
-		// Pour le moment, toutes les notices Z39.50 sont demandées en UNIMARC dans
-		// Search() (yaz_syntax). Le format MARC21 est prévu mais non câblé à la
-		// source — la clé `mappings.marc21` du conf reste utilisable plus tard.
-		$vs_format = 'unimarc';
-
-		if (!isset($mappings[$vs_format]) || !is_array($mappings[$vs_format]) || empty($mappings[$vs_format])) {
-			$this->view->setVar('message', _t("Aucun mapping configuré pour le format %1 dans `mappings`.", $vs_format));
-			$this->render('error_html.php');
-			return;
-		}
-		$rules = $mappings[$vs_format];
+		// Z39.50 notices are asked for in UNIMARC. A notice fetched by SRU says its format in its file name
+		// (z3950_sru-marc21-...): the mapping of that format is then applied.
+		$rules_by_format = [];
+		foreach (['unimarc', 'marc21'] as $vs_known) { if (isset($mappings[$vs_known]) && is_array($mappings[$vs_known]) && !empty($mappings[$vs_known])) { $rules_by_format[$vs_known] = $mappings[$vs_known]; } }
 
 		$results = [];
 		foreach ($files as $filepath) {
@@ -292,6 +285,12 @@ class SimpleZ3950Controller extends ActionController {
 				$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Fichier introuvable")];
 				continue;
 			}
+			$vs_format = preg_match('/^z3950_sru-(unimarc|marc21)-/', basename($filepath), $va_m) ? $va_m[1] : 'unimarc';
+			if (!isset($rules_by_format[$vs_format])) {
+				$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Aucun mapping configuré pour le format %1 dans `mappings`.", $vs_format)];
+				continue;
+			}
+			$rules = $rules_by_format[$vs_format];
 			$rec = file_get_contents($filepath);
 			$marc = new File_MARC($rec, File_MARC::SOURCE_STRING);
 			$marc_record = $marc->next();
@@ -300,7 +299,7 @@ class SimpleZ3950Controller extends ActionController {
 				continue;
 			}
 
-			$extract = $this->_applyMappingRules($marc_record, $rules);
+			$extract = $this->_applyMappingRules($marc_record, $rules, $vs_format);
 
 			// Dédup par idno si le mapping en fournit un
 			if (!empty($extract['idno']) && $this->_idnoExists('ca_objects', $extract['idno'])) {
@@ -418,7 +417,7 @@ class SimpleZ3950Controller extends ActionController {
 	 * Applique les règles de mapping à une notice MARC parsée.
 	 * Retourne une structure : [idno, preferred_label, attributes, entity_relations].
 	 */
-	private function _applyMappingRules($marc_record, $rules) {
+	private function _applyMappingRules($marc_record, $rules, $format='unimarc') {
 		$extract = [
 			'idno'             => null,
 			'preferred_label'  => '',
@@ -427,8 +426,10 @@ class SimpleZ3950Controller extends ActionController {
 			'entity_relations' => [],
 		];
 		// UNIMARC function code ($4) => relationship type, and tag => rank of responsibility (list value)
-		$function_relations = $this->opo_config->getAssoc('function_relations');
-		$responsibility_ranks = $this->opo_config->getAssoc('responsibility_ranks');
+		// MARC 21 has its own function codes (aut, trl...) and its own tags (100 main, 700 added): keys suffixed _marc21
+		$suffix = ($format === 'marc21') ? '_marc21' : '';
+		$function_relations = $this->opo_config->getAssoc('function_relations'.$suffix);
+		$responsibility_ranks = $this->opo_config->getAssoc('responsibility_ranks'.$suffix);
 
 		// A source may feed several targets: "210d" = [ca_objects.date, ca_objects.address.address_date]
 		$pairs = [];

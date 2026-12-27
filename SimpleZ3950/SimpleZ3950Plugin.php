@@ -79,6 +79,14 @@
 						'action' => 'Index'
 					]
 				);
+				// SRU search, when the configuration declares at least one catalogue
+				$va_sru = $this->opo_config->getAssoc('sru_servers');
+				if (is_array($va_sru) && sizeof($va_sru)) {
+					$va_menu_items["sru"] = array(
+						'displayName' => "SRU",
+						"default" => ['module' => 'SimpleZ3950', 'controller' => 'Sru', 'action' => 'Index']
+					);
+				}
 				if (isset($pa_menu_bar['Import'])) {
 					$pa_menu_bar['Import']['navigation'] = $va_menu_items;
 				} else {

@@ -9,6 +9,9 @@ $import_disabled = (bool)$this->getVar('import_disabled');
 ?>
 
 <h1><?php echo $nb_results . ' résultat' . ($nb_results > 1 ? 's' : ''); ?></h1>
+<?php if ($vs_source = (string)$this->getVar('source_label')): ?>
+	<p style="color:#666;font-size:12px;">Catalogue interrogé par SRU : <?php echo htmlspecialchars($vs_source, ENT_QUOTES, 'UTF-8'); ?></p>
+<?php endif; ?>
 <?php if ($nb_total_hits > $nb_results): ?>
 	<p style="color:#666;font-size:12px;">
 		<?php echo $nb_total_hits; ?> notices correspondent dans le catalogue,

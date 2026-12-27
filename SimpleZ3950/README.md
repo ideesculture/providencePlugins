@@ -154,3 +154,38 @@ Une copie plus ancienne du greffon, ou modifiée sur place, se corrige sans la r
 ## Hooks utilisés
 
 `hookRenderMenuBar` — ajoute l'entrée "Z39.50" au menu **Import**.
+
+## Recherche par SRU
+
+Menu **Importer > SRU** : le plugin interroge par HTTP le service SRU (Search/Retrieve via URL) d'un
+catalogue, affiche les dix premières notices, et envoie celles qui sont cochées au même import que la
+recherche Z39.50. L'extension PHP Yaz n'est pas nécessaire pour cette voie.
+
+- Les notices reviennent en MARC XML (MARCXML, MarcXchange…), quel que soit l'espace de noms ; le plugin les
+  réécrit en MARC ISO 2709 dans `app/tmp`, avec leur format dans le nom du fichier (`z3950_sru-marc21-…`).
+- L'import applique la correspondance du format : `mappings.unimarc` ou `mappings.marc21`. Pour le MARC 21,
+  les codes de fonction et les rangs de responsabilité se lisent dans `function_relations_marc21` et
+  `responsibility_ranks_marc21` (100 et 110 : principale ; 700 et 710 : secondaire).
+- En MARC 21, le signe de ponctuation ISBD qui termine un sous-champ (« Titre / », « Paris : ») est retiré.
+
+Catalogues déclarés (clé `sru_servers`), tous interrogés avec succès le 27/12/2026 :
+
+| Catalogue | Pays | Format |
+|---|---|---|
+| BnF, catalogue général | France | UNIMARC |
+| Sudoc | France | UNIMARC |
+| UniCat, catalogue collectif | Belgique | MARC 21 |
+| Deutsche Nationalbibliothek | Allemagne | MARC 21 |
+| Biblioteca Nacional de España | Espagne | MARC 21 |
+| swisscovery | Suisse | MARC 21 |
+| Österreichische Nationalbibliothek | Autriche | MARC 21 |
+| Libris, Kungliga biblioteket | Suède | MARC 21 |
+| Melinda, Kansalliskirjasto | Finlande | MARC 21 |
+| Nasjonalbiblioteket, réseau BIBSYS | Norvège | MARC 21 |
+
+Pour chaque catalogue : `url`, `version`, `schema` (schéma de notice demandé), `format` (`unimarc` ou
+`marc21`), `preview` (ligne affichée pour une notice) et `indexes`, la requête CQL de chaque index proposé
+(`isbn`, `title`, `author`, `any`), où `{q}` tient la place des mots saisis, mis entre guillemets.
+
+Un fichier `conf/local/SimpleZ3950.conf` remplace le fichier livré en entier : il doit reprendre
+`sru_servers` et `mappings.marc21` pour que la recherche SRU y soit proposée.
