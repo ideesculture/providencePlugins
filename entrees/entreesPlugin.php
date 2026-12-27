@@ -64,10 +64,13 @@ class entreesPlugin extends BaseApplicationPlugin {
 		if (!$o_request->user->canDoAction('can_view_entrees')) { return $pa_menu_bar; }
 		if (!isset($pa_menu_bar['idc_tools'])) { $pa_menu_bar['idc_tools'] = ['displayName' => IdC::_t('Tools'), 'navigation' => []]; }
 		if (!is_array($pa_menu_bar['idc_tools']['navigation'] ?? null)) { $pa_menu_bar['idc_tools']['navigation'] = []; }
-		$pa_menu_bar['idc_tools']['navigation']['entrees'] = [
-			'displayName' => IdC::_t('Entries announced and received'),
-			'default' => ['module' => 'entrees', 'controller' => 'Entrees', 'action' => 'Index']
-		];
+		// The list joins the "Archives" entry of the menu, shared with the archives plugin (key idc_archives),
+		// created here when that plugin has not run yet or is absent
+		$entry = ['displayName' => IdC::_t('Entries announced and received'), 'default' => ['module' => 'entrees', 'controller' => 'Entrees', 'action' => 'Index'], 'is_enabled' => 1];
+		if (!is_array($pa_menu_bar['idc_tools']['navigation']['idc_archives']['submenu']['navigation'] ?? null)) {
+			$pa_menu_bar['idc_tools']['navigation']['idc_archives'] = ['displayName' => _t('Archives'), 'default' => $entry['default'], 'submenu' => ['navigation' => []]];
+		}
+		$pa_menu_bar['idc_tools']['navigation']['idc_archives']['submenu']['navigation']['entrees'] = $entry;
 		return $pa_menu_bar;
 	}
 	# -------------------------------------------------------
