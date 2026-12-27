@@ -49,7 +49,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			'types_with_holdings' => $list('types_with_holdings', 'TypesNoticesAvecEtatDesCollections'),
 			'types_with_issues' => $list('types_with_issues'), 'types_with_articles' => $list('types_with_articles'),
 			'availability_element' => $scalar('availability_element'), 'availability_available' => $scalar('availability_available'),
-			'isbn_element' => $scalar('isbn_element'),
+			'isbn_element' => $scalar('isbn_element'), 'isbn_compact_element' => $scalar('isbn_compact_element'),
 			'call_number_element' => $scalar('call_number_element'), 'condition_element' => $scalar('condition_element'), 'location_relationship_type' => $scalar('location_relationship_type'),
 			'rich_text_elements' => array_map('strval', array_filter($assoc('rich_text_elements'), 'is_scalar')),
 			'control_limit' => max(1, (int)$scalar('control_limit') ?: 500),
@@ -151,7 +151,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	public function hookSaveItem(array $pa_params = []) {
 		$t_item = $pa_params['instance'] ?? null;
 		$settings = self::settings($this->ops_plugin_path);
-		if ($settings['enabled'] && ($t_item instanceof ca_objects)) { $this->warnOfSameIsbn($t_item); }
+		if ($settings['enabled'] && ($t_item instanceof ca_objects)) { self::storeCompactIsbn($t_item, $settings); $this->warnOfSameIsbn($t_item); }
 		if (!$settings['enabled'] || empty($pa_params['is_insert']) || !($t_item instanceof ca_objects) || ($t_item->getTypeCode() !== $settings['copy_type'])) { return $pa_params; }
 		try {
 			$label = trim((string)$t_item->get('ca_objects.preferred_labels.name'));
@@ -193,6 +193,40 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		return $forms;
 	}
 	# -------------------------------------------------------
+	/** The ISBNs a record carries, in every form they may be searched under */
+	private static function isbnFormsOf(ca_objects $t_item, string $element) : array {
+		$forms = [];
+		// a field may hold several numbers ("13 digits ; 10 digits")
+		foreach((array)$t_item->get('ca_objects.'.$element, ['returnAsArray' => true]) as $value) {
+			foreach(preg_split('/[;,\/]+/', (string)$value) as $isbn) { if (in_array(strlen(preg_replace('/[^0-9Xx]/', '', $isbn)), [10, 13], true)) { $forms = array_merge($forms, self::isbnForms($isbn)); } }
+		}
+		return array_values(array_unique($forms));
+	}
+	# -------------------------------------------------------
+	/**
+	 * The ISBN is kept as the cataloguer typed it. Its forms without hyphens, in 10 and 13 digits, are written
+	 * beside it in a technical element no editor screen shows, so that a search finds the record whichever way
+	 * the number is typed. Returns true when the element was rewritten.
+	 */
+	public static function storeCompactIsbn(ca_objects $t_item, array $settings) : bool {
+		try {
+			$element = (string)($settings['isbn_element'] ?? ''); $compact = (string)($settings['isbn_compact_element'] ?? '');
+			if (($element === '') || ($compact === '') || !ca_metadata_elements::getElementID($element) || !ca_metadata_elements::getElementID($compact)) { return false; }
+			$forms = self::isbnFormsOf($t_item, $element);
+			$stored = array_values(array_filter(array_map('strval', (array)$t_item->get('ca_objects.'.$compact, ['returnAsArray' => true])), 'strlen'));
+			$a = $forms; $b = $stored; sort($a); sort($b);
+			if ($a === $b) { return false; }
+			$t_item->setMode(ACCESS_WRITE);
+			$t_item->removeAttributes($compact);
+			foreach($forms as $form) { $t_item->addAttribute([$compact => $form], $compact); }
+			$t_item->update();
+			return !$t_item->numErrors();
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::storeCompactIsbn');
+			return false;
+		}
+	}
+	# -------------------------------------------------------
 	/**
 	 * A record saved with an ISBN another record already carries (with or without hyphens, in 10 or 13 digits)
 	 * is saved all the same: the cataloguer is told, with the other records named. Nothing is blocked.
@@ -201,12 +235,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		try {
 			$settings = self::settings($this->ops_plugin_path);
 			if ((($element = (string)($settings['isbn_element'] ?? '')) === '') || !($element_id = (int)ca_metadata_elements::getElementID($element))) { return; }
-			$forms = [];
-			// a field may hold several numbers ("13 digits ; 10 digits")
-			foreach((array)$t_item->get('ca_objects.'.$element, ['returnAsArray' => true]) as $value) {
-				foreach(preg_split('/[;,\/]+/', (string)$value) as $isbn) { if (in_array(strlen(preg_replace('/[^0-9Xx]/', '', $isbn)), [10, 13], true)) { $forms = array_merge($forms, self::isbnForms($isbn)); } }
-			}
-			if (!sizeof($forms = array_slice(array_values(array_unique($forms)), 0, 8))) { return; }
+			if (!sizeof($forms = array_slice(self::isbnFormsOf($t_item, $element), 0, 8))) { return; }
 			$likes = join(' OR ', array_fill(0, sizeof($forms), "UPPER(REPLACE(REPLACE(v.value_longtext1, '-', ''), ' ', '')) LIKE ?"));
 			$o_db = new Db();
 			$qr = $o_db->query("SELECT DISTINCT o.object_id, o.idno FROM ca_attribute_values v

@@ -157,8 +157,11 @@
    "datatype": "#0",
    "table": "ca_objects",
    "types": [
-    "livre_ancien"
-   ]
+    "book",
+    "audio",
+    "video"
+   ],
+   "exclusive": true
   },
   {
    "code": "bib_langue",
@@ -256,8 +259,9 @@
    "datatype": "#1",
    "table": "ca_objects",
    "types": [
-    "livre_ancien"
-   ]
+    "book"
+   ],
+   "exclusive": true
   },
   {
    "code": "bib_cote",
@@ -508,6 +512,96 @@
    "settings": {
     "lineBreakAfterNumberOfElements": 3
    }
+  },
+  {
+   "code": "bib_impression",
+   "label": "Impression",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "bib_imprimeur",
+     "label": "Imprimeur-libraire",
+     "datatype": "entity",
+     "settings": {
+      "fieldWidth": 40
+     }
+    },
+    {
+     "code": "bib_lieu_impression",
+     "label": "Lieu d'impression",
+     "datatype": "text",
+     "width": 40
+    },
+    {
+     "code": "bib_impression_note",
+     "label": "Note",
+     "datatype": "text",
+     "width": 60,
+     "height": 2,
+     "settings": {
+      "fieldWidth": 45
+     }
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "bib_empreinte",
+   "label": "Empreinte",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_signatures",
+   "label": "Signatures et collation",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_cote_ancienne",
+   "label": "Cote ancienne",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "repeatable": true
+  },
+  {
+   "code": "bib_annotations_ms",
+   "label": "Annotations manuscrites",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "width": 90,
+   "height": 3
+  },
+  {
+   "code": "isbn_compact",
+   "label": "ISBN sans tirets (rubrique technique, remplie par le plugin exemplaires)",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "book"
+   ],
+   "repeatable": true
   }
  ],
  "relationship_types": [
@@ -547,7 +641,12 @@
       "dimensions",
       "bib_reliure",
       "bib_provenance",
-      "bib_repertoires"
+      "bib_repertoires",
+      "bib_cote_ancienne",
+      "bib_impression",
+      "bib_empreinte",
+      "bib_signatures",
+      "bib_annotations_ms"
      ]
     }
    ]
@@ -677,7 +776,9 @@
       {
        "name": "ca_storage_locations",
        "label": "Emplacement"
-      }
+      },
+      "bib_cote_ancienne",
+      "bib_annotations_ms"
      ]
     },
     {
