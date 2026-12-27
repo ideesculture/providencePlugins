@@ -23,6 +23,36 @@ class ReturnCheck {
 		return null;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Files that have left (away_element, away_values) on which an object still is, its return not checked in.
+	 * Returns their names, as "title (number)".
+	 */
+	public function filesAway(ca_objects $t_object) : array {
+		$out = [];
+		if (!$t_object->getPrimaryKey()) { return $out; }
+		foreach($this->settings['files'] as $file) {
+			$element = (string)($file['away_element'] ?? ''); $values = array_values(array_filter(array_map('strval', (array)($file['away_values'] ?? [])), 'strlen'));
+			$table = (string)($file['table'] ?? '');
+			if (($element === '') || !sizeof($values) || !ca_metadata_elements::getElementID($element) || !($link = self::linkTable($table)) || !($t_file = Datamodel::getInstance($table, true))) { continue; }
+			$options = ['returnAs' => 'array'];
+			$through = array_values(array_filter((array)($file['objects_through'] ?? []), 'strlen'));
+			if (sizeof($through)) { $options['restrictToRelationshipTypes'] = $through; }
+			$types = array_values(array_filter((array)($file['types'] ?? []), 'strlen'));
+			if (sizeof($types)) { $options['restrictToTypes'] = $types; }
+			foreach((array)$t_object->getRelatedItems($table, $options) as $rel) {
+				if (!($t_file->load((int)$rel[$t_file->primaryKey()]))) { continue; }
+				if (!sizeof(array_intersect((array)$t_file->get("{$table}.{$element}", ['returnAsArray' => true, 'convertCodesToIdno' => true]), $values))) { continue; }
+				// back already for this object: the return date is on the relationship
+				if (($return = (string)($file['return_element'] ?? '')) !== '') {
+					$t_rel = Datamodel::getInstance($link, true);
+					if ($t_rel && $t_rel->load((int)$rel['relation_id']) && (trim((string)$t_rel->get("{$link}.{$return}")) !== '')) { continue; }
+				}
+				$out[] = trim((string)$t_file->getLabelForDisplay().' ('.(string)$t_file->get("{$table}.idno").')');
+			}
+		}
+		return array_values(array_unique($out));
+	}
+	# -------------------------------------------------------
 	/** True when movements are followed for the type of the record */
 	public function movementsFollowed(BaseModel $t_record) : bool {
 		if (!strlen($var = $this->settings['movements_off_var'])) { return true; }

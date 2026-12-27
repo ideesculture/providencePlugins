@@ -53,6 +53,36 @@ class returnCheckPlugin extends BaseApplicationPlugin {
 		return $pa_widgets_config;
 	}
 	# -------------------------------------------------------
+	/**
+	 * An object is given a storage location while a file it is on has left and its return was never checked in:
+	 * the user is told, with the file named. Nothing is refused: the location is recorded.
+	 */
+	public function hookAddRelationship(array $pa_params = []) {
+		try {
+			$settings = self::settings($this->ops_plugin_path);
+			if (!$settings['enabled'] || (PHP_SAPI === 'cli')) { return $pa_params; }
+			$t_instance = $pa_params['instance'] ?? null;
+			$related = $pa_params['related_table'] ?? null;
+			$related_table = is_numeric($related) ? Datamodel::getTableName((int)$related) : (string)$related;
+			if (!($t_instance instanceof BaseModel)) { return $pa_params; }
+			$pair = [$t_instance->tableName(), $related_table]; sort($pair);
+			if ($pair !== ['ca_objects', 'ca_storage_locations']) { return $pa_params; }
+			$object_id = ($t_instance->tableName() === 'ca_objects') ? (int)$t_instance->getPrimaryKey() : (int)($pa_params['rel_id'] ?? 0);
+			static $told = [];
+			if (!$object_id || isset($told[$object_id])) { return $pa_params; }
+			$told[$object_id] = true;
+			require_once($this->ops_plugin_path.'/lib/ReturnCheck.php');
+			$away = (new ReturnCheck($settings))->filesAway(new ca_objects($object_id));
+			if (sizeof($away) && ($o_request = $this->getRequest())) {
+				self::loadTranslations($this->ops_plugin_path);
+				(new NotificationManager($o_request))->addNotification(IdC::_t('This object is on %1, which has left and whose return is not checked in. Its location is recorded all the same: check the return in on the file.', join(', ', $away)), __NOTIFICATION_TYPE_WARNING__);
+			}
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'returnCheck: '.$e->getMessage(), 'returnCheckPlugin::hookAddRelationship');
+		}
+		return $pa_params;
+	}
+	# -------------------------------------------------------
 	public function hookAppendToEditorInspector(array $pa_params = []) {
 		$t_item = $pa_params['t_item'] ?? null;
 		$settings = self::settings($this->ops_plugin_path);

@@ -87,6 +87,63 @@ class recordChainPlugin extends BaseApplicationPlugin {
 		];
 	}
 	# -------------------------------------------------------
+	/** A record saved by hand is filed with its origin when there is only one possible (see auto_origins) */
+	public function hookSaveItem(array $pa_params = []) {
+		try {
+			if (!(bool)$this->opo_config->get('enabled') || (PHP_SAPI === 'cli')) { return $pa_params; }
+			$t_item = $pa_params['instance'] ?? null;
+			if (!($t_item instanceof BaseModel) || !$t_item->getPrimaryKey() || !method_exists($t_item, 'getTypeCode')) { return $pa_params; }
+			foreach($this->opo_config->getAssoc('auto_origins') as $rule) {
+				if (!is_array($rule) || ((string)($rule['table'] ?? '') !== $t_item->tableName()) || ((string)($rule['type'] ?? '') !== (string)$t_item->getTypeCode())) { continue; }
+				$found = self::originsFor($t_item, $rule);
+				if ($found === null) { continue; }
+				self::loadTranslations(__DIR__);
+				$o_notification = ($o_request = $this->getRequest()) ? new NotificationManager($o_request) : null;
+				if (sizeof($found) === 1) {
+					$origin_table = (string)$rule['origin_table']; $origin_id = (int)array_key_first($found);
+					$t_item->addRelationship($origin_table, $origin_id, (string)$rule['origin_relationship']);
+					if (!$t_item->numErrors() && $o_notification) { $o_notification->addNotification(IdC::_t('This record was linked to %1.', reset($found)), __NOTIFICATION_TYPE_INFO__); }
+				} elseif ((sizeof($found) > 1) && $o_notification) {
+					$o_notification->addNotification(IdC::_t('Several files in progress concern the object of this record (%1): link the right one by hand.', join(', ', $found)), __NOTIFICATION_TYPE_WARNING__);
+				}
+			}
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'recordChain: '.$e->getMessage(), 'recordChainPlugin::hookSaveItem');
+		}
+		return $pa_params;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Origins in progress a record could be filed with: [id => "title (number)"]. Null when the rule does not
+	 * apply to the record (other value, no object, already linked to an origin of that table).
+	 */
+	private static function originsFor(BaseModel $t_item, array $rule) : ?array {
+		$table = $t_item->tableName(); $origin_table = (string)($rule['origin_table'] ?? '');
+		$element = (string)($rule['element'] ?? ''); $values = array_values(array_filter(array_map('strval', (array)($rule['values'] ?? [])), 'strlen'));
+		if (!($t_origin = Datamodel::getInstance($origin_table, true)) || ($element === '') || !ca_metadata_elements::getElementID($element)) { return null; }
+		if (!sizeof(array_intersect((array)$t_item->get("{$table}.{$element}", ['returnAsArray' => true, 'convertCodesToIdno' => true]), $values))) { return null; }
+		$linked = $t_item->getRelatedItems($origin_table, ['returnAs' => 'ids']);
+		if (is_array($linked) && sizeof($linked)) { return null; }
+		$options = ['returnAs' => 'ids'];
+		if (sizeof($through = array_values(array_filter((array)($rule['object_relationship'] ?? []), 'strlen')))) { $options['restrictToRelationshipTypes'] = $through; }
+		$object_ids = $t_item->getRelatedItems('ca_objects', $options);
+		if (!is_array($object_ids) || !sizeof($object_ids)) { return null; }
+		$status = (string)($rule['origin_status_element'] ?? ''); $statuses = array_values(array_filter(array_map('strval', (array)($rule['origin_statuses'] ?? [])), 'strlen'));
+		$options = ['returnAs' => 'ids'];
+		if (sizeof($through = array_values(array_filter((array)($rule['objects_through'] ?? []), 'strlen')))) { $options['restrictToRelationshipTypes'] = $through; }
+		if (sizeof($types = array_values(array_filter((array)($rule['origin_types'] ?? []), 'strlen')))) { $options['restrictToTypes'] = $types; }
+		$found = [];
+		foreach($object_ids as $object_id) {
+			$t_object = new ca_objects((int)$object_id);
+			foreach((array)$t_object->getRelatedItems($origin_table, $options) as $origin_id) {
+				if (isset($found[(int)$origin_id]) || !$t_origin->load((int)$origin_id)) { continue; }
+				if (($status !== '') && sizeof($statuses) && !sizeof(array_intersect((array)$t_origin->get("{$origin_table}.{$status}", ['returnAsArray' => true, 'convertCodesToIdno' => true]), $statuses))) { continue; }
+				$found[(int)$origin_id] = trim((string)$t_origin->getLabelForDisplay().' ('.(string)$t_origin->get("{$origin_table}.idno").')');
+			}
+		}
+		return $found;
+	}
+	# -------------------------------------------------------
 	/** One button per chain that starts from the record shown, with what a press would create */
 	public function hookAppendToEditorInspector(array $pa_params = []) {
 		if (!(bool)$this->opo_config->get('enabled')) { return $pa_params; }
