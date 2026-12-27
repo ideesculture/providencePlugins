@@ -49,6 +49,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			'types_with_holdings' => $list('types_with_holdings', 'TypesNoticesAvecEtatDesCollections'),
 			'types_with_issues' => $list('types_with_issues'), 'types_with_articles' => $list('types_with_articles'),
 			'availability_element' => $scalar('availability_element'), 'availability_available' => $scalar('availability_available'),
+			'isbn_element' => $scalar('isbn_element'),
 			'call_number_element' => $scalar('call_number_element'), 'condition_element' => $scalar('condition_element'), 'location_relationship_type' => $scalar('location_relationship_type'),
 			'rich_text_elements' => array_map('strval', array_filter($assoc('rich_text_elements'), 'is_scalar')),
 			'control_limit' => max(1, (int)$scalar('control_limit') ?: 500),
@@ -150,6 +151,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	public function hookSaveItem(array $pa_params = []) {
 		$t_item = $pa_params['instance'] ?? null;
 		$settings = self::settings($this->ops_plugin_path);
+		if ($settings['enabled'] && ($t_item instanceof ca_objects)) { $this->warnOfSameIsbn($t_item); }
 		if (!$settings['enabled'] || empty($pa_params['is_insert']) || !($t_item instanceof ca_objects) || ($t_item->getTypeCode() !== $settings['copy_type'])) { return $pa_params; }
 		try {
 			$label = trim((string)$t_item->get('ca_objects.preferred_labels.name'));
@@ -171,6 +173,57 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::hookSaveItem');
 		}
 		return $pa_params;
+	}
+	# -------------------------------------------------------
+	/** Forms under which one ISBN may have been typed, hyphens and spaces left out: its 13 and its 10 digit forms */
+	public static function isbnForms(string $isbn) : array {
+		$compact = strtoupper(preg_replace('/[^0-9Xx]/', '', $isbn));
+		if (!in_array(strlen($compact), [10, 13], true)) { return ($compact !== '') ? [$compact] : []; }
+		$forms = [$compact];
+		if ((strlen($compact) === 13) && (strpos($compact, '978') === 0)) {
+			$core = substr($compact, 3, 9); $sum = 0;
+			for ($i = 0; $i < 9; $i++) { $sum += (10 - $i) * (int)$core[$i]; }
+			$check = (11 - ($sum % 11)) % 11;
+			$forms[] = $core.(($check === 10) ? 'X' : (string)$check);
+		} elseif (strlen($compact) === 10) {
+			$core = '978'.substr($compact, 0, 9); $sum = 0;
+			for ($i = 0; $i < 12; $i++) { $sum += (int)$core[$i] * (($i % 2) ? 3 : 1); }
+			$forms[] = $core.(string)((10 - ($sum % 10)) % 10);
+		}
+		return $forms;
+	}
+	# -------------------------------------------------------
+	/**
+	 * A record saved with an ISBN another record already carries (with or without hyphens, in 10 or 13 digits)
+	 * is saved all the same: the cataloguer is told, with the other records named. Nothing is blocked.
+	 */
+	private function warnOfSameIsbn(ca_objects $t_item) : void {
+		try {
+			$settings = self::settings($this->ops_plugin_path);
+			if ((($element = (string)($settings['isbn_element'] ?? '')) === '') || !($element_id = (int)ca_metadata_elements::getElementID($element))) { return; }
+			$forms = [];
+			// a field may hold several numbers ("13 digits ; 10 digits")
+			foreach((array)$t_item->get('ca_objects.'.$element, ['returnAsArray' => true]) as $value) {
+				foreach(preg_split('/[;,\/]+/', (string)$value) as $isbn) { if (in_array(strlen(preg_replace('/[^0-9Xx]/', '', $isbn)), [10, 13], true)) { $forms = array_merge($forms, self::isbnForms($isbn)); } }
+			}
+			if (!sizeof($forms = array_slice(array_values(array_unique($forms)), 0, 8))) { return; }
+			$likes = join(' OR ', array_fill(0, sizeof($forms), "UPPER(REPLACE(REPLACE(v.value_longtext1, '-', ''), ' ', '')) LIKE ?"));
+			$o_db = new Db();
+			$qr = $o_db->query("SELECT DISTINCT o.object_id, o.idno FROM ca_attribute_values v
+				INNER JOIN ca_attributes a ON a.attribute_id = v.attribute_id INNER JOIN ca_objects o ON o.object_id = a.row_id
+				WHERE v.element_id = ? AND a.table_num = ? AND o.deleted = 0 AND o.object_id <> ?
+				AND ({$likes}) LIMIT 5", array_merge([$element_id, (int)$t_item->tableNum(), (int)$t_item->getPrimaryKey()], array_map(fn($f) => '%'.$f.'%', $forms)));
+			$others = [];
+			while($qr->nextRow()) {
+				$t_other = new ca_objects((int)$qr->get('object_id'));
+				$others[] = '<a href="'.caEditorUrl($this->getRequest(), 'ca_objects', (int)$qr->get('object_id')).'">'.htmlspecialchars(trim((string)$t_other->get('ca_objects.preferred_labels.name').' ('.(string)$qr->get('idno').')'), ENT_QUOTES, 'UTF-8').'</a>';
+			}
+			if (!sizeof($others)) { return; }
+			$o_notification = new NotificationManager($this->getRequest());
+			$o_notification->addNotification(IdC::_t('This ISBN is already carried by: %1. Check that this record is not a duplicate.', join(', ', $others)), __NOTIFICATION_TYPE_WARNING__);
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::warnOfSameIsbn');
+		}
 	}
 	# -------------------------------------------------------
 	/**

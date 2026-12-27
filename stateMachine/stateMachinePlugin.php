@@ -188,6 +188,7 @@ class stateMachinePlugin extends BaseApplicationPlugin {
 				'h_empty' => IdC::_t('No status change yet.'),
 				'schema' => IdC::_t('See the whole process'),
 				'waiting' => IdC::_t('Waiting for: %1'),
+				'where' => IdC::_t('(to fill in: %1)'),
 				'pending' => IdC::_t('Recalculation in progress'),
 				'confirm' => IdC::_t('Apply this decision: %1?'),
 				'missing' => IdC::_t('Missing: %1'),

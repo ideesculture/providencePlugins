@@ -81,3 +81,4 @@ form.smLocked { pointer-events: none; opacity: .8; }
 	#smTimeline:not(.smSet) .smStep { flex: 0 0 auto; width: calc(26vw - 28px); min-width: 0; max-width: none; min-height: 40px; font-size: 13px; }
 	#smTimeline:not(.smSet) .smStep span { overflow: visible; }
 }
+#smTimeline .smWhere { margin-left: 4px; font-size: 11px; font-style: normal; color: #555; }

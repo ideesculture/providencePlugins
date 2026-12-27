@@ -35,6 +35,10 @@ class StateMachineConditions {
 			$result['label'] = (string)($condition['label'] ?? $code);
 			// an advisory condition is shown and counted, and never holds the record back
 			$result['advisory'] = !empty($condition['advisory']);
+			// a field that is not filled in: the editor screens where it can be, since a short editor may not carry it
+			if (!$result['ok'] && (($element = (string)($condition['filled'] ?? $condition['date_reached'] ?? $condition['element'] ?? '')) !== '')) {
+				$result['where'] = self::screensOf($t_record->tableName(), $element);
+			}
 			$tests[(string)$code] = $result;
 			if (!$result['ok'] && !$result['advisory']) { $ok = false; }
 		}
@@ -124,6 +128,30 @@ class StateMachineConditions {
 	}
 	# -------------------------------------------------------
 	/** "element" or "table.element" => "table.element" */
+	/** Editor screens ("editor › screen") on which an element of a table is placed; empty when on none */
+	private static function screensOf(string $table, string $element) : array {
+		static $cache = [];
+		$code = (strpos($element, '.') === false) ? $element : explode('.', $element)[1];
+		if (isset($cache[$key = $table.'/'.$code])) { return $cache[$key]; }
+		$out = [];
+		try {
+			global $g_ui_locale_id;
+			$o_db = new Db();
+			$qr = $o_db->query("SELECT DISTINCT u.ui_id, s.screen_id FROM ca_editor_ui_bundle_placements p
+				INNER JOIN ca_editor_ui_screens s ON s.screen_id = p.screen_id INNER JOIN ca_editor_uis u ON u.ui_id = s.ui_id
+				WHERE u.editor_type = ? AND p.bundle_name IN (?, ?) ORDER BY u.ui_id, s.`rank`", [(int)Datamodel::getTableNum($table), $code, $table.'.'.$code]);
+			while($qr->nextRow()) {
+				$names = [];
+				foreach([['ca_editor_ui_labels', 'ui_id'], ['ca_editor_ui_screen_labels', 'screen_id']] as [$label_table, $key_field]) {
+					$qr_l = $o_db->query("SELECT name FROM {$label_table} WHERE {$key_field} = ? ORDER BY (locale_id = ?) DESC LIMIT 1", [(int)$qr->get($key_field), (int)$g_ui_locale_id]);
+					if ($qr_l->nextRow()) { $names[] = trim((string)$qr_l->get('name')); }
+				}
+				if (sizeof($names) === 2) { $out[] = join(' › ', $names); }
+			}
+		} catch (Throwable $e) { $out = []; }
+		return $cache[$key] = array_values(array_unique($out));
+	}
+	# -------------------------------------------------------
 	private static function spec(string $table, string $element) : string {
 		return (strpos($element, '.') === false) ? "{$table}.{$element}" : $element;
 	}

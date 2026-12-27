@@ -101,7 +101,8 @@ function draw(data) {
 			var names = (!test.ok && test.missing && test.missing.length) ? test.missing.join(', ') + (test.missing_more ? ' ' + fill(settings.texts.more, test.missing_more) : '') : '';
 			html += '<span class="smCheck ' + (test.ok ? 'smOk' : (test.advisory ? 'smAdvice' : 'smKo')) + '"' + (test.advisory && !test.ok ? ' title="' + esc(settings.texts.advisory) + '"' : '') + '><i>' + (test.ok ? '✓' : (test.advisory ? '!' : '✗')) + '</i>' + esc(test.label)
 				+ (test.total !== null ? ' ' + test.count + ' / ' + test.total : '')
-				+ (names ? ' <a href="#" class="smNames" data-names="' + esc(names) + '">' + esc(settings.texts.which) + '</a>' : '') + '</span>';
+				+ (names ? ' <a href="#" class="smNames" data-names="' + esc(names) + '">' + esc(settings.texts.which) + '</a>' : '')
+				+ ((!test.ok && test.where && test.where.length) ? ' <em class="smWhere">' + esc(fill(settings.texts.where, test.where.join(', '))) + '</em>' : '') + '</span>';
 		}
 	}
 	if (data.buttons.length) {
