@@ -323,6 +323,44 @@ class DocxMerger {
 		return $tags;
 	}
 	# -------------------------------------------------------
+	/**
+	 * Options of a repeated part that shape each copy once it is filled:
+	 *   indent=0.6cm   every paragraph of the copy is pushed to the right by that length for each level under
+	 *                  the first one (rows that carry a level: the descendants of a record)
+	 *   compact=1      a paragraph of the copy left without any text or picture is taken out (a field the
+	 *                  record does not have leaves no blank line)
+	 */
+	private function shape(DOMXPath $xp, DOMElement $clone, array $context, array $options) : void {
+		$paragraphs = (($clone->namespaceURI === self::W) && ($clone->localName === 'p')) ? [$clone] : iterator_to_array($xp->query('.//w:p', $clone));
+		if (!empty($options['compact'])) {
+			foreach($paragraphs as $i => $paragraph) {
+				// only a paragraph standing on its own goes: one inside a table cell keeps the cell valid
+				$alone = !(($paragraph->parentNode instanceof DOMElement) && ($paragraph->parentNode->localName === 'tc'));
+				if ($alone && (trim($paragraph->textContent, " \t\n\r\u{00A0}") === '') && !$xp->query('.//w:drawing|.//w:pict', $paragraph)->length && $paragraph->parentNode) {
+					$paragraph->parentNode->removeChild($paragraph); unset($paragraphs[$i]);
+				}
+			}
+		}
+		$level = (int)($context['level'] ?? 0);
+		if (($level > 1) && preg_match('/^([0-9]+(?:[.,][0-9]+)?)\s*(cm|mm|pt)?$/i', trim((string)($options['indent'] ?? '')), $m)) {
+			// lengths of a Word document are counted in twentieths of a point
+			$step = (float)str_replace(',', '.', $m[1]) * ['cm' => 566.93, 'mm' => 56.693, 'pt' => 20][strtolower($m[2] ?? '') ?: 'cm'];
+			$shift = (int)round($step * ($level - 1));
+			foreach($paragraphs as $paragraph) {
+				if (!$paragraph->parentNode) { continue; }
+				$properties = $xp->query('./w:pPr', $paragraph)->item(0);
+				if (!$properties) { $properties = $paragraph->insertBefore($paragraph->ownerDocument->createElementNS(self::W, 'w:pPr'), $paragraph->firstChild); }
+				$indent = $xp->query('./w:ind', $properties)->item(0);
+				if (!$indent) {
+					// the properties of a paragraph come in a fixed order: the indent goes before those that follow it
+					$after = $xp->query('./w:contextualSpacing|./w:mirrorIndents|./w:suppressOverlap|./w:jc|./w:textDirection|./w:textAlignment|./w:textboxTightWrap|./w:outlineLvl|./w:divId|./w:cnfStyle|./w:rPr|./w:sectPr|./w:pPrChange', $properties)->item(0);
+					$indent = $properties->insertBefore($paragraph->ownerDocument->createElementNS(self::W, 'w:ind'), $after);
+				}
+				$indent->setAttributeNS(self::W, 'w:left', (string)((int)$indent->getAttributeNS(self::W, 'left') + $shift));
+			}
+		}
+	}
+	# -------------------------------------------------------
 	/** Fills the template and writes the result. Returns false when the template cannot be read. */
 	public function merge(DocxMergerResolver $resolver, string $output_path, ?callable $closing_note=null) : bool {
 		if (!@copy($this->source, $output_path)) { $this->errors[] = ['part' => '', 'error' => 'not_writable', 'tag' => '']; return false; }
@@ -337,6 +375,7 @@ class DocxMerger {
 				$nodes = iterator_to_array($xp->query('//*[@'.self::BLOCK_ATTR.'="'.$number.'"]'));
 				if (!sizeof($nodes)) { continue; }
 				$position = 0;
+				$options = self::options($spec)['options'];
 				$rows = $resolver->rows($spec);
 				if (sizeof($rows)) { $this->dropUnreadableColumns($xp, $nodes, $resolver, $rows[0]); }
 				foreach($rows as $context) {
@@ -346,6 +385,7 @@ class DocxMerger {
 						$clone->removeAttribute(self::BLOCK_ATTR);
 						$nodes[0]->parentNode->insertBefore($clone, $nodes[0]);
 						$this->fill($dom, $xp, $clone, $resolver, $context, $part);
+						$this->shape($xp, $clone, $context, $options);
 					}
 				}
 				foreach($nodes as $node) { $node->parentNode->removeChild($node); }

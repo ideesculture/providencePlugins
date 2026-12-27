@@ -64,6 +64,10 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
   la forme d'un instrument de recherche d'archives. `{{level}}` donne la profondeur de la ligne (1 = juste sous la
   fiche principale), `{{indent}}` un retrait qui grandit avec elle. `type=file,item` ne garde que certains niveaux,
   `depth=3` arrête la descente.
+  `indent=0.7cm` décale chaque paragraphe de la partie de cette longueur par niveau (un vrai retrait de
+  paragraphe, qui tient sur toutes les lignes) ; `compact=1` retire un paragraphe resté vide, pour qu'un
+  champ absent ne laisse pas de ligne blanche. Une liste en paragraphes se convertit en PDF bien plus vite
+  qu'un tableau : 13 secondes pour 29 000 fiches, là où un tableau de même taille n'aboutit pas.
   Sur une fiche qui a plus de `pdf_max_descendants` fiches sous elle (1 000 par défaut), un tel modèle n'est
   proposé qu'en Word : la conversion d'un très long tableau en PDF prend un temps qui croît bien plus vite
   que le tableau (14 secondes pour 3 000 lignes, plus de 20 minutes pour 29 000).
