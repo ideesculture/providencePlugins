@@ -20,6 +20,8 @@ Aucune dépendance système (PHP standard + cURL).
 
 Une entrée **SUDOC** apparaît dans le menu **Import** du back-office. Deux modes :
 
+La clé `menu = 0` masque cette entrée, là où le SUDOC est interrogé par l'import SRU de SimpleZ3950 (qui le compte parmi ses catalogues) ; l'écran reste accessible par son adresse.
+
 - **Par identifiant** — coller un ou plusieurs PPN, ISBN ou ISSN (séparés par des virgules, espaces ou sauts de ligne). Le type est détecté automatiquement par format :
   - 8 caractères (ex. `0294-1767`) → **ISSN** → CQL `isn=...`
   - 10 ou 13 chiffres (ex. `978-2-13-051234-5`) → **ISBN** → CQL `isb=...`

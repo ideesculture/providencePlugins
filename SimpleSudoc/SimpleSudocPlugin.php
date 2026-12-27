@@ -53,6 +53,9 @@ class SimpleSudocPlugin extends BaseApplicationPlugin {
 	public function hookRenderMenuBar($pa_menu_bar) {
 		if (!($o_req = $this->getRequest())) { return $pa_menu_bar; }
 		if (!(bool)$this->opo_config->get('enabled')) { return $pa_menu_bar; }
+		// menu = 0: no menu entry, for an instance that reaches the SUDOC through the SRU import of SimpleZ3950
+		$vs_menu = $this->opo_config->get('menu');
+		if (($vs_menu !== null) && ($vs_menu !== false) && ($vs_menu !== '') && !(bool)$vs_menu) { return $pa_menu_bar; }
 		if (!$o_req->user || !$o_req->user->canDoAction('can_use_simple_sudoc_plugin')) {
 			return $pa_menu_bar;
 		}
