@@ -283,6 +283,11 @@ class TemplatesController extends ActionController {
 		if (!$template || !$t_record || !isset(DocumentTemplatesStore::templatesFor($t_record)[(int)$template['template_id']])) { throw new ApplicationException(_t('Access denied'), 403); }
 		$format = (string)$this->request->getParameter('format', pString);
 		if (!in_array($format, $template['formats'], true)) { $format = (string)$template['formats'][0]; }
+		if (($format === 'pdf') && !DocumentTemplatesGenerator::pdfAllowed($this->config, $template, $t_record)) {
+			$this->notification->addNotification(IdC::_t('No PDF: more than %1 records under this one.', (int)$this->config->get('pdf_max_descendants')), __NOTIFICATION_TYPE_ERROR__);
+			$this->response->setRedirect(caEditorUrl($this->request, $t_record->tableName(), $t_record->getPrimaryKey()));
+			return;
+		}
 		if ($template['background']) {
 			$this->requirePost();	// the request is written in the database
 			DocumentTemplatesStore::addJob($template, (int)$t_record->tableNum(), (int)$t_record->getPrimaryKey(), $format, (int)$this->request->getUserID());

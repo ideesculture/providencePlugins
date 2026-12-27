@@ -48,6 +48,58 @@ class DocumentTemplatesGenerator {
 		return ['ok' => true, 'path' => $path, 'dir' => $dir, 'name' => self::fileName($template, $t_record, $format), 'mime' => self::MIME[$format]];
 	}
 	# -------------------------------------------------------
+	/** Does the current version of a template repeat a part over the descendants of the record? Kept by version. */
+	public static function usesDescendants(array $template) : bool {
+		$key = 'documentTemplates_descendants_'.(int)($template['version_id'] ?? 0);
+		if (!(int)($template['version_id'] ?? 0)) { return false; }
+		if (CompositeCache::contains($key, 'documentTemplates')) { return (bool)CompositeCache::fetch($key, 'documentTemplates'); }
+		$uses = false;
+		$version = DocumentTemplatesStore::version((int)$template['template_id']);
+		if ($version && (string)$version['content'] !== '') {
+			$file = tempnam(sys_get_temp_dir(), 'dt');
+			file_put_contents($file, $version['content']);
+			$zip = new ZipArchive();
+			if ($zip->open($file) === true) {
+				for($i = 0; $i < $zip->numFiles; $i++) {
+					$name = (string)$zip->getNameIndex($i);
+					// a tag may be split over several runs by Word: the markup is taken out before looking for the option
+					if (preg_match('!^word/(document|header\d*|footer\d*)\.xml$!', $name) && preg_match('!descendants\s*=\s*[1-9a-z]!i', strip_tags((string)$zip->getFromIndex($i)))) { $uses = true; break; }
+				}
+				$zip->close();
+			}
+			@unlink($file);
+		}
+		CompositeCache::save($key, $uses ? 1 : 0, 'documentTemplates');
+		return $uses;
+	}
+	# -------------------------------------------------------
+	/** Number of records under a record, counted up to $stop + 1 */
+	public static function descendantCount(BaseModel $t_record, int $stop) : int {
+		if (!$t_record->hasField('parent_id') || !($id = (int)$t_record->getPrimaryKey())) { return 0; }
+		$table = $t_record->tableName(); $pk = $t_record->primaryKey();
+		$o_db = new Db(); $count = 0; $level = [$id];
+		for($depth = 0; sizeof($level) && ($depth < 100) && ($count <= $stop); $depth++) {
+			$next = [];
+			foreach(array_chunk($level, 2000) as $chunk) {
+				$qr = $o_db->query("SELECT {$pk} FROM {$table} WHERE parent_id IN (?)".($t_record->hasField('deleted') ? ' AND deleted = 0' : ''), [$chunk]);
+				while($qr->nextRow()) { $next[] = (int)$qr->get($pk); }
+			}
+			$count += sizeof($next); $level = $next;
+		}
+		return $count;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Is the PDF of a template offered on a record? Not when the template lists the descendants of the record
+	 * and the record has more of them than pdf_max_descendants: the conversion of a very long table to PDF
+	 * takes a time that grows much faster than the table. The Word document stays available.
+	 */
+	public static function pdfAllowed(DocumentTemplatesConfig $config, array $template, BaseModel $t_record) : bool {
+		$max = (int)$config->get('pdf_max_descendants');
+		if (($max <= 0) || !self::usesDescendants($template)) { return true; }
+		return self::descendantCount($t_record, $max) <= $max;
+	}
+	# -------------------------------------------------------
 	/** Produces the documents waiting in the background, and removes those kept long enough */
 	public static function runJobs(DocumentTemplatesConfig $config) : array {
 		$done = 0; $failed = 0;

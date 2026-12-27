@@ -64,6 +64,9 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
   la forme d'un instrument de recherche d'archives. `{{level}}` donne la profondeur de la ligne (1 = juste sous la
   fiche principale), `{{indent}}` un retrait qui grandit avec elle. `type=file,item` ne garde que certains niveaux,
   `depth=3` arrête la descente.
+  Sur une fiche qui a plus de `pdf_max_descendants` fiches sous elle (1 000 par défaut), un tel modèle n'est
+  proposé qu'en Word : la conversion d'un très long tableau en PDF prend un temps qui croît bien plus vite
+  que le tableau (14 secondes pour 3 000 lignes, plus de 20 minutes pour 29 000).
 - Les parties répétées ne s'emboîtent pas. Pour les fiches liées à une fiche répétée (l'objet d'un
   constat), utiliser un modèle d'affichage : `{{<unit relativeTo="ca_objects">^ca_objects.idno</unit>}}`.
 

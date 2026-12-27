@@ -74,8 +74,10 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 			."<summary style='cursor:pointer;font-size:12px;line-height:1.3;padding:5px 8px;border:0;border-radius:3px;background:#fff;color:#222;'>".htmlspecialchars(IdC::_t('Documents'), ENT_QUOTES)."<span style='float:right;min-width:16px;padding:0 6px;border-radius:9px;background:#1b6f7a;color:#fff;font-size:11px;text-align:center;'>".sizeof($templates)."</span></summary>";
 		foreach($templates as $template) {
 			$links = [];
+			$pdf_allowed = DocumentTemplatesGenerator::pdfAllowed($this->opo_config, $template, $t_item);
 			foreach($template['formats'] as $format) {
 				if (!isset($labels[$format])) { continue; }
+				if (($format === 'pdf') && !$pdf_allowed) { continue; }	// too many records under this one for a PDF
 				$url = caNavUrl($o_request, 'documentTemplates', 'Templates', 'Generate', ['template_id' => (int)$template['template_id'], 'id' => (int)$t_item->getPrimaryKey(), 'format' => $format]);
 				if ($template['background']) {
 					// asking for a document in the background writes a request: a form sent by POST, with the token of the session
@@ -91,6 +93,9 @@ class documentTemplatesPlugin extends BaseApplicationPlugin {
 			$buf .= "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;padding:5px 8px;border:0;border-radius:3px;font-size:12px;line-height:1.3;'>"
 				."<span>".htmlspecialchars($template['name'], ENT_QUOTES).($template['background'] ? " <span style='opacity:.7'>(".htmlspecialchars(IdC::_t('in the background'), ENT_QUOTES).")</span>" : '')."</span>"
 				."<span style='white-space:nowrap;display:inline-flex;align-items:center;'>".join('', $links)."</span></div>";
+			if (!$pdf_allowed && in_array('pdf', $template['formats'], true)) {
+				$buf .= "<div style='margin:-2px 0 4px 0;padding:0 8px;font-size:11px;line-height:1.3;color:#555;'>".htmlspecialchars(IdC::_t('No PDF: more than %1 records under this one.', (int)$this->opo_config->get('pdf_max_descendants')), ENT_QUOTES)."</div>";
+			}
 		}
 		$buf .= "</details>".self::FOLD_SCRIPT;
 		$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
