@@ -16,7 +16,7 @@
  *   {{repeat ca_objects descendants=1 type=file,item depth=6}}
  *     descendants=1, on the table of the main record: every record under the main one, in the order of
  *     the tree (a finding aid). {{level}} is the depth of the row (1 = directly under the main record),
- *     {{indent}} a blank that grows with it. type= keeps some levels only, depth= stops the descent.
+ *     {{indent}} a blank that grows with it, {{branch}} an angle (└) from the second level on. type= keeps some levels only, depth= stops the descent.
  *   {{image medium width=5cm}}     primary representation of the record (of the related record in a repeated part)
  *   {{today}}  {{user}}  {{position}} (rank of the row in a repeated part)
  */
@@ -72,7 +72,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	# -------------------------------------------------------
 	/** May the user read what a tag names? The merger asks, to leave out a table column nothing may fill. */
 	public function readable(string $spec, ?array $context) : bool {
-		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position', 'level', 'niveau', 'indent', 'retrait'], true)) { return true; }
+		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position', 'level', 'niveau', 'indent', 'retrait', 'branch', 'branche'], true)) { return true; }
 		[$table, ] = $this->target($spec, $context);
 		return $this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null]);
 	}
@@ -83,6 +83,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
 		if ($word === 'position') { return (string)($context['position'] ?? ''); }
 		if (in_array($word, ['level', 'niveau'], true)) { return (string)($context['level'] ?? ''); }
+		// an angle before a record that hangs from another one of the list: nothing at the first level
+		if (in_array($word, ['branch', 'branche'], true)) { return ((int)($context['level'] ?? 1) > 1) ? "\u{2514}" : ''; }
 		if (in_array($word, ['indent', 'retrait'], true)) { return str_repeat("\u{00A0}\u{00A0}\u{00A0}\u{00A0}", max(0, (int)($context['level'] ?? 1) - 1)); }
 
 		[$table, $id] = $this->target($spec, $context);
@@ -220,7 +222,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 				}
 			} elseif ($tag['kind'] === 'field') {
 				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur'], true)) { $tags[$i]['problem'] = ''; continue; }
-				if (in_array(mb_strtolower($tag['spec']), ['position', 'level', 'niveau', 'indent', 'retrait'], true)) { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
+				if (in_array(mb_strtolower($tag['spec']), ['position', 'level', 'niveau', 'indent', 'retrait', 'branch', 'branche'], true)) { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
 				preg_match_all('/\^?(ca_[a-z_]+)\.([A-Za-z0-9_]+)/', self::template($tag['spec']), $matches, PREG_SET_ORDER);
 				if (!sizeof($matches)) { $problem = 'unknown_field'; }
 				foreach($matches as $m) {

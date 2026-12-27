@@ -64,6 +64,7 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
   la forme d'un instrument de recherche d'archives. `{{level}}` donne la profondeur de la ligne (1 = juste sous la
   fiche principale), `{{indent}}` un retrait qui grandit avec elle. `type=file,item` ne garde que certains niveaux,
   `depth=3` arrête la descente.
+  `{{branch}}` écrit un angle (└) devant une fiche rangée sous une autre fiche de la liste, rien au premier niveau.
   `indent=0.7cm` décale chaque paragraphe de la partie de cette longueur par niveau (un vrai retrait de
   paragraphe, qui tient sur toutes les lignes) ; `compact=1` retire un paragraphe resté vide, pour qu'un
   champ absent ne laisse pas de ligne blanche. Une liste en paragraphes se convertit en PDF bien plus vite
