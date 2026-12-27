@@ -74,7 +74,7 @@ Ces plugins répondent au modèle de données d'une instance précise. Ils serve
 | | Plugin | Présentation |
 |:---:|---|---|
 | <img src="documentation/icons/etatsmte.png" alt="" width="64" /> | **[etatsMTE](etatsMTE/README.md)** | Mobiliers classés du ministère de la Transition écologique : constats d'état DOCX, catalogues PDF, champs calculés et déposants attribués automatiquement. |
-| <img src="documentation/icons/exemplaires.png" alt="" width="64" /> | **[exemplaires](exemplaires/README.md)** | Bibliothèque et périodiques : création d'exemplaires et d'états des collections depuis la notice, avec des types propres à l'instance d'origine. |
+| <img src="documentation/icons/exemplaires.png" alt="" width="64" /> | **[exemplaires](exemplaires/README.md)** | Bibliothèque et centre de documentation : exemplaires, états des collections, numéros et articles créés depuis la notice, liste des notices sans exemplaire, anonymisation des prêts rendus. Types réglés par code dans la configuration. |
 
 ## Pawtucket
 

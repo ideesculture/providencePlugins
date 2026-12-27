@@ -1,10 +1,3 @@
 <?php
-/**
- * etat_collections_revue_updated_html.php
- *
- * Réponse de EtatDesCollectionsController::Update().
- * L'enregistrement se fait en AJAX depuis le popup : cette vue sert de
- * simple accusé de réception (le panneau reste ouvert côté client).
- */
-?>
-<div class="etatDesCollUpdated">Enregistré</div>
+/** Answer of EtatDesCollectionsController::Update(): the panel stays open, this text is shown next to the button */
+print htmlspecialchars((string)($this->getVar('message') ?: IdC::_t('Saved')), ENT_QUOTES, 'UTF-8');

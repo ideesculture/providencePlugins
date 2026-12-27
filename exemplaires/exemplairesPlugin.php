@@ -1,177 +1,228 @@
 <?php
-
-
-class exemplairesPlugin extends BaseApplicationPlugin
-{
+/**
+ * exemplaires: copies of library records, holdings of journals, issues and articles.
+ * Buttons of the left column create the child record of the right type; a summary shows the copies
+ * and how many are available; a set of records can be turned into the set of their copies, and back.
+ */
+class exemplairesPlugin extends BaseApplicationPlugin {
 	# -------------------------------------------------------
-	private $opo_config;
 	private $ops_plugin_path;
-
 	# -------------------------------------------------------
-	public function __construct($ps_plugin_path)
-	{
+	public function __construct($ps_plugin_path) {
 		$this->ops_plugin_path = $ps_plugin_path;
-		$this->description = _t('exemplaires');
+		$this->description = _t('Library copies, holdings, issues and articles');
 		parent::__construct();
-		$ps_plugin_path = __CA_BASE_DIR__ . "/app/plugins/exemplaires";
-
-		if (file_exists($ps_plugin_path . '/conf/local/exemplaires.conf')) {
-			$this->opo_config = Configuration::load($ps_plugin_path . '/conf/local/exemplaires.conf');
-		} else {
-			$this->opo_config = Configuration::load($ps_plugin_path . '/conf/exemplaires.conf');
-		}
+		self::loadTranslations($ps_plugin_path);
 	}
 	# -------------------------------------------------------
-	/**
-	 * Override checkStatus() to return true - the ampasFrameImporterPlugin plugin always initializes ok
-	 */
-	public function checkStatus()
-	{
-		return array(
-			'description' => $this->getDescription(),
-			'errors' => array(),
-			'warnings' => array(),
-			'available' => ((bool)$this->opo_config->get('enabled'))
-		);
+	public static function loadTranslations(string $plugin_path) : void {
+		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
+		if (!IdC::registered('exemplaires')) { IdC::registerFile('exemplaires', $plugin_path.'/conf/exemplaires_translations.conf'); }
 	}
-
 	# -------------------------------------------------------
-	/**
-	 * Insert into ObjectEditor info (side bar)
-	 */
-	public function hookAppendToEditorInspector(array $va_params = array())
-	{
-        MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__."/app/plugins/exemplaires/assets/css/exemplaires.css",'text/css');
-
-		$t_item = $va_params["t_item"];
-
-		// basic zero-level error detection
-		if (!isset($t_item)) return false;
-
-		// fetching content of already filled vs_buf_append to surcharge if present (cumulative plugins)
-		if (isset($va_params["vs_buf_append"])) {
-			$vs_buf = $va_params["vs_buf_append"];
-		} else {
-			$vs_buf = "";
-		}
-
-		$vs_table_name = $t_item->tableName();
-		$vn_item_id = $t_item->getPrimaryKey();
-		$vn_code = $t_item->getTypeCode();
-
-		if ($vs_table_name == "ca_objects") {
-
-			if (in_array($vn_code, $this->opo_config->get('TypesNoticesAvecExemplaires'))) {
-				// biens acquis
-				$numRep = 0;
-				if(is_array($t_item->getRepresentations(array('original')))) $numRep = sizeof($t_item->getRepresentations(array('original')));
-				
-				
-				$vs_inventaire_link_text_affectes = "Ajouter un exemplaire";
-
-				$vs_buf = "<form action=\"/gestion/index.php/editor/objects/ObjectEditor/Edit\" method=\"post\" id=\"caNewChildForm\" target=\"_top\" enctype=\"multipart/form-data\">
-<input type=\"hidden\" name=\"_formName\" value=\"caNewChildForm\"><input type=hidden name=type_id value='750'><input name=\"object_id\" value=\"0\" type=\"hidden\">
-<input name=\"parent_id\" value=\"" . $vn_item_id . "\" type=\"hidden\">";
-				
-				$vs_buf .= "</form>";
-				$vs_buf .= "<div style=\"text-align:center;width:100%;margin-top:10px;\">";
-				if(!$numRep) {
-					$vs_buf .= "<img src='https://covers.openlibrary.org/b/isbn/".$t_item->get("ca_objects.idno")."-M.jpg' style='max-height:200px;width:auto;'/>"
-					."<img src='' id='google_cover' data-isbn='".str_replace(["-"," "],"",$t_item->get("ca_objects.idno"))."' style='max-height:200px;width:auto;'/>";
+	/** Settings: conf/local/exemplaires.conf overrides conf/exemplaires.conf key by key, lists and tables as a whole */
+	public static function settings(?string $plugin_path=null) : array {
+		static $settings = [];
+		$path = rtrim($plugin_path ?: __DIR__, '/');
+		if (isset($settings[$path])) { return $settings[$path]; }
+		$base = Configuration::load($path.'/conf/exemplaires.conf');
+		$local = file_exists($path.'/conf/local/exemplaires.conf') ? Configuration::load($path.'/conf/local/exemplaires.conf') : null;
+		$scalar = fn($key) => trim((string)(($local && in_array($key, $local->getScalarKeys() ?: [], true)) ? $local->get($key) : $base->get($key)));
+		// a list is written [a, b]; the first version of the plugin wrote {a, b}, still read from a local file
+		$read = function($conf, $key) {
+			if (is_array($v = $conf->getList($key)) && sizeof($v)) { return array_values(array_map('strval', $v)); }
+			if (is_array($v = $conf->getAssoc($key)) && sizeof($v)) { return array_values(array_map('strval', array_keys($v) === range(0, sizeof($v) - 1) ? $v : array_keys($v))); }
+			return [];
+		};
+		$list = function($key, $legacy=null) use ($local, $base, $read) {
+			foreach(array_filter([$key, $legacy]) as $k) { if ($local && sizeof($v = $read($local, $k))) { return $v; } }
+			return $read($base, $key);
+		};
+		$assoc = fn($key) => ($local && is_array($v = $local->getAssoc($key)) && sizeof($v)) ? $v : ($base->getAssoc($key) ?: []);
+		$mode = $scalar('mode');
+		return $settings[$path] = [
+			'enabled' => (bool)$scalar('enabled'),
+			'mode' => in_array($mode, ['exemplaire', 'unique'], true) ? $mode : 'exemplaire',
+			'copy_type' => $scalar('copy_type'), 'holdings_type' => $scalar('holdings_type'), 'issue_type' => $scalar('issue_type'), 'article_type' => $scalar('article_type'),
+			// the two keys of the first version of the plugin are still read from a local file
+			'types_with_copies' => $list('types_with_copies', 'TypesNoticesAvecExemplaires'),
+			'types_with_holdings' => $list('types_with_holdings', 'TypesNoticesAvecEtatDesCollections'),
+			'types_with_issues' => $list('types_with_issues'), 'types_with_articles' => $list('types_with_articles'),
+			'availability_element' => $scalar('availability_element'), 'availability_available' => $scalar('availability_available'),
+			'rich_text_elements' => array_map('strval', array_filter($assoc('rich_text_elements'), 'is_scalar')),
+			'control_limit' => max(1, (int)$scalar('control_limit') ?: 500),
+			'anonymise_loans_after_days' => max(0, (int)$scalar('anonymise_loans_after_days')), 'anonymous_user_name' => $scalar('anonymous_user_name')
+		];
+	}
+	# -------------------------------------------------------
+	public function checkStatus() {
+		return ['description' => $this->getDescription(), 'errors' => [], 'warnings' => [], 'available' => self::settings($this->ops_plugin_path)['enabled']];
+	}
+	# -------------------------------------------------------
+	/** item_id of an object type code, null when the instance has no such type */
+	public static function typeID(string $code) : ?int {
+		if ($code === '') { return null; }
+		$t_list = new ca_lists();
+		return ($id = (int)$t_list->getItemIDFromList('object_types', $code)) ? $id : null;
+	}
+	# -------------------------------------------------------
+	/** Ids of the copies of the records given, by record */
+	public static function copiesOf(array $record_ids, array $settings) : array {
+		$record_ids = array_values(array_filter(array_map('intval', $record_ids)));
+		if (!sizeof($record_ids) || !($type_id = self::typeID($settings['copy_type']))) { return []; }
+		$o_db = new Db(); $out = [];
+		$qr = $o_db->query("SELECT object_id, parent_id FROM ca_objects WHERE parent_id IN (?) AND type_id = ? AND deleted = 0 ORDER BY idno_sort, object_id", [$record_ids, $type_id]);
+		while($qr->nextRow()) { $out[(int)$qr->get('parent_id')][] = (int)$qr->get('object_id'); }
+		return $out;
+	}
+	# -------------------------------------------------------
+	/** Left column of a library record: buttons that create the child records, summary of the copies, rich text panel. Added to what other plugins put there. */
+	public function hookAppendToEditorInspector(array $pa_params = []) {
+		$t_item = $pa_params['t_item'] ?? null;
+		$settings = self::settings($this->ops_plugin_path);
+		if (!$settings['enabled'] || !($t_item instanceof BaseModel) || !($id = (int)$t_item->getPrimaryKey())) { return $pa_params; }
+		if (!($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_params; }
+		try {
+			$buf = '';
+			if ($t_item->tableName() === 'ca_objects') { $buf = $this->_objectInspector($o_request, $t_item, $id, $settings); }
+			elseif (($t_item->tableName() === 'ca_sets') && ((int)$t_item->get('table_num') === (int)Datamodel::getTableNum('ca_objects')) && $o_request->user->canDoAction('can_use_exemplaires_tools')) {
+				foreach(['ToCopies' => 'Set of the copies of these records', 'ToRecords' => 'Set of the records of these copies'] as $action => $text) {
+					$buf .= "<div class='exButton'><a href='".htmlspecialchars(caNavUrl($o_request, 'exemplaires', 'Listes', $action, ['id' => $id]), ENT_QUOTES)."'>".htmlspecialchars(IdC::_t($text))."</a></div>";
 				}
-				$vs_buf .= "<a onClick='jQuery(\"#caNewChildForm\").submit()' style='cursor:pointer;background:#6EBDCE;color:white;padding:6px 12px;margin:10px 10px 28px 10px;display:block;'>"
-					. $vs_inventaire_link_text_affectes
-					. "</a></div>";
-				if(!$numRep) {
-					$vs_buf .= "<script>
-					var isbn = $('#google_cover').data('isbn');
-					
-					$.ajax({
-					  dataType: 'json',
-					  url: 'https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn,
-					  success: handleResponse
-					});
-					
-					function handleResponse( response ) {
-						//console.log(response);
-						if(response.items) {
-							console.log(response.items);
-							if(response.items[0]) {
-								console.log(response.items[0].volumeInfo);
-							}
-						}
-						/*$.each( response.items, function( i, item ) {
-						    var thumb    = item.volumeInfo.imageLinks.thumbnail;
-						    $('#google_cover').attr('src', thumb);
-						});*/
-					}
-				</script>";
-				}					
 			}
-			
-			if (in_array($vn_code, $this->opo_config->get('TypesNoticesAvecEtatDesCollections'))) {
-				// biens acquis
-				$vs_inventaire_link_text_affectes = "Ajouter un état des collections";
-
-				$vs_buf = "<form action=\"/gestion/index.php/editor/objects/ObjectEditor/Edit\" method=\"post\" id=\"caNewChildForm\" target=\"_top\" enctype=\"multipart/form-data\">
-<input type=\"hidden\" name=\"_formName\" value=\"caNewChildForm\"><input type=hidden name=type_id value='34764'><input name=\"object_id\" value=\"0\" type=\"hidden\">
-<input name=\"parent_id\" value=\"" . $vn_item_id . "\" type=\"hidden\">";
-
-				$vs_buf .= "</form><div style=\"text-align:center;width:100%;margin-top:10px;\">"
-					. "<a onClick='jQuery(\"#caNewChildForm\").submit()' style='cursor:pointer;background:#6EBDCE;color:white;padding:6px 12px;margin:10px 10px 28px 10px;display:block;'>"
-					. $vs_inventaire_link_text_affectes
-					. "</a></div>";
+			if ($buf !== '') {
+				MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css', 'text/css');
+				$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
 			}
-
-			// Bouton CKEd4 : editeur HTML riche en popup, cible un champ selon le type d'objet.
-			if($vn_code == "Etat des collections") {
-				$vs_buf .= "<div class='etatDesCollections_button'><a id='etatDesCollButton' onClick='caMediaPanel.showPanel(\"/gestion/index.php/exemplaires/EtatDesCollections/Index/id/".$vn_item_id."/element/etat_collections_revue\");'>Etat des collections (CKEd4)</a></div>";
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::hookAppendToEditorInspector');
+		}
+		return $pa_params;
+	}
+	# -------------------------------------------------------
+	private function _objectInspector($o_request, $t_item, int $id, array $settings) : string {
+		$e = fn($text) => htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
+		$code = (string)$t_item->getTypeCode(); $buf = '';
+		$with_copies = ($settings['mode'] === 'exemplaire') && in_array($code, $settings['types_with_copies'], true);
+		if ($with_copies) {
+			$copies = self::copiesOf([$id], $settings)[$id] ?? [];
+			$buf .= "<div class='exSummary'><strong>".$e(IdC::_t('Copies'))."</strong><br>";
+			if (!sizeof($copies)) { $buf .= $e(IdC::_t('No copy')); }
+			else {
+				$available = 0; $lines = '';
+				$t_checkout = Configuration::load()->get('enable_object_checkout') ? new ca_object_checkouts() : null;
+				$qr = caMakeSearchResult('ca_objects', $copies);
+				while($qr && $qr->nextHit()) {
+					$state_code = $settings['availability_element'] ? (string)$qr->get('ca_objects.'.$settings['availability_element'], ['convertCodesToIdno' => true]) : '';
+					$state = $settings['availability_element'] ? (string)$qr->get('ca_objects.'.$settings['availability_element'], ['convertCodesToDisplayText' => true]) : '';
+					// a copy out on loan is not available, whatever its availability says
+					$out = $t_checkout ? $t_checkout->objectIsOut((int)$qr->get('ca_objects.object_id')) : null;
+					if (is_array($out)) { $state = IdC::_t('On loan until %1', caGetLocalizedDate($out['due_date'], ['dateFormat' => 'delimited', 'timeOmit' => true])); }
+					elseif ($state_code === $settings['availability_available']) { $available++; }
+					// an empty availability is not shown
+					$lines .= "<li><a href='".$e(caEditorUrl($o_request, 'ca_objects', (int)$qr->get('ca_objects.object_id')))."'>".$e($qr->get('ca_objects.idno') ?: '#'.$qr->get('ca_objects.object_id'))."</a>".(($state !== '') ? ' · '.$e($state) : '')."</li>";
+				}
+				$buf .= $e(IdC::_t('%1 copy(ies), %2 available', sizeof($copies), $available))."<ul>".$lines."</ul>";
 			}
-			if($vn_code == "doc_pub") {
-				// Documentation publicitaire -> champ « Description du contenu » (notes_dossiersdoc)
-				$vs_buf .= "<div class='etatDesCollections_button'><a id='etatDesCollButton' onClick='caMediaPanel.showPanel(\"/gestion/index.php/exemplaires/EtatDesCollections/Index/id/".$vn_item_id."/element/notes_dossiersdoc\");'>Description du contenu (CKEd4)</a></div>";
+			$buf .= "</div>";
+		}
+		if ($t_item->isSaveable($o_request)) {
+			$children = [];
+			if ($with_copies) { $children[$settings['copy_type']] = 'Add a copy'; }
+			if (in_array($code, $settings['types_with_holdings'], true)) { $children[$settings['holdings_type']] = 'Add holdings'; }
+			if (in_array($code, $settings['types_with_issues'], true)) { $children[$settings['issue_type']] = 'Add an issue'; }
+			if (in_array($code, $settings['types_with_articles'], true)) { $children[$settings['article_type']] = 'Add an article'; }
+			foreach($children as $type_code => $text) {
+				if (!($type_id = self::typeID((string)$type_code))) { continue; }
+				$buf .= "<div class='exButton'><a href='".$e(caNavUrl($o_request, 'editor/objects', 'ObjectEditor', 'Edit', ['type_id' => $type_id, 'parent_id' => $id]))."'>".$e(IdC::_t($text))."</a></div>";
+			}
+			// the panel needs CKEditor 4 (Providence up to 2.0.9); later versions edit rich text in the field itself
+			if (isset($settings['rich_text_elements'][$code]) && file_exists(__CA_BASE_DIR__.'/assets/ck/ckeditor.js')) {
+				$url = caNavUrl($o_request, 'exemplaires', 'EtatDesCollections', 'Index', ['id' => $id]);
+				$buf .= "<div class='exButton'><a href='#' onclick='caMediaPanel.showPanel(".$e(json_encode($url))."); return false;'>".$e(IdC::_t('Edit the rich text'))."</a></div>";
 			}
 		}
-//$vs_buf .= "<p>test</p>";
-		$va_params["caEditorInspectorAppend"] = $vs_buf;
-		return $va_params;
-
+		return $buf;
 	}
-
+	# -------------------------------------------------------
+	/** A copy created without a designation takes the title of its record, and is available by default */
+	public function hookSaveItem(array $pa_params = []) {
+		$t_item = $pa_params['instance'] ?? null;
+		$settings = self::settings($this->ops_plugin_path);
+		if (!$settings['enabled'] || empty($pa_params['is_insert']) || !($t_item instanceof ca_objects) || ($t_item->getTypeCode() !== $settings['copy_type'])) { return $pa_params; }
+		try {
+			$label = trim((string)$t_item->get('ca_objects.preferred_labels.name'));
+			$parent_id = (int)$t_item->get('parent_id');
+			if ($parent_id && (($label === '') || ($label === '['.caGetBlankLabelText('ca_objects').']') || ($label === caGetBlankLabelText('ca_objects')))) {
+				$t_parent = new ca_objects($parent_id);
+				if (($title = trim((string)$t_parent->get('ca_objects.preferred_labels.name'))) !== '') {
+					$t_item->removeAllLabels(__CA_LABEL_TYPE_PREFERRED__);
+					$t_item->addLabel(['name' => $title], ca_locales::getDefaultCataloguingLocaleID(), null, true);
+				}
+			}
+			// a new copy is available unless the form said otherwise (the editor opens the list on its empty value)
+			if (($element = $settings['availability_element']) && ($settings['availability_available'] !== '') && ((string)$t_item->get('ca_objects.'.$element) === '')) {
+				$t_item->removeAttributes($element);
+				$t_item->addAttribute([$element => $settings['availability_available']], $element);
+				$t_item->update();
+			}
+		} catch (Throwable $e) {
+			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::hookSaveItem');
+		}
+		return $pa_params;
+	}
 	# -------------------------------------------------------
 	/**
-	 * Insert activity menu
+	 * Loans returned for longer than the configured number of days are detached from their reader: they are
+	 * given to the anonymous account and their notes are emptied. Counts and dates stay for the statistics.
+	 * A loan that is still out is never touched. Returns the number of loans made anonymous.
 	 */
-	public function hookRenderMenuBar($pa_menu_bar)
-	{
-
-
+	public static function anonymiseLoans(array $settings) : int {
+		if (($settings['anonymise_loans_after_days'] <= 0) || ($settings['anonymous_user_name'] === '')) { return 0; }
+		$t_user = new ca_users();
+		if (!$t_user->load(['user_name' => $settings['anonymous_user_name']])) {
+			// a public account nobody can log in with: inactive, random password
+			$t_user->set(['user_name' => $settings['anonymous_user_name'], 'password' => bin2hex(random_bytes(24)), 'fname' => '', 'lname' => IdC::_t('Anonymous reader'), 'email' => $settings['anonymous_user_name'].'@invalid.invalid', 'active' => 0, 'userclass' => 1]);
+			$t_user->insert();
+			if ($t_user->numErrors()) { caLogEvent('ERR', 'exemplaires: '.join('; ', $t_user->getErrors()), 'exemplairesPlugin::anonymiseLoans'); return 0; }
+		}
+		$anonymous_id = (int)$t_user->getPrimaryKey();
+		$limit = time() - ($settings['anonymise_loans_after_days'] * 86400);
+		$o_db = new Db();
+		$qr = $o_db->query("SELECT count(*) c FROM ca_object_checkouts WHERE return_date IS NOT NULL AND return_date < ? AND user_id <> ? AND deleted = 0", [$limit, $anonymous_id]);
+		$count = $qr->nextRow() ? (int)$qr->get('c') : 0;
+		if ($count) {
+			$o_db->query("UPDATE ca_object_checkouts SET user_id = ?, checkout_notes = '', return_notes = '' WHERE return_date IS NOT NULL AND return_date < ? AND user_id <> ? AND deleted = 0", [$anonymous_id, $limit, $anonymous_id]);
+			caLogEvent('INFO', "exemplaires: $count loan(s) made anonymous", 'exemplairesPlugin::anonymiseLoans');
+		}
+		return $count;
+	}
+	# -------------------------------------------------------
+	public function hookPeriodicTask(&$pa_params) {
+		$settings = self::settings($this->ops_plugin_path);
+		if ($settings['enabled']) { try { self::anonymiseLoans($settings); } catch (Throwable $e) { caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'exemplairesPlugin::hookPeriodicTask'); } }
+		return $pa_params;
+	}
+	# -------------------------------------------------------
+	/** Entry of the shared menu "Outils" (created by the first plugin that needs it) */
+	public function hookRenderMenuBar($pa_menu_bar) {
+		$settings = self::settings($this->ops_plugin_path);
+		if (!$settings['enabled'] || ($settings['mode'] !== 'exemplaire') || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
+		if (!$o_request->user->canDoAction('can_use_exemplaires_tools')) { return $pa_menu_bar; }
+		if (!isset($pa_menu_bar['idc_tools'])) { $pa_menu_bar['idc_tools'] = ['displayName' => IdC::_t('Tools'), 'navigation' => []]; }
+		if (!is_array($pa_menu_bar['idc_tools']['navigation'] ?? null)) { $pa_menu_bar['idc_tools']['navigation'] = []; }
+		$pa_menu_bar['idc_tools']['navigation']['exemplaires'] = [
+			'displayName' => IdC::_t('Records without copy'),
+			'default' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Index']
+		];
 		return $pa_menu_bar;
 	}
-
-	public function hookRenderWidgets($pa_widgets_config)
-	{
-
-		return $pa_widgets_config;
+	# -------------------------------------------------------
+	static function getRoleActionList() {
+		self::loadTranslations(__DIR__);
+		return [
+			'can_use_exemplaires_tools' => ['label' => IdC::_t('Can use the tools of the library copies'), 'description' => IdC::_t('User can list the records without copy and turn a set of records into the set of their copies, and back.')]
+		];
 	}
 	# -------------------------------------------------------
-	/**
-	 * Get plugin user actions
-	 */
-
-	static public function getRoleActionList() {
-		return array();
-	}
-
-	# -------------------------------------------------------
-	/**
-	 * Add plugin user actions
-	 */
-	public function hookGetRoleActionList($pa_role_list) {
-
-
-		return $pa_role_list;
-	}
 }
-
-?>

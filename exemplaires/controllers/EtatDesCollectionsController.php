@@ -1,73 +1,66 @@
 <?php
 /**
- * EtatDesCollectionsController
- *
- * Controller for the etat_des_collections plugin.
- * Editeur CKEditor 4 en popup, parametrable par champ (liste blanche) :
- *   - etat_collections_revue (type « Etat des collections »)
- *   - notes_dossiersdoc      (type « Documentation publicitaire » = « Description du contenu »)
+ * Rich text of a record edited in a panel. Needs CKEditor 4 (assets/ck, Providence up to 2.0.9): later
+ * versions edit rich text in the field itself, and the button of the panel is not shown there.
+ * Index  (GET)   the panel
+ * Update (POST)  saves the text
+ * The element written is the one the configuration gives for the type of the record: never a request parameter.
  */
-
 class EtatDesCollectionsController extends ActionController {
-
-	// Liste blanche des elements editables via ce popup. Empeche d'editer un
-	// attribut arbitraire via le parametre ?element.
-	private $opa_allowed_elements = array('etat_collections_revue', 'notes_dossiersdoc');
-
-	private function _ckElement($ps_code) {
-		return in_array($ps_code, $this->opa_allowed_elements, true) ? $ps_code : 'etat_collections_revue';
+	# -------------------------------------------------------
+	protected $settings;
+	# -------------------------------------------------------
+	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
+		parent::__construct($po_request, $po_response, $pa_view_paths);
+		$plugin_path = __CA_APP_DIR__.'/plugins/exemplaires';
+		$this->settings = exemplairesPlugin::settings($plugin_path);
+		if (!$this->settings['enabled']) { throw new ApplicationException(_t('exemplaires is not enabled'), 404); }
+		if (!file_exists(__CA_BASE_DIR__.'/assets/ck/ckeditor.js')) { throw new ApplicationException(_t('The rich text panel needs CKEditor 4, which this version of Providence does not ship'), 404); }
+		exemplairesPlugin::loadTranslations($plugin_path);
 	}
-
-    /**
-     * Index action - displays the etat_des_collections_popup_html view
-     */
-    public function Index() {
-		$id = $this->request->getParameter('id', pInteger);
-		$element = $this->_ckElement($this->request->getParameter('element', pString));
-		$this->view->setVar('id', $id);
+	# -------------------------------------------------------
+	/** The record and the element to edit, or an error text */
+	private function _target(bool $for_write) : array {
+		$t_object = new ca_objects($this->request->getParameter('id', pInteger));
+		if (!$this->request->isLoggedIn() || !$t_object->getPrimaryKey() || !$t_object->isReadable($this->request)) { return [null, null, IdC::_t('Record not found.')]; }
+		$element = $this->settings['rich_text_elements'][(string)$t_object->getTypeCode()] ?? null;
+		if (!$element || !ca_metadata_elements::getElementID($element)) { return [null, null, IdC::_t('Record not found.')]; }
+		if ($for_write && !$t_object->isSaveable($this->request)) { return [null, null, IdC::_t('You may not edit this record.')]; }
+		return [$t_object, $element, null];
+	}
+	# -------------------------------------------------------
+	public function Index() {
+		[$t_object, $element, $error] = $this->_target(false);
+		$this->view->setVar('error', $error);
+		$this->view->setVar('t_object', $t_object);
 		$this->view->setVar('element', $element);
-
-        return $this->render('etat_des_collections_popup_html.php');
-    }
-
+		return $this->render('etat_des_collections_popup_html.php');
+	}
+	# -------------------------------------------------------
 	public function Update() {
-		// Garde-fou : des donnees ont ete envoyees (Content-Length > 0) mais $_POST est
-		// vide. Deux causes possibles : (a) depassement de post_max_size, ou (b) PHP n'a
-		// pas pu bufferiser le POST (repertoire temporaire injoignable -- ex. montage
-		// PrivateTmp d'Apache perime : redemarrer Apache). Dans les deux cas on remonte
-		// une vraie erreur au lieu d'un "faux" succes silencieux.
-		if (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-			@error_log("EtatDesCollections: POST vide, CONTENT_LENGTH=".($_SERVER['CONTENT_LENGTH']??0)." (post_max_size=".ini_get('post_max_size')." / repertoire temporaire PHP ?)");
-			$this->response->setHTTPResponseCode(500, 'POST not received');
-			print "Enregistrement impossible : le serveur n'a pas recu les donnees (repertoire temporaire PHP injoignable ou contenu trop volumineux). Contactez l'administrateur.";
-			return;
+		// Data was sent but $_POST is empty: post_max_size exceeded, or PHP could not buffer the request
+		// (temporary directory out of reach). A real error is returned instead of a silent success.
+		if (empty($_POST) && ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0)) {
+			caLogEvent('ERR', 'exemplaires: empty POST, CONTENT_LENGTH='.(int)$_SERVER['CONTENT_LENGTH'].', post_max_size='.ini_get('post_max_size'), 'EtatDesCollectionsController::Update');
+			return $this->_fail(500, IdC::_t('Nothing was received by the server: the content is too large, or the temporary directory of PHP cannot be reached. Contact the administrator.'));
 		}
-
-		$id = $this->request->getParameter('id', pInteger);
-		$element = $this->_ckElement($this->request->getParameter('element', pString));
-		$value = $this->request->getParameter('value', pString);
-
-		$vt_object = new ca_objects($id);
-		if(!$vt_object->getPrimaryKey()) {
-			$this->response->setHTTPResponseCode(404, 'Not Found');
-			print "Notice introuvable (id ".(int)$id.").";
-			return;
+		if ($this->request->getRequestMethod() !== 'POST') { return $this->_fail(405, IdC::_t('Save failed')); }
+		[$t_object, $element, $error] = $this->_target(true);
+		if ($error) { return $this->_fail(403, $error); }
+		$value = (string)$this->request->getParameter('value', pString, null, ['purify' => true]);
+		if ((string)$t_object->get('ca_objects.'.$element) !== $value) {
+			$t_object->removeAttributes($element);
+			if ($value !== '') { $t_object->addAttribute([$element => $value], $element); }
+			$t_object->update();
+			if ($t_object->numErrors() > 0) { return $this->_fail(500, IdC::_t('Save failed').' : '.join('; ', $t_object->getErrors())); }
 		}
-		$vt_object->setMode(ACCESS_WRITE);
-		$current_value = $vt_object->getWithTemplate("^ca_objects.".$element);
-		if($current_value != $value) {
-			$vt_object->removeAttributes($element);
-			$vt_object->addAttribute(array($element => $value), $element);
-			$vt_object->update();
-			// On ne masque plus les echecs : si update() a produit des erreurs, on
-			// remonte un HTTP 500 pour que le .fail() cote JS s'affiche vraiment.
-			if($vt_object->numErrors() > 0) {
-				$this->response->setHTTPResponseCode(500, 'Save failed');
-				print "Erreur d'enregistrement : ".join('; ', $vt_object->getErrors());
-				return;
-			}
-		}
-		$this->view->setVar('id', $id);
 		return $this->render('etat_collections_revue_updated_html.php');
 	}
+	# -------------------------------------------------------
+	private function _fail(int $code, string $message) {
+		$this->response->setHTTPResponseCode($code, 'Error');
+		$this->view->setVar('message', $message);
+		return $this->render('etat_collections_revue_updated_html.php');
+	}
+	# -------------------------------------------------------
 }
