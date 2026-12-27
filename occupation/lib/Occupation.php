@@ -499,6 +499,7 @@ class Occupation {
 		$out = ['locations' => [], 'records' => []];
 		if (!sizeof($container_types = $this->containerTypeIds()) || !($location_rel = $this->locationTypeId())) { return $out; }
 		foreach ((array)$this->settings['planned_exits'] as $source) {
+			if (is_array($source) && (($source['table'] ?? '') === 'ca_objects')) { $this->objectExits($source, $until, $container_types, $location_rel, $out); continue; }
 			if (!is_array($source) || (($source['table'] ?? '') !== 'ca_collections') || !($element_id = $this->elementId(trim((string)($source['date_element'] ?? ''))))) { continue; }
 			$params = [$element_id]; $where = '';
 			$codes = array_values(array_filter(array_map('strval', (array)($source['types'] ?? [])), 'strlen'));
@@ -553,6 +554,94 @@ class Occupation {
 			}
 		}
 		return $out;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Exits planned from records of ca_objects that carry a due date (archives: retention periods), added to $out.
+	 * A container frees its place only when everything it holds leaves: each of its contents carries a due date
+	 * up to the day, and the fate asked for when the source names one. One row per container freed.
+	 */
+	private function objectExits(array $source, int $until, array $container_types, int $location_rel, array &$out) : void {
+		if (!($date_id = $this->elementId(trim((string)($source['date_element'] ?? '')))) || !($content_rel = $this->contentTypeId())) { return; }
+		$params = [$date_id]; $where = '';
+		$codes = array_values(array_filter(array_map('strval', (array)($source['types'] ?? [])), 'strlen'));
+		if (sizeof($codes)) {
+			$type_ids = array_values(array_filter(array_map(fn($code) => (int)caGetListItemID('object_types', $code), $codes)));
+			if (!sizeof($type_ids)) { return; }
+			$where = ' AND o.type_id IN (?)'; $params[] = $type_ids;
+		}
+		$qr = $this->db->query("
+			SELECT o.object_id, MIN(v.value_decimal1) starts FROM ca_attributes a
+			INNER JOIN ca_attribute_values v ON v.attribute_id = a.attribute_id AND v.element_id = ? AND v.value_decimal1 IS NOT NULL
+			INNER JOIN ca_objects o ON o.object_id = a.row_id AND o.deleted = 0
+			WHERE a.table_num = 57{$where} GROUP BY o.object_id
+		", $params);
+		$leaving = [];
+		while ($qr->nextRow()) { if (($day = self::day((float)$qr->get('starts'))) <= $until) { $leaving[(int)$qr->get('object_id')] = $day; } }
+		// only the records whose fate is one of those named leave (a record kept for ever frees nothing)
+		$fates = array_values(array_filter(array_map('strval', (array)($source['fate_values'] ?? [])), 'strlen'));
+		if (sizeof($leaving) && sizeof($fates) && ($fate_id = $this->elementId(trim((string)($source['fate_element'] ?? ''))))) {
+			$with_fate = [];
+			foreach (array_chunk(array_keys($leaving), 5000) as $chunk) {
+				$qf = $this->db->query("
+					SELECT DISTINCT a.row_id FROM ca_attributes a
+					INNER JOIN ca_attribute_values v ON v.attribute_id = a.attribute_id AND v.element_id = ?
+					INNER JOIN ca_list_items i ON i.item_id = v.item_id AND i.idno IN (?)
+					WHERE a.table_num = 57 AND a.row_id IN (?)
+				", [$fate_id, $fates, $chunk]);
+				foreach ($qf->getAllFieldValues('row_id') ?: [] as $id) { $with_fate[(int)$id] = true; }
+			}
+			$leaving = array_intersect_key($leaving, $with_fate);
+		}
+		if (!sizeof($leaving)) { return; }
+		// containers that hold at least one record leaving, with everything they hold
+		$held = [];
+		foreach (array_chunk(array_keys($leaving), 5000) as $chunk) {
+			$qb = $this->db->query("
+				SELECT DISTINCT x.object_right_id FROM ca_objects_x_objects x
+				INNER JOIN ca_objects b ON b.object_id = x.object_right_id AND b.deleted = 0 AND b.type_id IN (?)
+				WHERE x.type_id = ? AND x.object_left_id IN (?)
+			", [$container_types, $content_rel, $chunk]);
+			foreach ($qb->getAllFieldValues('object_right_id') ?: [] as $id) { $held[(int)$id] = []; }
+		}
+		if (!sizeof($held)) { return; }
+		foreach (array_chunk(array_keys($held), 5000) as $chunk) {
+			$qc = $this->db->query("
+				SELECT x.object_right_id, x.object_left_id FROM ca_objects_x_objects x
+				INNER JOIN ca_objects c ON c.object_id = x.object_left_id AND c.deleted = 0
+				WHERE x.type_id = ? AND x.object_right_id IN (?)
+			", [$content_rel, $chunk]);
+			while ($qc->nextRow()) { $held[(int)$qc->get('object_right_id')][] = (int)$qc->get('object_left_id'); }
+		}
+		$freed = [];
+		foreach ($held as $container_id => $contents) {
+			$day = 0;
+			foreach ($contents as $id) { if (!isset($leaving[$id])) { continue 2; } $day = max($day, $leaving[$id]); }
+			$freed[$container_id] = $day;
+		}
+		if (!sizeof($freed)) { return; }
+		// a container held in a container that stays frees nothing
+		$qh = $this->db->query("SELECT object_left_id, object_right_id FROM ca_objects_x_objects WHERE type_id = ? AND object_left_id IN (?)", [$content_rel, array_keys($freed)]);
+		while ($qh->nextRow()) { if (!isset($freed[(int)$qh->get('object_right_id')])) { unset($freed[(int)$qh->get('object_left_id')]); } }
+		if (!sizeof($freed)) { return; }
+		$location_of = [];
+		$ql = $this->db->query("SELECT x.object_id, x.location_id FROM ca_objects_x_storage_locations x WHERE x.object_id IN (?) AND x.type_id = ? AND ".$this->latestEntry(), [array_keys($freed), $location_rel]);
+		while ($ql->nextRow()) { $location_of[(int)$ql->get('object_id')] = (int)$ql->get('location_id'); }
+		$names = [];
+		$qn = $this->db->query("SELECT o.object_id, o.idno, MIN(l.name) name FROM ca_objects o LEFT JOIN ca_object_labels l ON l.object_id = o.object_id AND l.is_preferred = 1 WHERE o.object_id IN (?) GROUP BY o.object_id", [array_keys($freed)]);
+		while ($qn->nextRow()) { $names[(int)$qn->get('object_id')] = [(string)$qn->get('idno'), (string)$qn->get('name')]; }
+		asort($freed);
+		foreach ($freed as $container_id => $day) {
+			$record = ['table' => 'ca_objects', 'id' => $container_id, 'idno' => $names[$container_id][0] ?? '', 'name' => $names[$container_id][1] ?? '', 'day' => $day, 'ml' => 0.0, 'm3' => 0.0, 'containers' => 1];
+			if (isset($location_of[$container_id])) {
+				$measure = $this->measureSet([$container_id]); $location_id = $location_of[$container_id];
+				foreach (['ml', 'm3'] as $unit) {
+					$out['locations'][$location_id][$unit] = (float)($out['locations'][$location_id][$unit] ?? 0) + (float)$measure[$unit];
+					$record[$unit] += (float)$measure[$unit];
+				}
+			}
+			$out['records'][] = $record;
+		}
 	}
 	# -------------------------------------------------------
 	/**

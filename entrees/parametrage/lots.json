@@ -62,6 +62,25 @@
    "types": [
     "*"
    ]
+  },
+  {
+   "code": "entree_convention",
+   "label": "Convention (référence et date)",
+   "datatype": "text",
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
+  },
+  {
+   "code": "entree_restrictions",
+   "label": "Restrictions fixées par le déposant",
+   "datatype": "text",
+   "height": 3,
+   "table": "ca_object_lots",
+   "types": [
+    "*"
+   ]
   }
  ],
  "uis": [
@@ -118,6 +137,8 @@
      "label": "Réception",
      "bundles": [
       "entree_nb_contenants",
+      "entree_convention",
+      "entree_restrictions",
       {
        "name": "ca_object_representations",
        "label": "Documents (bordereau, listing, courriers)"

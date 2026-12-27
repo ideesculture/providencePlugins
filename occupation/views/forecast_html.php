@@ -110,7 +110,7 @@ $entries_list(IdC::_t('Entries planned after that date'), IdC::_t('Not counted i
 ?>
 <?php if ($forecast['exits_total'] > 0) { ?>
 	<h2><?= $e(IdC::_t('Exits planned')); ?> (<?= (int)$forecast['exits_total']; ?>)</h2>
-	<p class="ocMuted"><?= $e(IdC::_t('Records whose planned exit falls up to that date: their containers leave the location they are in. A container held in a container that stays is not counted.')); ?></p>
+	<p class="ocMuted"><?= $e(IdC::_t('Records whose planned exit falls up to that date: their containers leave the location they are in. A container that holds records to dispose of frees its place only when all it holds is due. A container held in a container that stays is not counted.')); ?></p>
 <?php if (sizeof($forecast['exits'])) { ?>
 	<div class="ocScroll"><table>
 		<tr><th><?= $e(IdC::_t('Record')); ?></th><th><?= $e(IdC::_t('Exit planned on')); ?></th><th class="ocNumber"><?= $e(IdC::_t('Containers')); ?></th><th class="ocNumber"><?= $e(IdC::_t('Freed')); ?></th></tr>
