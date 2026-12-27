@@ -13,6 +13,10 @@
  *   {{repeat ca_objects relation=prete type=tableau sort=ca_objects.idno where=field:value children=1}}
  *     children=1: the records under the main one count too; inside the part, a tag naming the main
  *     table is then read on the record the row hangs from (the room of an exhibition)
+ *   {{repeat ca_objects descendants=1 type=file,item depth=6}}
+ *     descendants=1, on the table of the main record: every record under the main one, in the order of
+ *     the tree (a finding aid). {{level}} is the depth of the row (1 = directly under the main record),
+ *     {{indent}} a blank that grows with it. type= keeps some levels only, depth= stops the descent.
  *   {{image medium width=5cm}}     primary representation of the record (of the related record in a repeated part)
  *   {{today}}  {{user}}  {{position}} (rank of the row in a repeated part)
  */
@@ -68,7 +72,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 	# -------------------------------------------------------
 	/** May the user read what a tag names? The merger asks, to leave out a table column nothing may fill. */
 	public function readable(string $spec, ?array $context) : bool {
-		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position'], true)) { return true; }
+		if (in_array(mb_strtolower($spec), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur', 'position', 'level', 'niveau', 'indent', 'retrait'], true)) { return true; }
 		[$table, ] = $this->target($spec, $context);
 		return $this->access->canReadTemplate(self::template($spec), [$table, $this->record->tableName(), $context['table'] ?? null, $context['relation_table'] ?? null]);
 	}
@@ -78,6 +82,8 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		if (in_array($word, ['today', 'aujourdhui', "aujourd'hui"], true)) { return date($this->date_format); }
 		if (in_array($word, ['user', 'utilisateur'], true)) { return $this->user ? trim($this->user->get('fname').' '.$this->user->get('lname')) : ''; }
 		if ($word === 'position') { return (string)($context['position'] ?? ''); }
+		if (in_array($word, ['level', 'niveau'], true)) { return (string)($context['level'] ?? ''); }
+		if (in_array($word, ['indent', 'retrait'], true)) { return str_repeat("\u{00A0}\u{00A0}\u{00A0}\u{00A0}", max(0, (int)($context['level'] ?? 1) - 1)); }
 
 		[$table, $id] = $this->target($spec, $context);
 		// a field the screens hide from the user stays empty in the document
@@ -93,13 +99,14 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 		if (!Datamodel::tableExists($table)) { return []; }
 		$o = $parsed['options'];
 		$list = fn($key) => strlen($o[$key] ?? '') ? array_values(array_filter(array_map('trim', explode(',', $o[$key])))) : null;
+		$main = $this->record->tableName(); $main_pk = $this->record->primaryKey();
+		if (!empty($o['descendants']) && ($table === $main) && $this->record->hasField('parent_id')) { return $this->descendants($list('type'), (int)($o['depth'] ?? 0)); }
 		$options = ['returnAs' => 'array'];
 		if ($types = $list('type')) { $options['restrictToTypes'] = $types; }
 		if ($relations = $list('relation')) { $options['restrictToRelationshipTypes'] = $relations; }
 		if ($sort = $list('sort')) { $options['sort'] = $sort; $options['sortDirection'] = (strtolower($o['direction'] ?? 'asc') === 'desc') ? 'DESC' : 'ASC'; }
 		// children=1: the records under the main one count too (the objects of the rooms of an exhibition);
 		// each row remembers the record it hangs from, which the tags naming the main table then read
-		$main = $this->record->tableName(); $main_pk = $this->record->primaryKey();
 		$holders = [(int)$this->record->getPrimaryKey()];
 		if (!empty($o['children']) && $this->record->hasField('parent_id')) {
 			$o_db = new Db(); $level = $holders;
@@ -135,6 +142,35 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 			}
 			$rows[] = ['table' => $table, 'id' => $id, 'relation_table' => $relation_table, 'relation_id' => (int)($item['relation_id'] ?? 0), 'holder' => (int)$item['_holder']];
 		}
+		return $rows;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Records under the main one, in the order of the tree: a record, then what hangs from it. Siblings
+	 * follow their rank, then their identifier. A record the user may not read is left out with what hangs from it.
+	 */
+	private function descendants(?array $types, int $max_depth) : array {
+		$table = $this->record->tableName(); $pk = $this->record->primaryKey();
+		$max_depth = ($max_depth > 0) ? min($max_depth, 20) : 20;
+		$type_ids = null;
+		if ($types && method_exists($this->record, 'getTypeIDForCode')) { $type_ids = array_values(array_filter(array_map(fn($code) => (int)$this->record->getTypeIDForCode($code), $types))); }
+		$o_db = new Db(); $rows = [];
+		$order = ($this->record->hasField('rank') ? '`rank`, ' : '').($this->record->hasField('idno_sort') ? 'idno_sort, ' : '').$pk;
+		$type_field = method_exists($this->record, 'getTypeFieldName') ? (string)$this->record->getTypeFieldName() : '';
+		$walk = function(int $parent_id, int $level) use (&$walk, &$rows, $o_db, $table, $pk, $order, $type_field, $type_ids, $max_depth) {
+			if ($level > $max_depth) { return; }
+			$qr = $o_db->query("SELECT {$pk}".($type_field ? ", {$type_field}" : '')." FROM {$table} WHERE parent_id = ?".($this->record->hasField('deleted') ? ' AND deleted = 0' : '')." ORDER BY {$order}", [$parent_id]);
+			$children = [];
+			while($qr->nextRow()) { $children[] = [(int)$qr->get($pk), $type_field ? (int)$qr->get($type_field) : 0]; }
+			foreach($children as [$id, $type_id]) {
+				if ($this->user && $type_id && method_exists($this->user, 'getTypeAccessLevel') && ((int)$this->user->getTypeAccessLevel($table, $type_id) < __CA_BUNDLE_ACCESS_READONLY__)) { continue; }
+				if (!is_array($type_ids) || in_array($type_id, $type_ids, true)) {
+					$rows[] = ['table' => $table, 'id' => $id, 'relation_table' => '', 'relation_id' => 0, 'holder' => $parent_id, 'level' => $level];
+				}
+				$walk($id, $level + 1);
+			}
+		};
+		$walk((int)$this->record->getPrimaryKey(), 1);
 		return $rows;
 	}
 	# -------------------------------------------------------
@@ -184,7 +220,7 @@ class DocumentTemplatesResolver implements DocxMergerResolver {
 				}
 			} elseif ($tag['kind'] === 'field') {
 				if (in_array(mb_strtolower($tag['spec']), ['today', 'aujourdhui', "aujourd'hui", 'user', 'utilisateur'], true)) { $tags[$i]['problem'] = ''; continue; }
-				if (mb_strtolower($tag['spec']) === 'position') { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
+				if (in_array(mb_strtolower($tag['spec']), ['position', 'level', 'niveau', 'indent', 'retrait'], true)) { $tags[$i]['problem'] = $tag['repeat'] ? '' : 'outside_repeat'; continue; }
 				preg_match_all('/\^?(ca_[a-z_]+)\.([A-Za-z0-9_]+)/', self::template($tag['spec']), $matches, PREG_SET_ORDER);
 				if (!sizeof($matches)) { $problem = 'unknown_field'; }
 				foreach($matches as $m) {

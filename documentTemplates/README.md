@@ -59,6 +59,11 @@ Un champ s'écrit entre doubles accolades, dans le texte, un tableau, un en-têt
 - Dans une partie répétée, un champ qui commence par le genre de fiche lié est lu sur la fiche liée,
   un champ qui commence par la table de relation (`ca_loans_x_objects.rel_valeur_objet`) est lu sur la
   relation elle-même, tout autre champ sur la fiche principale.
+- **Descendants** : sur une fiche qui a des fiches rangées sous elle, `{{repeat ca_objects descendants=1}}` (avec la
+  table de la fiche principale) répète la partie pour toute sa descendance, dans l'ordre de l'arborescence : c'est
+  la forme d'un instrument de recherche d'archives. `{{level}}` donne la profondeur de la ligne (1 = juste sous la
+  fiche principale), `{{indent}}` un retrait qui grandit avec elle. `type=file,item` ne garde que certains niveaux,
+  `depth=3` arrête la descente.
 - Les parties répétées ne s'emboîtent pas. Pour les fiches liées à une fiche répétée (l'objet d'un
   constat), utiliser un modèle d'affichage : `{{<unit relativeTo="ca_objects">^ca_objects.idno</unit>}}`.
 
