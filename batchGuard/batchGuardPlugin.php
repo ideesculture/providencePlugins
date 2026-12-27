@@ -28,7 +28,8 @@ class batchGuardPlugin extends BaseApplicationPlugin {
 			$registered = true;
 			AppController::getInstance()->registerPlugin(new batchGuardDispatchPlugin());
 		}
-		return $pa_params;
+		// a hook that returns an empty value stops the chain: the plugins loaded after this one would never be called
+		return is_array($pa_params) ? $pa_params : true;
 	}
 	# -------------------------------------------------------
 	/** conf/local/batchGuard.conf overrides conf/batchGuard.conf */
