@@ -17,3 +17,7 @@
 .exPage table { border-collapse: collapse; width: 100%; margin-top: 10px; }
 .exPage th, .exPage td { padding: 6px 8px; border-bottom: 1px solid #ddd; text-align: left; }
 .exMuted { color: #555; }
+.exField { margin: 12px 0; }
+.exField label { display: block; font-weight: bold; margin-bottom: 3px; }
+.exReport { margin: 10px 0; padding: 8px 12px; border-left: 4px solid #1f6f8b; background: #f3f7f9; }
+button.exSave { border: 0; cursor: pointer; font-size: 13px; }

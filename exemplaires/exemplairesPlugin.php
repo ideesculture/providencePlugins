@@ -49,6 +49,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			'types_with_holdings' => $list('types_with_holdings', 'TypesNoticesAvecEtatDesCollections'),
 			'types_with_issues' => $list('types_with_issues'), 'types_with_articles' => $list('types_with_articles'),
 			'availability_element' => $scalar('availability_element'), 'availability_available' => $scalar('availability_available'),
+			'call_number_element' => $scalar('call_number_element'), 'condition_element' => $scalar('condition_element'), 'location_relationship_type' => $scalar('location_relationship_type'),
 			'rich_text_elements' => array_map('strval', array_filter($assoc('rich_text_elements'), 'is_scalar')),
 			'control_limit' => max(1, (int)$scalar('control_limit') ?: 500),
 			'anonymise_loans_after_days' => max(0, (int)$scalar('anonymise_loans_after_days')), 'anonymous_user_name' => $scalar('anonymous_user_name')
@@ -86,7 +87,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			$buf = '';
 			if ($t_item->tableName() === 'ca_objects') { $buf = $this->_objectInspector($o_request, $t_item, $id, $settings); }
 			elseif (($t_item->tableName() === 'ca_sets') && ((int)$t_item->get('table_num') === (int)Datamodel::getTableNum('ca_objects')) && $o_request->user->canDoAction('can_use_exemplaires_tools')) {
-				foreach(['ToCopies' => 'Set of the copies of these records', 'ToRecords' => 'Set of the records of these copies'] as $action => $text) {
+				foreach(['ToCopies' => 'Set of the copies of these records', 'ToRecords' => 'Set of the records of these copies', 'Batch' => 'Edit the copies of this set'] as $action => $text) {
 					$buf .= "<div class='exButton'><a href='".htmlspecialchars(caNavUrl($o_request, 'exemplaires', 'Listes', $action, ['id' => $id]), ENT_QUOTES)."'>".htmlspecialchars(IdC::_t($text))."</a></div>";
 				}
 			}

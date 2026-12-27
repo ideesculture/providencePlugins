@@ -86,3 +86,7 @@ l'utilisateur ne peut pas lire n'est pas listée.
 - Tant que la date de réception n'est pas saisie, des contenants déjà rattachés comptent dans
   l'occupation **et** l'entrée compte dans la prévision : la colonne de gauche le signale
   (« Déjà rattaché au lot »).
+
+## Numérotation des lots
+
+Le plugin ne numérote pas les lots : c'est la numérotation native de Providence. Pour un numéro généré par type, sous la forme `<préfixe>.<année>.<compteur>` (par exemple `ACQ.2026.001` pour une acquisition, `ENT.2026.001` pour une entrée temporaire), déclarer dans `app/conf/local/multipart_id_numbering.conf` un format par type de lot sous `ca_object_lots`, avec trois éléments : `CONSTANT` (le préfixe), `YEAR` et `SERIAL`. Les numéros déjà attribués ne sont pas modifiés.

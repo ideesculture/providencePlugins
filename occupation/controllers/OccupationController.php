@@ -95,13 +95,15 @@ class OccupationController extends ActionController {
 		$today = (int)date('Ymd');
 		$day = self::parseDay($typed);
 		$refused = ($typed !== '') && (!$day || ($day < $today));
-		if (!$day || ($day < $today)) { $day = (int)date('Ymd', time() + ((int)$this->settings['forecast_days'] * 86400)); }
 		$entries = $this->announcedEntries();
-		$forecast = $this->engine->forecast($day, $entries ?? []);
 		// latest planned date among the entries announced: the date at which everything announced is counted
 		$horizon = 0;
 		foreach (($entries ?? []) as $entry) { $horizon = max($horizon, (int)$entry['planned']); }
-		$this->view->setVar('horizon', ($horizon >= $today) ? $horizon : 0);
+		if ($horizon < $today) { $horizon = 0; }
+		// without a date asked for, the screen opens at the last entry announced, or forecast_days ahead when nothing is announced
+		if (!$day || ($day < $today)) { $day = $horizon ?: (int)date('Ymd', time() + ((int)$this->settings['forecast_days'] * 86400)); }
+		$forecast = $this->engine->forecast($day, $entries ?? []);
+		$this->view->setVar('horizon', $horizon);
 		// the totals count every entry; a list only names the records the user may read
 		$readable = function(array $rows) : array {
 			$out = [];

@@ -66,7 +66,7 @@ Sur un contenant : l'épaisseur du dos (ml), ou hauteur, largeur et profondeur (
 
 ## Prévision
 
-La prévision est calculée à l'affichage, pour la date choisie (180 jours plus tard à l'ouverture,
+La prévision est calculée à l'affichage, pour la date choisie (à l'ouverture : la date de la dernière entrée annoncée ; sans entrée annoncée, 365 jours plus tard,
 clé `forecast_days`). Elle ne stocke rien. Quatre raccourcis sous la date : dans 3 mois, dans
 6 mois, dans 1 an, et jusqu'à la dernière entrée annoncée (la date où tout ce qui est annoncé est
 compté).

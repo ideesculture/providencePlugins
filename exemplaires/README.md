@@ -20,6 +20,7 @@ Dans la colonne de gauche d'une fiche d'objet, selon son type :
 - Un exemplaire créé sans désignation reprend le titre de sa notice ; il est « disponible » par défaut.
 - Un exemplaire sorti par le prêt natif est affiché « En prêt jusqu'au… » et n'est pas compté comme disponible. Une disponibilité vide n'est pas affichée.
 - Sur un ensemble d'objets : **Créer l'ensemble des exemplaires de ces notices** et **Créer l'ensemble des notices de ces exemplaires**. L'ensemble de départ n'est pas modifié.
+- Sur un ensemble d'exemplaires : **Modifier en lot les exemplaires de cet ensemble** ouvre un formulaire (cote, disponibilité, état matériel, emplacement). Un champ laissé vide n'est pas modifié ; seuls les exemplaires que l'utilisateur a le droit de modifier le sont. La modification en lot native de Providence ouvre toujours l'éditeur générique et ne montre donc pas ces champs.
 - Menu **Outils > Notices sans exemplaire** : les notices des types qui reçoivent des exemplaires et qui n'en ont aucun.
 - **Anonymisation des prêts** : passé un délai réglable, un prêt rendu est rattaché à un compte « lecteur anonyme » et ses notes sont vidées. Les dates et les décomptes restent. Un prêt en cours n'est jamais anonymisé.
 
@@ -41,6 +42,8 @@ En mode `unique` (fonds précieux, une seule fiche par ouvrage), le bouton d'exe
 | `copy_type`, `holdings_type`, `issue_type`, `article_type` | codes des types créés par les boutons | `exemplaire`, `etat_collections`, `issue`, `article` |
 | `types_with_copies`, `types_with_holdings`, `types_with_issues`, `types_with_articles` | codes des types qui reçoivent chaque bouton | voir le fichier |
 | `availability_element`, `availability_available` | champ de disponibilité de l'exemplaire, et valeur qui signifie « disponible » | `bib_disponibilite`, `disponible` |
+| `call_number_element`, `condition_element` | champs de cote et d'état matériel proposés par la modification en lot | `bib_cote`, `bib_etat_materiel` |
+| `location_relationship_type` | type de relation objet-emplacement posé par la modification en lot | `related` |
 | `rich_text_elements` | type = champ de texte mis en forme édité dans une fenêtre (voir plus bas) | `etat_collections = bib_etat_collection` |
 | `control_limit` | nombre de lignes de la liste de contrôle | `500` |
 | `anonymise_loans_after_days` | délai d'anonymisation des prêts rendus, en jours ; `0` = jamais | `0` |
@@ -85,14 +88,14 @@ Sur les instances qui ont encore CKEditor 4 (`assets/ck`, Providence jusqu'à 2.
 ## Fonctionnement technique
 
 - **Hooks :** `hookAppendToEditorInspector`, `hookSaveItem`, `hookRenderMenuBar`, `hookPeriodicTask`.
-- **Contrôleurs :** `Controle` (liste de contrôle), `Listes` (ensembles), `EtatDesCollections` (fenêtre de texte mis en forme).
+- **Contrôleurs :** `Controle` (liste de contrôle), `Listes` (ensembles, modification en lot), `EtatDesCollections` (fenêtre de texte mis en forme).
 - Aucun appel à un service extérieur.
 
 ## Permissions
 
 | Action | Rôle |
 |---|---|
-| `can_use_exemplaires_tools` | liste de contrôle et conversion d'ensembles |
+| `can_use_exemplaires_tools` | liste de contrôle, conversion d'ensembles et modification en lot des exemplaires |
 
 ## Licence
 
