@@ -1,28 +1,37 @@
 <?php
-require_once(__CA_APP_DIR__.'/plugins/ImportMobilierNational/lib/vueImportCulture.php');
-$va_res = $this->getVar('resultats');
-print icStyle();
+/** Notices found at the Mobilier national */
+require_once(__CA_APP_DIR__.'/plugins/ImportMobilierNational/lib/ImportMobilierNationalView.php');
+$e = fn($text) => ImportMobilierNationalView::e($text);
+$results = $this->getVar('results');
+$search = (string)$this->getVar('search');
+print ImportMobilierNationalView::style();
 ?>
-<h1>Import Mobilier national : résultats</h1>
-<?= icFormulaire($this->request, 'ImportMobilierNational', $this->getVar('recherche'), 'Numéro d\'inventaire ou mots à chercher.') ?>
-<?php if ($vs_err = $this->getVar('erreur')) { print "<div class='icMessage icErreur'>".icEchapper($vs_err)."</div>"; return; } ?>
-<?= icPagination('ImportMobilierNational', $this->getVar('recherche'), $va_res['page'], $va_res['suite'], $va_res['total'], SourceMobilierNational::PAR_PAGE) ?>
-<table class="icTable">
-	<tr><th></th><th>Numéro</th><th>Dénomination</th><th>Auteur</th><th>Époque</th><th>Dans la base</th><th></th></tr>
-<?php foreach ($va_res['notices'] as $va_n) {
-	$va_auteurs = [];
-	foreach ((array)($va_n['authors'] ?? []) as $va_a) { $va_auteurs[] = trim(($va_a['first_name'] ?? '').' '.($va_a['last_name'] ?? '')); }
-	$vs_img = isset($va_n['images'][0]['path']) ? "<img src='".SourceMobilierNational::BASE."/media/xl/".icEchapper($va_n['images'][0]['path'])."' style='width:50px' alt=''/>" : '';
+<div class="imnPage">
+	<h1><?= $e(IdC::_t('Mobilier national import: results')); ?></h1>
+	<?= ImportMobilierNationalView::searchForm($this->request, $search, IdC::_t('Inventory number, author or words to search for.')); ?>
+<?php if ($error = $this->getVar('error')) { ?>
+	<div class="imnMessage imnError" role="alert"><?= $e($error); ?></div>
+<?php } elseif (!sizeof($results['notices'])) { ?>
+	<p><?= $e(IdC::_t('No notice matches.')); ?></p>
+<?php } else { ?>
+	<?= ImportMobilierNationalView::pagination($this->request, $search, $results, (int)$this->getVar('per_page')); ?>
+	<div class="imnScroll"><table>
+		<tr><th class="imnNarrowHide"></th><th><?= $e(IdC::_t('Number')); ?></th><th><?= $e(IdC::_t('Denomination / title')); ?></th><th class="imnNarrowHide"><?= $e(IdC::_t('Author')); ?></th><th class="imnNarrowHide"><?= $e(IdC::_t('Date')); ?></th><th><?= $e(IdC::_t('In the base')); ?></th><th></th></tr>
+<?php foreach ($results['notices'] as $notice) {
+		$picture = ImportMobilierNationalSource::pictureUrl($this->getVar('media_base'), $notice['images'][0] ?? null);
+		$authors = join(', ', array_map(fn($x) => trim(($x['first_name'] ?? '').' '.($x['last_name'] ?? '')), array_filter((array)($notice['authors'] ?? []), 'is_array')));
 ?>
-	<tr>
-		<td><?= $vs_img ?></td>
-		<td><?= icEchapper($va_n['_numero']) ?><br/><small><?= icEchapper($va_n['inventory_id'] ?? '') ?></small></td>
-		<td><?= icEchapper($va_n['denomination'] ?? '') ?><?= ($va_n['title_or_designation'] ?? '') ? '<br/><i>'.icEchapper($va_n['title_or_designation']).'</i>' : '' ?></td>
-		<td><?= icEchapper(join(', ', array_filter($va_auteurs))) ?></td>
-		<td><?= icEchapper($va_n['period_name'] ?? '') ?></td>
-		<td><?= $va_n['_existante'] ? 'oui : '.icLienFiche($va_n['_existante']['object_id']) : 'non' ?></td>
-		<td><a href="<?= __CA_URL_ROOT__ ?>/index.php/ImportMobilierNational/Import/Details/idno/<?= rawurlencode($va_n['inventory_id'] ?? '') ?>">Voir la notice</a></td>
-	</tr>
+		<tr>
+			<td class="imnNarrowHide"><?= ($picture !== '') ? "<img src='".$e($picture)."' class='imnThumb' alt=''>" : ''; ?></td>
+			<td><?= $e($notice['_number']); ?></td>
+			<td><?= $e($notice['denomination'] ?? ''); ?><?= (($notice['title_or_designation'] ?? '') !== '') ? '<br><i>'.$e($notice['title_or_designation']).'</i>' : ''; ?></td>
+			<td class="imnNarrowHide"><?= $e($authors); ?></td>
+			<td class="imnNarrowHide"><?= $e(($notice['conception_year'] ?? '') ?: ($notice['period_name'] ?? '')); ?></td>
+			<td><?= $notice['_existing'] ? $e(IdC::_t('yes')).' : '.ImportMobilierNationalView::recordLink($this->request, (int)$notice['_existing']['object_id'], IdC::_t('open')) : $e(IdC::_t('no')); ?></td>
+			<td><a href="<?= $e(caNavUrl($this->request, 'ImportMobilierNational', 'Import', 'Details', ['id' => (string)($notice['inventory_id'] ?? '')])); ?>"><?= $e(IdC::_t('See the notice')); ?></a></td>
+		</tr>
 <?php } ?>
-</table>
-<?= icPagination('ImportMobilierNational', $this->getVar('recherche'), $va_res['page'], $va_res['suite'], $va_res['total'], SourceMobilierNational::PAR_PAGE) ?>
+	</table></div>
+	<?= ImportMobilierNationalView::pagination($this->request, $search, $results, (int)$this->getVar('per_page')); ?>
+<?php } ?>
+</div>

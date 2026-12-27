@@ -1,114 +1,64 @@
 <?php
-/* ----------------------------------------------------------------------
- * app/plugins/ArtefactsCanadaPlugin.php : 
- * ----------------------------------------------------------------------
- * CollectiveAccess
- * Open-source collections management software
- * ----------------------------------------------------------------------
- *
- * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2018 Whirl-i-Gig
- *
- * For more information visit http://www.CollectiveAccess.org
- *
- * This program is free software; you may redistribute it and/or modify it under
- * the terms of the provided license as published by Whirl-i-Gig
- *
- * CollectiveAccess is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTIES whatsoever, including any implied warranty of 
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
- *
- * This source code is free and modifiable under the terms of 
- * GNU General Public License. (http://www.gnu.org/copyleft/gpl.html). See
- * the "license.txt" file for details, or visit the CollectiveAccess web site at
- * http://www.CollectiveAccess.org
- *
- * ----------------------------------------------------------------------
+/**
+ * ImportMobilierNational: searches the online collection of the Mobilier national (public JSON API of
+ * collection.mobilier-national.fr), shows what the import would write, then creates an ordinary object record.
+ * The fields written come from the configuration; the plugin does not depend on any other plugin.
  */
- 
-	class ImportMobilierNationalPlugin extends BaseApplicationPlugin {
-		# -------------------------------------------------------
-		/**
-		 *
-		 */
-		protected $description = null;
-		
-		/**
-		 *
-		 */
-		private $opo_config;
-		
-		/**
-		 *
-		 */
-		private $ops_plugin_path;
-		# -------------------------------------------------------
-		public function __construct($ps_plugin_path) {
-			$this->ops_plugin_path = $ps_plugin_path;
-			$this->description = _t('ImportMobilierNational');
-			
-			parent::__construct();
-			
-			$this->opo_config = Configuration::load($ps_plugin_path.'/conf/ImportMobilierNational.conf');
-		}
-		# -------------------------------------------------------
-		/**
-		 * Override checkStatus() to return true - the statisticsViewerPlugin always initializes ok... (part to complete)
-		 */
-		public function checkStatus() {
-			return array(
-				'description' => $this->getDescription(),
-				'errors' => array(),
-				'warnings' => array(),
-				'available' => ((bool)$this->opo_config->get('enabled'))
-			);
-		}
-		# -------------------------------------------------------
-		/**
-		 * Insert activity menu
-		 */
-		public function hookRenderMenuBar($pa_menu_bar) {
-			if ($o_req = $this->getRequest()) {
-				//if (!$o_req->user->canDoAction('can_ImportMobilierNational')) { return $pa_menu_bar; }
-				// Mantis 0053055 : entree affichee seulement pour les comptes portant l'action controle_action (conf du plugin)
-				if (($vs_action = trim((string)$this->opo_config->get('controle_action'))) === '' || !$o_req->user->canDoAction($vs_action)) { return $pa_menu_bar; }
-				if(!(bool)$this->opo_config->get('enabled')) { return $pa_menu_bar; }
-				
-				if (isset($pa_menu_bar['Import'])) {
-					$va_menu_items = $pa_menu_bar['Import']['navigation'];
-					if (!is_array($va_menu_items)) { $va_menu_items = array(); }
-				} else {
-					$va_menu_items = array();
-				}
-				
-				$va_menu_items['ImportMobilierNational_export'] = array(
-					'displayName' => _t('ImportMobilierNational'),
-					"default" => array(
-						'module' => 'ImportMobilierNational', 
-						'controller' => 'Import', 
-						'action' => 'Index'
-					)
-				);	
-				
-				if (isset($pa_menu_bar['Import'])) {
-					$pa_menu_bar['Import']['navigation'] = $va_menu_items;
-				} else {
-					$pa_menu_bar['Import'] = array(
-						'displayName' => _t('Import'),
-						'navigation' => $va_menu_items
-					);
-				}
-				//var_dump($pa_menu_bar);die();
-			} 
-			
-			return $pa_menu_bar;
-		}
-		# -------------------------------------------------------
-		/**
-		 * Add plugin user actions
-		 */
-		static function getRoleActionList() {
-			return array();
-		}
-		# -------------------------------------------------------
+class ImportMobilierNationalPlugin extends BaseApplicationPlugin {
+	# -------------------------------------------------------
+	private $ops_plugin_path;
+	# -------------------------------------------------------
+	public function __construct($ps_plugin_path) {
+		$this->ops_plugin_path = $ps_plugin_path;
+		$this->description = _t('Import of object records from the online collection of the Mobilier national');
+		parent::__construct();
+		self::loadTranslations($ps_plugin_path);
 	}
+	# -------------------------------------------------------
+	public static function loadTranslations(string $plugin_path) : void {
+		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
+		if (!IdC::registered('ImportMobilierNational')) { IdC::registerFile('ImportMobilierNational', $plugin_path.'/conf/ImportMobilierNational_translations.conf'); }
+	}
+	# -------------------------------------------------------
+	/** Settings: conf/local/ImportMobilierNational.conf overrides conf/ImportMobilierNational.conf key by key, "dimensions" as a whole */
+	public static function settings(?string $plugin_path=null) : array {
+		static $settings = [];
+		$path = rtrim($plugin_path ?: __DIR__, '/');
+		if (isset($settings[$path])) { return $settings[$path]; }
+		$base = Configuration::load($path.'/conf/ImportMobilierNational.conf');
+		$local = file_exists($path.'/conf/local/ImportMobilierNational.conf') ? Configuration::load($path.'/conf/local/ImportMobilierNational.conf') : null;
+		$scalar = fn($key) => trim((string)(($local && in_array($key, $local->getScalarKeys() ?: [], true)) ? $local->get($key) : $base->get($key)));
+		$assoc = fn($key) => ($local && is_array($v = $local->getAssoc($key)) && sizeof($v)) ? $v : ($base->getAssoc($key) ?: []);
+		$out = ['enabled' => (bool)$scalar('enabled'), 'results_per_page' => min(100, max(5, (int)($scalar('results_per_page') ?: 25))), 'author_create' => (bool)$scalar('author_create'), 'dimensions' => array_map('strval', $assoc('dimensions'))];
+		foreach (['controle_action', 'api_base', 'public_url', 'media_base', 'user_agent', 'object_type', 'locale', 'number_target', 'title_element', 'denomination_element', 'description_element',
+			'date_element', 'materials_element', 'source_element', 'author_relationship', 'author_entity_type', 'author_name_order'] as $key) { $out[$key] = $scalar($key); }
+		$out['api_base'] = rtrim($out['api_base'], '/');
+		if ($out['number_target'] === '') { $out['number_target'] = 'idno'; }
+		if ($out['locale'] === '') { $out['locale'] = 'fr_FR'; }
+		if ($out['user_agent'] === '') { $out['user_agent'] = 'CollectiveAccess (ImportMobilierNational)'; }
+		return $settings[$path] = $out;
+	}
+	# -------------------------------------------------------
+	public function checkStatus() {
+		return ['description' => $this->getDescription(), 'errors' => [], 'warnings' => [], 'available' => self::settings($this->ops_plugin_path)['enabled']];
+	}
+	# -------------------------------------------------------
+	/** Entry of the Import menu, for the accounts holding the action of the key controle_action */
+	public function hookRenderMenuBar($pa_menu_bar) {
+		$settings = self::settings($this->ops_plugin_path);
+		if (!$settings['enabled'] || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
+		if (($settings['controle_action'] === '') || !$o_request->user->canDoAction($settings['controle_action'])) { return $pa_menu_bar; }
+		if (!isset($pa_menu_bar['Import'])) { $pa_menu_bar['Import'] = ['displayName' => _t('Import'), 'navigation' => []]; }
+		if (!is_array($pa_menu_bar['Import']['navigation'] ?? null)) { $pa_menu_bar['Import']['navigation'] = []; }
+		$pa_menu_bar['Import']['navigation']['ImportMobilierNational_import'] = [
+			'displayName' => IdC::_t('Mobilier national import'),
+			'default' => ['module' => 'ImportMobilierNational', 'controller' => 'Import', 'action' => 'Index']
+		];
+		return $pa_menu_bar;
+	}
+	# -------------------------------------------------------
+	static function getRoleActionList() {
+		return [];
+	}
+	# -------------------------------------------------------
+}

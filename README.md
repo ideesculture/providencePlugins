@@ -19,6 +19,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 |:---:|---|---|
 | | **[entrees](entrees/README.md)** | Entrées annoncées et reçues (dons, dépôts, versements) sur les lots et sur un bloc répétable d'une collection : écart entre annoncé et reçu, liste, et source de la prévision d'occupation. |
 | | **[ImportCnap](ImportCnap/README.md)** | Import de notices d'objets depuis un tableur, avec une table de correspondance déclarée en configuration : changer de jeu de colonnes ne demande pas de toucher au code. |
+| | **[ImportMobilierNational](ImportMobilierNational/README.md)** | Recherche dans la collection en ligne du Mobilier national, aperçu de ce qui serait écrit, puis création d'une fiche objet ordinaire dans les champs désignés en configuration. |
 
 ## Travail en lot
 
