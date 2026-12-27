@@ -105,21 +105,40 @@ class RelationController extends ActionController {
 	/**
 	 * A relationships bundle limited to some relationship types only shows the fields that apply to one
 	 * of them at least: a field made for the translators of a book says nothing in the "author" block of
-	 * a museum object. A bundle open to every type keeps every column.
+	 * a museum object. A bundle open to every type keeps the fields of every type, and those of the types the
+	 * record is related through.
 	 */
 	private function _applicableToBundle(array $placements, BaseModel $t_rel) : array {
 		static $cache = [];
 		$placement_id = (int)$this->request->getParameter('placement_id', pInteger);
 		if (!$placement_id) { return $placements; }
-		$key = $placement_id.'/'.$t_rel->tableName();
+		$key = $placement_id.'/'.$t_rel->tableName().'/'.(int)$this->request->getParameter('primary_id', pInteger);
 		if (!array_key_exists($key, $cache)) {
 			$cache[$key] = null;
 			$qr = (new Db())->query("SELECT settings FROM ca_editor_ui_bundle_placements WHERE placement_id = ?", [$placement_id]);
 			$settings = $qr->nextRow() ? caUnserializeForDatabase($qr->get('settings', ['binary' => true])) : null;
 			$types = array_values(array_filter(array_map('intval', (array)($settings['restrict_to_relationship_types'] ?? []))));
-			if (sizeof($types)) {
-				$codes = [];
-				foreach($types as $type_id) { foreach((array)$t_rel->getApplicableElementCodes($type_id, false, false) as $code) { $codes[$code] = true; } }
+			// A bundle open to every relationship type: the fields that belong to some types only are kept when
+			// the record has a relationship of one of these types (the rank of a responsibility has no place
+			// under the creator of an archive fonds), the fields of every type are always kept.
+			$primary = preg_replace('/[^a-z_]/', '', (string)$this->request->getParameter('primary', pString));
+			$primary_id = (int)$this->request->getParameter('primary_id', pInteger);
+			$universal = null;
+			if (!sizeof($types) && $primary && $primary_id) {
+				$o_db = new Db(); $universal = [];
+				$qr = $o_db->query("SELECT e.element_code FROM ca_metadata_type_restrictions r INNER JOIN ca_metadata_elements e ON e.element_id = r.element_id WHERE r.table_num = ? AND r.type_id IS NULL", [(int)$t_rel->tableNum()]);
+				while($qr->nextRow()) { $universal[(string)$qr->get('element_code')] = true; }
+				$sides = [];
+				if ($t_rel->getLeftTableName() === $primary) { $sides[] = $t_rel->getLeftTableFieldName(); }
+				if ($t_rel->getRightTableName() === $primary) { $sides[] = $t_rel->getRightTableFieldName(); }
+				foreach($sides as $field) {
+					$qr = $o_db->query("SELECT DISTINCT type_id FROM ".$t_rel->tableName()." WHERE {$field} = ?", [$primary_id]);
+					while($qr->nextRow()) { $types[] = (int)$qr->get('type_id'); }
+				}
+			}
+			if (sizeof($types) || is_array($universal)) {
+				$codes = is_array($universal) ? $universal : [];
+				foreach(array_unique($types) as $type_id) { foreach((array)$t_rel->getApplicableElementCodes($type_id, false, false) as $code) { $codes[$code] = true; } }
 				$cache[$key] = $codes;
 			}
 		}
