@@ -40,6 +40,7 @@ class contenantsPlugin extends BaseApplicationPlugin {
 			'dimension_container' => (string)$scalar('dimension_container'), 'dimension_elements' => $assoc('dimension_elements'),
 			'spine_element' => (string)$scalar('spine_element'), 'spine_types' => array_map('strval', $list('spine_types')),
 			'default_unit' => (string)($scalar('default_unit') ?: 'cm'),
+			'models' => array_filter($assoc('models'), 'is_array'),
 			'series_max' => (int)($scalar('series_max') ?: 500), 'series_immediate' => (int)($scalar('series_immediate') ?: 25), 'series_digits' => (int)($scalar('series_digits') ?: 3),
 			'context' => array_filter($assoc('context'), 'is_array'),
 			'queue_after_save' => (int)$scalar('queue_after_save'), 'queue_per_run' => (int)($scalar('queue_per_run') ?: 200),

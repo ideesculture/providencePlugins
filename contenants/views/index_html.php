@@ -30,6 +30,21 @@ include(__DIR__.'/_style.php');
 		<div><label for="ctStart"><?= $e(IdC::_t('First number')); ?></label><input type="number" name="start" id="ctStart" min="0" value="<?= $v('start', 1); ?>" required></div>
 		<div><label for="ctQuantity"><?= $e(IdC::_t('Quantity')); ?></label><input type="number" name="quantity" id="ctQuantity" min="1" max="<?= (int)$settings['series_max']; ?>" value="<?= $v('quantity', 10); ?>" required></div>
 		<div class="ctWide ctMuted" id="ctPreview" data-digits="<?= (int)$settings['series_digits']; ?>" data-text="<?= $e(IdC::_t('The numbers will run from %1 to %2.', '%1', '%2')); ?>"></div>
+<?php
+	// models of the configuration: one fills the dimensions below, which stay editable
+	$models = [];
+	foreach ((array)$settings['models'] as $code => $model) {
+		if (!is_array($model) || (trim((string)($model['label'] ?? '')) === '')) { continue; }
+		$model_types = array_values(array_filter(array_map('strval', (array)($model['types'] ?? [])), 'strlen'));
+		$models[] = ['label' => (string)$model['label'], 'types' => $model_types] + array_map(fn($k) => trim((string)($model[$k] ?? '')), ['height' => 'height', 'width' => 'width', 'depth' => 'depth', 'spine' => 'spine']);
+	}
+	if (sizeof($models)) { ?>
+		<div class="ctWide"><label for="ctModel"><?= $e(IdC::_t('Model')); ?></label>
+			<select id="ctModel"><option value=""><?= $e(IdC::_t('— none: dimensions typed in —')); ?></option>
+<?php foreach ($models as $model) { ?>				<option data-types="<?= $e(join(',', $model['types'])); ?>" data-height="<?= $e($model['height']); ?>" data-width="<?= $e($model['width']); ?>" data-depth="<?= $e($model['depth']); ?>" data-spine="<?= $e($model['spine']); ?>"><?= $e($model['label']); ?></option>
+<?php } ?>
+			</select></div>
+<?php } ?>
 		<div><label for="ctHeight"><?= $e(IdC::_t('Height')); ?></label><input type="text" name="height" id="ctHeight" value="<?= $v('height'); ?>"></div>
 		<div><label for="ctWidth"><?= $e(IdC::_t('Width')); ?></label><input type="text" name="width" id="ctWidth" value="<?= $v('width'); ?>"></div>
 		<div><label for="ctDepth"><?= $e(IdC::_t('Depth')); ?></label><input type="text" name="depth" id="ctDepth" value="<?= $v('depth'); ?>"></div>
@@ -72,7 +87,21 @@ jQuery(function($) {
 	}
 	function spine() { $('#ctSpineBox').toggle($('#ctType option:selected').data('spine') == 1); }
 	$('#ctPrefix, #ctStart, #ctQuantity').on('input change', refresh);
-	$('#ctType').on('change', spine);
-	refresh(); spine();
+	// only the models of the type chosen are offered; choosing one fills the four dimensions
+	function models() {
+		var type = $('#ctType').val(), list = $('#ctModel');
+		list.find('option[data-types]').each(function() {
+			var types = String($(this).data('types') || ''), fits = (types === '') || (types.split(',').indexOf(type) >= 0);
+			$(this).prop('hidden', !fits).prop('disabled', !fits);
+			if (!fits && this.selected) { list.val(''); }
+		});
+	}
+	$('#ctModel').on('change', function() {
+		var o = $(this).find('option:selected');
+		if (!o.is('[data-types]')) { return; }
+		$.each({ height: '#ctHeight', width: '#ctWidth', depth: '#ctDepth', spine: '#ctSpine' }, function(key, field) { $(field).val(String(o.data(key) === undefined ? '' : o.data(key))); });
+	});
+	$('#ctType').on('change', function() { spine(); models(); });
+	refresh(); spine(); models();
 });
 </script>

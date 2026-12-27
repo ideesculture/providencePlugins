@@ -98,3 +98,10 @@ la série.
 - L'entrée du menu Outils suit le cache du menu, propre à chaque session : après activation,
   désactivation ou changement de droits, elle se met à jour au bout de dix minutes, ou à la
   connexion suivante. Entre-temps, l'entrée d'un plugin désactivé mène à la page d'erreur générique.
+
+## Modèles de contenants
+
+L'écran de création en série propose une liste « Modèle ». Choisir un modèle remplit la hauteur, la largeur, la profondeur et l'épaisseur du dos ; ces valeurs restent modifiables avant la création, et sont enregistrées dans les champs numériques de chaque contenant. Seuls les modèles du type choisi sont proposés.
+
+Les modèles se décrivent dans la clé `models` de `conf/contenants.conf` (nom, types concernés, dimensions). Le plugin en livre sept : trois boîtes d'archives (dos de 8, 10 et 12 cm), trois caisses à la norme Europe (60 × 40 cm, hauteurs 12, 22 et 32 cm) et la palette Europe de 120 × 80 cm, sans hauteur. Un fichier `conf/local/contenants.conf` remplace la liste entière.
+
