@@ -42,7 +42,7 @@ Le plugin ne crée ni type ni champ ; il les désigne par leur code dans sa conf
 | Épaisseur du dos, pour les boîtes d'archives | `cont_dos` |
 | Fiches depuis lesquelles une série se crée | collections (relation `part_of`), objets de type `fonds`, `subfonds`, `series`, `subseries` (relation `related`) |
 
-Les dimensions se saisissent à la main, sur la série ou sur chaque contenant.
+Les dimensions viennent d'un modèle ou se saisissent à la main, sur la série ou sur chaque contenant.
 
 Deux réglages de l'instance, hors du plugin, comptent pour lui :
 
@@ -81,7 +81,6 @@ la série.
 
 ## Limites connues
 
-- Pas de liste de modèles de contenants : les dimensions sont saisies.
 - Le calcul d'occupation des réserves (mètres linéaires, m³) n'est pas dans ce plugin.
 - Un contenant sans emplacement ne change rien à l'emplacement de son contenu.
 - Une fiche répartie sur plusieurs contenants prend l'emplacement du dernier contenant traité.
