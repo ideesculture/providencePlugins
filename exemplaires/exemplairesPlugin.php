@@ -123,8 +123,13 @@ class exemplairesPlugin extends BaseApplicationPlugin
 					. "</a></div>";
 			}
 
-			if(($vn_code=="Etat des collections")) {
-				$vs_buf .= "<div class='etatDesCollections_button'><a id='etatDesCollButton' onClick='caMediaPanel.showPanel(\"/gestion/index.php/exemplaires/EtatDesCollections/Index/id/".$vn_item_id."\");'>Etat des collections (CKEd4)</a></div>";
+			// Bouton CKEd4 : editeur HTML riche en popup, cible un champ selon le type d'objet.
+			if($vn_code == "Etat des collections") {
+				$vs_buf .= "<div class='etatDesCollections_button'><a id='etatDesCollButton' onClick='caMediaPanel.showPanel(\"/gestion/index.php/exemplaires/EtatDesCollections/Index/id/".$vn_item_id."/element/etat_collections_revue\");'>Etat des collections (CKEd4)</a></div>";
+			}
+			if($vn_code == "doc_pub") {
+				// Documentation publicitaire -> champ « Description du contenu » (notes_dossiersdoc)
+				$vs_buf .= "<div class='etatDesCollections_button'><a id='etatDesCollButton' onClick='caMediaPanel.showPanel(\"/gestion/index.php/exemplaires/EtatDesCollections/Index/id/".$vn_item_id."/element/notes_dossiersdoc\");'>Description du contenu (CKEd4)</a></div>";
 			}
 		}
 //$vs_buf .= "<p>test</p>";
