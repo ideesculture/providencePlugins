@@ -49,6 +49,8 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 			'types_with_holdings' => $list('types_with_holdings', 'TypesNoticesAvecEtatDesCollections'),
 			'types_with_issues' => $list('types_with_issues'), 'types_with_articles' => $list('types_with_articles'),
 			'availability_element' => $scalar('availability_element'), 'availability_available' => $scalar('availability_available'),
+			'reader_categories' => array_filter($assoc('reader_categories'), 'is_array'), 'reader_card_prefix' => $scalar('reader_card_prefix'), 'reader_card_digits' => (int)$scalar('reader_card_digits'),
+			'reader_warn_at_checkout' => (bool)$scalar('reader_warn_at_checkout'),
 			'isbn_element' => $scalar('isbn_element'), 'isbn_compact_element' => $scalar('isbn_compact_element'),
 			'call_number_element' => $scalar('call_number_element'), 'condition_element' => $scalar('condition_element'), 'location_relationship_type' => $scalar('location_relationship_type'),
 			'rich_text_elements' => array_map('strval', array_filter($assoc('rich_text_elements'), 'is_scalar')),
@@ -255,6 +257,36 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		}
 	}
 	# -------------------------------------------------------
+	/** Account the loans made anonymous are given to; 0 when it cannot be had */
+	public static function anonymousUserId(array $settings) : int {
+		if ($settings['anonymous_user_name'] === '') { return 0; }
+		$t_user = new ca_users();
+		if (!$t_user->load(['user_name' => $settings['anonymous_user_name']])) {
+			// a public account nobody can log in with: inactive, random password
+			$t_user->set(['user_name' => $settings['anonymous_user_name'], 'password' => bin2hex(random_bytes(24)), 'fname' => '', 'lname' => IdC::_t('Anonymous reader'), 'email' => $settings['anonymous_user_name'].'@invalid.invalid', 'active' => 0, 'userclass' => 1]);
+			$t_user->insert();
+			if ($t_user->numErrors()) { caLogEvent('ERR', 'exemplaires: '.join('; ', $t_user->getErrors()), 'exemplairesPlugin::anonymousUserId'); return 0; }
+		}
+		return (int)$t_user->getPrimaryKey();
+	}
+	# -------------------------------------------------------
+	/**
+	 * The desk is told, when it opens the loans of a reader, what stands in the way: reader blocked, subscription
+	 * ended, limit of loans reached. Registered once the application controller exists (see batchGuard).
+	 */
+	public function hookAddDomainSecurityPolicy($pa_params=null) {
+		static $registered = false;
+		$settings = self::settings($this->ops_plugin_path);
+		if (!$registered && (php_sapi_name() !== 'cli') && $settings['enabled'] && $settings['reader_warn_at_checkout'] && class_exists('AppController', false) && AppController::instanceExists()) {
+			$registered = true;
+			require_once(__CA_LIB_DIR__.'/Controller/AppController/AppControllerPlugin.php');
+			require_once($this->ops_plugin_path.'/lib/ReadersDeskPlugin.php');
+			AppController::getInstance()->registerPlugin(new ReadersDeskPlugin($this->ops_plugin_path));
+		}
+		// a hook that returns an empty value stops the chain: the plugins loaded after this one would never be called
+		return is_array($pa_params) ? $pa_params : true;
+	}
+	# -------------------------------------------------------
 	/**
 	 * Loans returned for longer than the configured number of days are detached from their reader: they are
 	 * given to the anonymous account and their notes are emptied. Counts and dates stay for the statistics.
@@ -262,14 +294,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	 */
 	public static function anonymiseLoans(array $settings) : int {
 		if (($settings['anonymise_loans_after_days'] <= 0) || ($settings['anonymous_user_name'] === '')) { return 0; }
-		$t_user = new ca_users();
-		if (!$t_user->load(['user_name' => $settings['anonymous_user_name']])) {
-			// a public account nobody can log in with: inactive, random password
-			$t_user->set(['user_name' => $settings['anonymous_user_name'], 'password' => bin2hex(random_bytes(24)), 'fname' => '', 'lname' => IdC::_t('Anonymous reader'), 'email' => $settings['anonymous_user_name'].'@invalid.invalid', 'active' => 0, 'userclass' => 1]);
-			$t_user->insert();
-			if ($t_user->numErrors()) { caLogEvent('ERR', 'exemplaires: '.join('; ', $t_user->getErrors()), 'exemplairesPlugin::anonymiseLoans'); return 0; }
-		}
-		$anonymous_id = (int)$t_user->getPrimaryKey();
+		if (!($anonymous_id = self::anonymousUserId($settings))) { return 0; }
 		$limit = time() - ($settings['anonymise_loans_after_days'] * 86400);
 		$o_db = new Db();
 		$qr = $o_db->query("SELECT count(*) c FROM ca_object_checkouts WHERE return_date IS NOT NULL AND return_date < ? AND user_id <> ? AND deleted = 0", [$limit, $anonymous_id]);
@@ -291,7 +316,8 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	public function hookRenderMenuBar($pa_menu_bar) {
 		$settings = self::settings($this->ops_plugin_path);
 		if (!$settings['enabled'] || ($settings['mode'] !== 'exemplaire') || !($o_request = $this->getRequest()) || !$o_request->isLoggedIn()) { return $pa_menu_bar; }
-		if (!$o_request->user->canDoAction('can_use_exemplaires_tools')) { return $pa_menu_bar; }
+		$tools = $o_request->user->canDoAction('can_use_exemplaires_tools'); $manages_readers = $o_request->user->canDoAction('can_manage_readers');
+		if (!$tools && !$manages_readers) { return $pa_menu_bar; }
 		if (!isset($pa_menu_bar['idc_tools'])) { $pa_menu_bar['idc_tools'] = ['displayName' => IdC::_t('Tools'), 'navigation' => []]; }
 		if (!is_array($pa_menu_bar['idc_tools']['navigation'] ?? null)) { $pa_menu_bar['idc_tools']['navigation'] = []; }
 		$entry = ['displayName' => IdC::_t('Records without copy'), 'default' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Index'], 'is_enabled' => 1];
@@ -299,10 +325,13 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		// the list joins its sub-menu; otherwise it stays a line of "Outils".
 		$o_config = Configuration::load();
 		$lends = $o_config->get('enable_library_services') && $o_config->get('enable_object_checkout') && ($o_request->user->canDoAction('can_do_library_checkout') || $o_request->user->canDoAction('can_do_library_checkin'));
+		$readers = ['displayName' => IdC::_t('Readers'), 'default' => ['module' => 'exemplaires', 'controller' => 'Lecteurs', 'action' => 'Index'], 'is_enabled' => 1];
 		if ($lends && is_array($pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation'] ?? null)) {
-			$pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation']['exemplaires'] = $entry;
+			if ($manages_readers) { $pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation']['exemplaires_lecteurs'] = $readers; }
+			if ($tools) { $pa_menu_bar['idc_tools']['navigation']['idc_library']['submenu']['navigation']['exemplaires'] = $entry; }
 		} else {
-			$pa_menu_bar['idc_tools']['navigation']['exemplaires'] = $entry;
+			if ($manages_readers) { $pa_menu_bar['idc_tools']['navigation']['exemplaires_lecteurs'] = $readers; }
+			if ($tools) { $pa_menu_bar['idc_tools']['navigation']['exemplaires'] = $entry; }
 		}
 		return $pa_menu_bar;
 	}
@@ -310,7 +339,8 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	static function getRoleActionList() {
 		self::loadTranslations(__DIR__);
 		return [
-			'can_use_exemplaires_tools' => ['label' => IdC::_t('Can use the tools of the library copies'), 'description' => IdC::_t('User can list the records without copy and turn a set of records into the set of their copies, and back.')]
+			'can_use_exemplaires_tools' => ['label' => IdC::_t('Can use the tools of the library copies'), 'description' => IdC::_t('User can list the records without copy and turn a set of records into the set of their copies, and back.')],
+			'can_manage_readers' => ['label' => IdC::_t('Can manage the readers of the library'), 'description' => IdC::_t('User can register readers, change their card, category, subscription and blocking, and remove them.')]
 		];
 	}
 	# -------------------------------------------------------
@@ -319,6 +349,11 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		$pa_widgets_config['exemplairesInfo'] = [
 			'domain' => ['module' => 'exemplaires', 'controller' => 'Controle'],
 			'handler' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		$pa_widgets_config['exemplairesLecteursInfo'] = [
+			'domain' => ['module' => 'exemplaires', 'controller' => 'Lecteurs'],
+			'handler' => ['module' => 'exemplaires', 'controller' => 'Lecteurs', 'action' => 'Info', 'isplugin' => true],
 			'requires' => [], 'parameters' => []
 		];
 		return $pa_widgets_config;
