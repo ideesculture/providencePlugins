@@ -26,6 +26,8 @@ class OccupationView {
 			.ocTag-ok { background: #2e7d32; } .ocTag-warning { background: #8a5200; } .ocTag-alert { background: #b3261e; }
 			.ocPercent { font-weight: 700; }
 			.ocButton { display: inline-block; padding: 7px 14px; border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; font-size: 13px; cursor: pointer; text-decoration: none; }
+			/* the theme colours every link: a button written as a link keeps its white text */
+			a.ocButton, a.ocButton:link, a.ocButton:visited, a.ocButton:hover, a.ocButton:focus { color: #fff; text-decoration: none; }
 			.ocButton:hover, .ocButton:focus { background: #14545d; color: #fff; }
 			.ocPage table { border-collapse: collapse; width: 100%; margin: 6px 0 14px 0; }
 			.ocPage th, .ocPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
