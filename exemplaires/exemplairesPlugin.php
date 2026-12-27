@@ -232,4 +232,14 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		];
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin (action Info of their controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		$pa_widgets_config['exemplairesInfo'] = [
+			'domain' => ['module' => 'exemplaires', 'controller' => 'Controle'],
+			'handler' => ['module' => 'exemplaires', 'controller' => 'Controle', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 }

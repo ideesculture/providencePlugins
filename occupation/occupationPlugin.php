@@ -182,4 +182,14 @@ class occupationPlugin extends BaseApplicationPlugin {
 		];
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin (action Info of their controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		$pa_widgets_config['occupationInfo'] = [
+			'domain' => ['module' => 'occupation', 'controller' => 'Occupation'],
+			'handler' => ['module' => 'occupation', 'controller' => 'Occupation', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 }

@@ -73,4 +73,9 @@ class EntreesController extends ActionController {
 		$this->render('index_html.php');
 	}
 	# -------------------------------------------------------
+	/** Left column of the screen: the picture of the plugin */
+	public function Info($pa_parameters) {
+		return $this->render('widget_info_html.php', true);
+	}
+	# -------------------------------------------------------
 }

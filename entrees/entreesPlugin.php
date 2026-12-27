@@ -81,4 +81,14 @@ class entreesPlugin extends BaseApplicationPlugin {
 		];
 	}
 	# -------------------------------------------------------
+	/** Left column of the screens of the plugin (action Info of their controller) */
+	public function hookRenderWidgets($pa_widgets_config) {
+		$pa_widgets_config['entreesInfo'] = [
+			'domain' => ['module' => 'entrees', 'controller' => 'Entrees'],
+			'handler' => ['module' => 'entrees', 'controller' => 'Entrees', 'action' => 'Info', 'isplugin' => true],
+			'requires' => [], 'parameters' => []
+		];
+		return $pa_widgets_config;
+	}
+	# -------------------------------------------------------
 }
