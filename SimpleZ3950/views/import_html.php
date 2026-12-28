@@ -16,7 +16,7 @@ $commands = $this->getVar('commands');
 .z3950-legacy { font-size: 11px; background: #eee; color: #333; padding: 8px; border-radius: 3px; white-space: pre-wrap; }
 </style>
 
-<?php if (is_array($results)): ?>
+<?php if (is_array($results) && sizeof($results)): ?>
 	<?php
 	$nb_ok    = count(array_filter($results, function($r){ return $r['status'] === 'ok'; }));
 	$nb_skip  = count(array_filter($results, function($r){ return $r['status'] === 'skip'; }));
@@ -37,7 +37,7 @@ $commands = $this->getVar('commands');
 			<div class="msg">
 				<?php echo htmlspecialchars($r['message']); ?>
 				<?php if ($r['status'] === 'ok' && !empty($r['object_id'])): ?>
-					— <a href="<?php echo __CA_URL_ROOT__ . '/index.php/editor/objects/ObjectEditor/Edit/object_id/' . (int)$r['object_id']; ?>" target="_blank">
+					— <a href="<?php echo __CA_URL_ROOT__ . ((($r['table'] ?? '') === 'ca_entities') ? '/index.php/editor/entities/EntityEditor/Edit/entity_id/' : '/index.php/editor/objects/ObjectEditor/Edit/object_id/') . (int)$r['object_id']; ?>" target="_blank">
 						Ouvrir la fiche →
 					</a>
 				<?php endif; ?>
@@ -45,8 +45,9 @@ $commands = $this->getVar('commands');
 		</div>
 	<?php endforeach; ?>
 
-<?php elseif (is_array($outputs)): ?>
-	<p>Import via <code>caUtils import-data</code> (mode legacy — mapping XLSX externe).</p>
+<?php endif; ?>
+<?php if (is_array($outputs) && sizeof($outputs)): ?>
+	<p>Import via <code>caUtils import-data</code> (voie historique : correspondance chargée en base).</p>
 	<?php foreach ($outputs as $i => $output): ?>
 		<h3>Notice <?php echo $i + 1; ?></h3>
 		<?php if (!empty($commands[$i])): ?>
@@ -57,12 +58,13 @@ $commands = $this->getVar('commands');
 		<?php endif; ?>
 	<?php endforeach; ?>
 
-<?php else: ?>
+<?php endif; ?>
+<?php if ((!is_array($results) || !sizeof($results)) && (!is_array($outputs) || !sizeof($outputs))): ?>
 	<p>Aucun résultat.</p>
 <?php endif; ?>
 
 <p style="margin-top:20px;">
-	<a href="<?php print __CA_URL_ROOT__ . '/index.php/SimpleZ3950/SimpleZ3950/Index'; ?>">
-		← Retour à la recherche Z39.50
+	<a href="<?php print __CA_URL_ROOT__ . '/index.php/SimpleZ3950/SimpleZ3950/' . (($this->getVar('back') === 'Lot') ? 'Lot' : 'Index'); ?>">
+		← <?php print ($this->getVar('back') === 'Lot') ? "Retour à l'import par lot" : "Retour à la recherche Z39.50"; ?>
 	</a>
 </p>

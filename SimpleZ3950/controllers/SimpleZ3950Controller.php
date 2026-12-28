@@ -33,6 +33,7 @@ require_once(__CA_MODELS_DIR__.'/ca_objects.php');
 require_once(__CA_MODELS_DIR__.'/ca_object_representations.php');
 require_once(__CA_MODELS_DIR__.'/ca_locales.php');
 require_once(__CA_MODELS_DIR__.'/ca_entities.php');
+require_once(__CA_MODELS_DIR__.'/ca_places.php');
 require_once(__CA_MODELS_DIR__.'/ca_metadata_elements.php');
 
 require_once(__CA_BASE_DIR__."/vendor/pear/file_marc/File/MARC.php");
@@ -50,18 +51,13 @@ class SimpleZ3950Controller extends ActionController {
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
 
-		$conf_file       = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/SimpleZ3950.conf';
-		$conf_file_local = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/local/SimpleZ3950.conf';
-		if (file_exists($conf_file_local)) { $conf_file = $conf_file_local; }
-		$this->opo_config = Configuration::load($conf_file);
+		// conf/SimpleZ3950.conf, with conf/local/SimpleZ3950.conf read over it key by key
+		require_once(__CA_APP_DIR__.'/plugins/SimpleZ3950/lib/SimpleZ3950Settings.php');
+		$this->opo_config = SimpleZ3950Settings::load(__CA_APP_DIR__.'/plugins/SimpleZ3950');
 
-		// Every action requires the plugin to be enabled and a logged in user holding the plugin action.
+		// Every action requires the plugin to be enabled and a user allowed to use it (see SimpleZ3950Settings::allowed()).
 		// The constructor cannot stop the dispatch by itself: each action checks $this->opb_denied first.
-		$this->opb_denied = (
-			!$this->opo_config->get('enabled')
-			|| !$this->request->isLoggedIn()
-			|| !$this->request->user->canDoAction('can_use_simple_z3950_plugin')
-		);
+		$this->opb_denied = !$this->opo_config->allowed($this->request);
 		if ($this->opb_denied) {
 			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
 		}
@@ -78,43 +74,171 @@ class SimpleZ3950Controller extends ActionController {
 		return (int)ca_locales::getDefaultCataloguingLocaleID();
 	}
 
+	/** True when a server of the configuration returns authority records (entities), not bibliographic ones */
+	public static function isAuthorityServer($server) : bool {
+		return is_array($server) && ((strtolower((string)($server['table'] ?? '')) === 'ca_entities') || (strtolower((string)($server['record_type'] ?? '')) === 'authority'));
+	}
+
 	# -------------------------------------------------------
 	# Functions to render views
 	# -------------------------------------------------------
 	public function Index($type="") {
 		if ($this->opb_denied) { return; }
-		// GET : $opa_stat=$this->request->getParameter('stat', pString);
-		// SET : $this->view->setVar('queryparameters', $opa_queryparameters);
 		if(!function_exists("yaz_connect")) {
-			//var_dump("test");die();
 			$this->view->setVar("message","L'extension PHP Yaz n'est pas disponible sur ce serveur.");
 			$this->render('error_html.php');
 		} else {
-			$servers = $this->opo_config->get("servers");
-			$this->view->setVar("servers",$servers);
+			$this->view->setVar("servers", $this->opo_config->getAssoc("servers"));
 			$this->render('index_html.php');
 		}
 	}
 
 	# -------------------------------------------------------
+	/** Batch import, form: one search per line (ISBN, most of the time), the first notice found for each is imported */
 	public function Lot($type="") {
 		if ($this->opb_denied) { return; }
-		// GET : $opa_stat=$this->request->getParameter('stat', pString);
-		// SET : $this->view->setVar('queryparameters', $opa_queryparameters);
+		if(!function_exists("yaz_connect")) {
+			$this->view->setVar("message","L'extension PHP Yaz n'est pas disponible sur ce serveur.");
+			$this->render('error_html.php');
+			return;
+		}
+		$this->view->setVar("servers", $this->opo_config->getAssoc("servers"));
+		$this->view->setVar("max_lines", $this->_batchMaxLines());
+		$this->view->setVar("import_disabled", (bool)$this->opo_config->get('import_disabled'));
 		$this->render('lot_html.php');
 	}
 
+	private function _batchMaxLines() : int {
+		$n = (int)$this->opo_config->get('batch_max_lines');
+		return ($n > 0) ? min($n, 500) : 50;
+	}
+
+	# -------------------------------------------------------
+	/** Batch import, run (POST): each line is searched on the server chosen, its first notice is imported */
+	public function LotImport() {
+		if ($this->opb_denied) { return; }
+		$servers = $this->opo_config->getAssoc("servers");
+		$ps_serveur = (string)$this->request->getParameter('serveur', pString);
+		$lines = array_values(array_unique(array_filter(array_map('trim', preg_split('/\R/u', (string)$this->request->getParameter('search', pString))), 'strlen')));
+		if ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !isset($servers[$ps_serveur]) || !sizeof($lines) || !function_exists("yaz_connect")) {
+			$this->view->setVar("message", _t("Choisissez un serveur et saisissez au moins une recherche, une par ligne."));
+			$this->render('error_html.php');
+			return;
+		}
+		if ((bool)$this->opo_config->get('import_disabled')) {
+			$this->view->setVar('message', _t("L'import Z39.50 est désactivé sur cette instance. La recherche reste disponible."));
+			$this->render('error_html.php');
+			return;
+		}
+		$max = $this->_batchMaxLines();
+		$notes = [];
+		if (sizeof($lines) > $max) {
+			$notes[] = ['status' => 'skip', 'title' => _t("%1 lignes reçues", sizeof($lines)), 'message' => _t("Seules les %1 premières sont traitées dans un même lot.", $max)];
+			$lines = array_slice($lines, 0, $max);
+		}
+		@set_time_limit(900);
+		$files = [];
+		foreach ($lines as $line) {
+			$found = $this->_z3950Search($servers[$ps_serveur], $line, 1);
+			if ($found['error'] !== '') { $notes[] = ['status' => 'error', 'title' => $line, 'message' => _t("Erreur Z39.50 : %1", $found['error'])]; continue; }
+			if (!sizeof($found['files'])) { $notes[] = ['status' => 'error', 'title' => $line, 'message' => _t("Aucune notice trouvée sur ce serveur.")]; continue; }
+			$files[] = $found['files'][0];
+		}
+		$this->view->setVar('back', 'Lot');
+		return $this->_importFiles($files, $notes);
+	}
+
+	# -------------------------------------------------------
+	/**
+	 * Searches a Z39.50 server and writes the notices found to app/tmp, one file each.
+	 * Returns ['error' => message or '', 'hits' => total found, 'files' => [], 'previews' => [], 'raws' => [], 'titles' => []].
+	 * The file name tells the import what the notice is: "z3950__aut__..." for an authority record.
+	 */
+	private function _z3950Search(array $va_server, string $ps_search, int $pn_max) : array {
+		$out = ['error' => '', 'hits' => 0, 'files' => [], 'previews' => [], 'raws' => [], 'titles' => []];
+		// The search is placed between quotes in the RPN query: quotes and backslashes are removed from it
+		$ps_search = trim(str_replace(['"', '\\'], ' ', $ps_search));
+		if ($ps_search === '') { return $out; }
+
+		$va_yaz_options = !empty($va_server["user"]) ? ["user" => $va_server["user"], "password" => (string)($va_server["password"] ?? '')] : null;
+		$vs_zurl = (string)($va_server["url"] ?? '');
+		$vo_yaz_ressource = $va_yaz_options ? yaz_connect($vs_zurl, $va_yaz_options) : yaz_connect($vs_zurl);
+		if (!$vo_yaz_ressource) { $out['error'] = _t("connexion impossible"); return $out; }
+		yaz_syntax($vo_yaz_ressource, "unimarc");
+		$pn_max = max(1, min($pn_max, 50));
+		yaz_range($vo_yaz_ressource, 1, $pn_max);
+
+		// the attribute comes from the configuration, never from the form; it is kept to digits all the same
+		$request = "@attr 1=".preg_replace('/[^0-9]/', '', (string)($va_server["attribute"] ?? ''))." "." \"". $ps_search . "\"";
+		yaz_search($vo_yaz_ressource, "rpn", $request);
+		yaz_wait();
+
+		$error = yaz_error($vo_yaz_ressource);
+		if (!empty($error)) { $out['error'] = (string)$error; return $out; }
+
+		$out['hits'] = (int)yaz_hits($vo_yaz_ressource);
+		// The loop is bounded by what yaz_range() asked for: asking for a record that was not fetched returns nothing
+		$max = min($out['hits'], $pn_max);
+		$vs_stem = (self::isAuthorityServer($va_server) ? '_aut__' : '').substr(preg_replace('/[^A-Za-z0-9-]/', '', $ps_search), 0, 60);
+		$vs_template = (string)($va_server["preview"] ?? '');
+
+		for ($i = 1; $i <= $max; $i++) {
+			$rec         = yaz_record($vo_yaz_ressource, $i, "raw");
+			$rec_display = yaz_record($vo_yaz_ressource, $i, "string");
+			if (empty($rec)) { continue; }
+
+			$target_file = __CA_APP_DIR__."/tmp/z3950_".$vs_stem."_".$i.".pan";
+			file_put_contents($target_file, $rec);
+			$out['files'][] = $target_file;
+
+			$marc = new File_MARC($rec, File_MARC::SOURCE_STRING);
+			$first_record_inside_marc = $marc->next();
+
+			$preview = $vs_template;
+			preg_match_all("/\^([0-9][0-9][0-9])\/([a-z0-9])/", $vs_template, $matches);
+			$fieldcodes    = $matches[1];
+			$subfieldcodes = $matches[2];
+			$matches       = $matches[0];
+
+			if ($first_record_inside_marc) {
+				foreach ($matches as $key => $match) {
+					$fields = $first_record_inside_marc->getFields($fieldcodes[$key]);
+					foreach ($fields as $f) {
+						if (!($f instanceof File_MARC_Data_Field)) { continue; }
+						$subf = $f->getSubfield($subfieldcodes[$key]);
+						if (is_bool($subf)) {
+							$preview = str_replace($match, "", $preview);
+						} else {
+							$preview = str_replace($match, htmlspecialchars($subf->getData(), ENT_QUOTES, 'UTF-8'), $preview);
+						}
+					}
+				}
+			}
+			$out['previews'][] = $rec_display;
+			// Placeholders left without a value are dropped from the title line, with the brackets left empty around them
+			$preview = preg_replace("/\\^[0-9]{3}\\/[a-z0-9]/", "", $preview);
+			$preview = preg_replace('/\(\s*\)|\[\s*\]/', '', $preview);
+
+			// Cleanup preview before sending
+			$preview = preg_replace('/(\s*,)+/', ',', $preview);
+			$preview = trim($preview, ", ");
+			$preview = str_replace(",", ", ", $preview);
+			$preview = preg_replace('/\s{2,}/', ' ', $preview);
+			$out['titles'][] = $preview;
+
+			$out['raws'][] = $rec;
+		}
+		return $out;
+	}
+
+	# -------------------------------------------------------
 	public function Search() {
 		if ($this->opb_denied) { return; }
-		$servers = $this->opo_config->get("servers");
+		$servers = $this->opo_config->getAssoc("servers");
 
-		$ps_serveur=$this->request->getParameter('serveur', pString);
-		$ps_action=$this->request->getParameter('action', pString);
-		$ps_search=$this->request->getParameter('search', pString);
-		
-		// The search is placed between quotes in the RPN query: quotes and backslashes are removed from it
-		$ps_search = trim(str_replace(['"', '\\'], ' ', (string)$ps_search));
-		if (!is_array($servers) || !isset($servers[$ps_serveur]) || $ps_search === '') {
+		$ps_serveur = (string)$this->request->getParameter('serveur', pString);
+		$ps_search = trim(str_replace(['"', '\\'], ' ', (string)$this->request->getParameter('search', pString)));
+		if (!isset($servers[$ps_serveur]) || $ps_search === '') {
 			$this->view->setVar("message", _t("Choisissez un serveur et saisissez une recherche."));
 			$this->render('error_html.php');
 			return;
@@ -124,102 +248,28 @@ class SimpleZ3950Controller extends ActionController {
 		if(!function_exists("yaz_connect")) {
 			$this->view->setVar("message","L'extension PHP Yaz n'est pas disponible sur ce serveur.");
 			$this->render('error_html.php');
-		} else {
-			if($va_server["user"]) {
-				$va_yaz_options=["user"=>$va_server["user"],"password"=>$va_server["password"]];	
-			} else {
-				$va_yaz_options= null;
-			}
-			
-			$vs_zurl=$va_server["url"];
-			if (!$va_yaz_options) {
-				$vo_yaz_ressource = yaz_connect($vs_zurl);
-			} else {
-				$vo_yaz_ressource = yaz_connect($vs_zurl, $va_yaz_options);
-			}
-			yaz_syntax($vo_yaz_ressource, "unimarc");
-			yaz_range($vo_yaz_ressource, 1, 10);
-
-			$request = "@attr 1=".$va_server["attribute"]." "." \"". $ps_search . "\"";
-
-			yaz_search($vo_yaz_ressource, "rpn", $request);
-			yaz_wait();
-	
-			$error = yaz_error($vo_yaz_ressource);
-
-			$files = $previews = $raws = $titles = [];
-			$nb_hits = 0;
-
-			if (!empty($error)) {
-				$this->view->setVar('message', _t("Erreur Z39.50 : %1", $error));
-				$this->render('error_html.php');
-				return;
-			}
-
-			$nb_hits = yaz_hits($vo_yaz_ressource);
-			// `yaz_range(1, 10)` plus haut limite à 10 enregistrements téléchargés ;
-			// on borne donc explicitement la boucle pour éviter de demander des
-			// records vides (ce qui, avec un `continue` sans `$i++`, aboutissait
-			// à une boucle infinie → memory limit → 500).
-			$max = min($nb_hits, 10);
-
-			for ($i = 1; $i <= $max; $i++) {
-				$rec         = yaz_record($vo_yaz_ressource, $i, "raw");
-				$rec_display = yaz_record($vo_yaz_ressource, $i, "string");
-				if (empty($rec)) { continue; }
-
-				$target_file = __CA_APP_DIR__."/tmp/z3950_".str_replace([" ",",","!","/","\\"],"",$ps_search)."_".$i.".pan";
-				file_put_contents($target_file, $rec);
-				$files[] = $target_file;
-
-				$marc = new File_MARC($rec, File_MARC::SOURCE_STRING);
-				$first_record_inside_marc = $marc->next();
-
-				$preview = $va_server["preview"];
-				preg_match_all("/\^([0-9][0-9][0-9])\/([a-z])/", $va_server["preview"], $matches);
-				$fieldcodes    = $matches[1];
-				$subfieldcodes = $matches[2];
-				$matches       = $matches[0];
-
-				if ($first_record_inside_marc) {
-					foreach ($matches as $key => $match) {
-						$fields = $first_record_inside_marc->getFields($fieldcodes[$key]);
-						foreach ($fields as $f) {
-							$subf = $f->getSubfield($subfieldcodes[$key]);
-							if (is_bool($subf)) {
-								$preview = str_replace($match, "", $preview);
-							} else {
-								$preview = str_replace($match, htmlspecialchars($subf->getData(), ENT_QUOTES, 'UTF-8'), $preview);
-							}
-						}
-					}
-				}
-				$previews[] = $rec_display;
-				// Placeholders left without a value are dropped from the title line
-				$preview = preg_replace("/\\^[0-9]{3}\\/[a-z]/", "", $preview);
-
-				// Cleanup preview before sending
-				$preview = preg_replace('/(\s*,)+/', ',', $preview);
-				$preview = trim($preview, ", ");
-				$preview = str_replace(",", ", ", $preview);
-				$preview = preg_replace('/\s{2,}/', ' ', $preview);
-				$titles[] = $preview;
-
-				$raws[] = $rec;
-			}
-
-			$this->view->setVar("nb_results",      count($files));
-			$this->view->setVar("nb_total_hits",   $nb_hits);
-			$this->view->setVar("files",           $files);
-			$this->view->setVar("previews",        $previews);
-			$this->view->setVar("raws",            $raws);
-			$this->view->setVar("titles",          $titles);
-			$this->view->setVar("import_disabled", (bool)$this->opo_config->get('import_disabled'));
-			$this->render('search_results_html.php');
+			return;
+		}
+		// number of notices shown: 10, or "max_records" of the server
+		$found = $this->_z3950Search($va_server, $ps_search, ((int)($va_server['max_records'] ?? 0) > 0) ? (int)$va_server['max_records'] : 10);
+		if ($found['error'] !== '') {
+			$this->view->setVar('message', _t("Erreur Z39.50 : %1", $found['error']));
+			$this->render('error_html.php');
+			return;
 		}
 
+		$this->view->setVar("nb_results",      count($found['files']));
+		$this->view->setVar("nb_total_hits",   $found['hits']);
+		$this->view->setVar("files",           $found['files']);
+		$this->view->setVar("previews",        $found['previews']);
+		$this->view->setVar("raws",            $found['raws']);
+		$this->view->setVar("titles",          $found['titles']);
+		$this->view->setVar("authority",       self::isAuthorityServer($va_server));
+		$this->view->setVar("import_disabled", (bool)$this->opo_config->get('import_disabled'));
+		$this->render('search_results_html.php');
 	}
 
+	# -------------------------------------------------------
 	public function Import() {
 		if ($this->opb_denied) { return; }
 		if ((bool)$this->opo_config->get('import_disabled')) {
@@ -240,44 +290,80 @@ class SimpleZ3950Controller extends ActionController {
 			$this->render('error_html.php');
 			return;
 		}
-
-		$mappings = $this->opo_config->getAssoc('mappings');
-		if (is_array($mappings) && !empty($mappings)) {
-			return $this->_importViaConfMapping($files, $mappings);
-		}
-		// Backward compat : ancien comportement via caUtils + mapping XLSX externe
-		return $this->_importViaCaUtils($files);
+		return $this->_importFiles($files);
 	}
 
 	# -------------------------------------------------------
-	# Import — voie historique (caUtils + mapping XLSX `z3950_import_marc`)
-	# -------------------------------------------------------
-	private function _importViaCaUtils($files) {
-		$commands = [];
-		$outputs  = [];
-		foreach ($files as $filepath) {
-			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$this->_idcArgShell($filepath)." -m z3950_import_marc -f marc -l . -d DEBUG";
-			exec($command, $output, $return_var);
-			$commands[] = $command;
-			$outputs[]  = $output;
+	/** True when a notice file written by a search holds an authority record: its name says so */
+	private static function _isAuthorityFile(string $filepath) : bool {
+		return (bool)preg_match('/^z3950_(_aut__|sru-(unimarc|marc21)-aut_)/', basename($filepath));
+	}
+
+	/** Format of a notice file: a notice fetched by SRU says it in its name, Z39.50 notices are asked for in UNIMARC */
+	private static function _fileFormat(string $filepath) : string {
+		return preg_match('/^z3950_sru-(unimarc|marc21)-/', basename($filepath), $m) ? $m[1] : 'unimarc';
+	}
+
+	/**
+	 * Imports notice files. Bibliographic notices become objects, authority notices become entities.
+	 * For each of the two kinds: the mapping written in the configuration when there is one
+	 * ("mappings.unimarc", "mappings.marc21"; "mappings.unimarc_authority", "mappings.marc21_authority"),
+	 * else the historic way, caUtils with an import mapping loaded in the base.
+	 */
+	private function _importFiles(array $files, array $notes=[]) {
+		$mappings = $this->opo_config->getAssoc('mappings');
+		$results = $notes; $outputs = $commands = [];
+		foreach (['ca_objects' => '', 'ca_entities' => '_authority'] as $table => $suffix) {
+			$kind_files = array_values(array_filter($files, fn($f) => self::_isAuthorityFile($f) === ($table === 'ca_entities')));
+			if (!sizeof($kind_files)) { continue; }
+			$rules_by_format = [];
+			foreach (['unimarc', 'marc21'] as $format) { if (is_array($mappings[$format.$suffix] ?? null) && !empty($mappings[$format.$suffix])) { $rules_by_format[$format] = $mappings[$format.$suffix]; } }
+			if (sizeof($rules_by_format)) {
+				$results = array_merge($results, $this->_importViaConfMapping($kind_files, $rules_by_format, $table));
+			} else {
+				// Backward compat : ancien comportement via caUtils + mapping externe chargé en base
+				[$kind_commands, $kind_outputs] = $this->_importViaCaUtils($kind_files, $table);
+				$commands = array_merge($commands, $kind_commands); $outputs = array_merge($outputs, $kind_outputs);
+			}
 		}
-		$this->view->setVar('outputs',  $outputs);
+		$this->view->setVar('results', $results);
+		$this->view->setVar('outputs', $outputs);
 		$this->view->setVar('commands', $commands);
 		$this->render('import_html.php');
 	}
 
 	# -------------------------------------------------------
-	# Import — voie conf-driven : parsing UNIMARC en PHP + application
-	# des règles déclarées dans `mappings.unimarc` (ou `marc21`) du conf
+	# Import — voie historique (caUtils + mapping chargé en base : `z3950_import_marc` pour les objets,
+	# `z3950_import_marc_entite` pour les notices d'autorité ; noms réglables par legacy_mapping et legacy_entity_mapping)
 	# -------------------------------------------------------
-	private function _importViaConfMapping($files, $mappings) {
-		$vn_locale_id = $this->_localeId();
+	private function _importViaCaUtils($files, $table='ca_objects') {
+		$commands = [];
+		$outputs  = [];
+		$mapping = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$this->opo_config->get(($table === 'ca_entities') ? 'legacy_entity_mapping' : 'legacy_mapping'));
+		if ($mapping === '') { $mapping = ($table === 'ca_entities') ? 'z3950_import_marc_entite' : 'z3950_import_marc'; }
+		// without that mapping in the base caUtils only answers with an error of its own: said here in plain words
+		$qr = (new Db())->query("SELECT importer_id FROM ca_data_importers WHERE importer_code = ? AND deleted = 0", [$mapping]);
+		if (!$qr->nextRow()) {
+			return [[''], [[_t("Aucune correspondance pour ces notices : écrivez « %1 » dans la clé mappings de la configuration, ou chargez en base la correspondance d'import « %2 ».", ($table === 'ca_entities') ? 'unimarc_authority' : 'unimarc', $mapping)]]];
+		}
+		foreach ($files as $filepath) {
+			$output = [];
+			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$this->_idcArgShell($filepath)." -m ".$this->_idcArgShell($mapping)." -f marc -l . -d DEBUG";
+			exec($command, $output, $return_var);
+			$commands[] = $command;
+			$outputs[]  = $output;
+		}
+		return [$commands, $outputs];
+	}
 
-		$vs_default_type = (string)$this->opo_config->get('default_type') ?: 'object';
-		// Z39.50 notices are asked for in UNIMARC. A notice fetched by SRU says its format in its file name
-		// (z3950_sru-marc21-...): the mapping of that format is then applied.
-		$rules_by_format = [];
-		foreach (['unimarc', 'marc21'] as $vs_known) { if (isset($mappings[$vs_known]) && is_array($mappings[$vs_known]) && !empty($mappings[$vs_known])) { $rules_by_format[$vs_known] = $mappings[$vs_known]; } }
+	# -------------------------------------------------------
+	# Import — voie conf-driven : parsing MARC en PHP + application des règles déclarées dans `mappings`.
+	# $table = ca_objects (notices bibliographiques) ou ca_entities (notices d'autorité).
+	# -------------------------------------------------------
+	private function _importViaConfMapping($files, $rules_by_format, $table='ca_objects') {
+		$vn_locale_id = $this->_localeId();
+		$is_entity = ($table === 'ca_entities');
+		$vs_default_type = $is_entity ? ((string)$this->opo_config->get('default_entity_type') ?: 'ind') : ((string)$this->opo_config->get('default_type') ?: 'object');
 
 		$results = [];
 		foreach ($files as $filepath) {
@@ -285,9 +371,9 @@ class SimpleZ3950Controller extends ActionController {
 				$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Fichier introuvable")];
 				continue;
 			}
-			$vs_format = preg_match('/^z3950_sru-(unimarc|marc21)-/', basename($filepath), $va_m) ? $va_m[1] : 'unimarc';
+			$vs_format = self::_fileFormat($filepath);
 			if (!isset($rules_by_format[$vs_format])) {
-				$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Aucun mapping configuré pour le format %1 dans `mappings`.", $vs_format)];
+				$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Aucun mapping configuré pour le format %1 dans `mappings`.", $vs_format.($is_entity ? '_authority' : ''))];
 				continue;
 			}
 			$rules = $rules_by_format[$vs_format];
@@ -299,23 +385,45 @@ class SimpleZ3950Controller extends ActionController {
 				continue;
 			}
 
-			$extract = $this->_applyMappingRules($marc_record, $rules, $vs_format);
+			$extract = $this->_applyMappingRules($marc_record, $rules, $vs_format, $table);
+
+			// the name of an entity: its parts when the mapping gives them, else the single value mapped to preferred_labels
+			$label = null;
+			if ($is_entity) {
+				$parts = array_filter(array_map('trim', $extract['label_parts']), 'strlen');
+				if (!sizeof($parts) && ($extract['preferred_label'] !== '')) { $parts = ['displayname' => $extract['preferred_label'], 'surname' => $extract['preferred_label']]; }
+				if (sizeof($parts)) {
+					if (empty($parts['displayname'])) { $parts['displayname'] = trim(($parts['forename'] ?? '').' '.($parts['surname'] ?? '')); }
+					if (empty($parts['surname']) && empty($parts['forename'])) { $parts['surname'] = $parts['displayname']; }
+					$label = $parts;
+				}
+				if (!$label) {
+					$results[] = ['file' => $filepath, 'status' => 'error', 'message' => _t("Notice d'autorité sans nom : la correspondance ne donne rien pour preferred_labels.")];
+					continue;
+				}
+			}
 
 			// Dédup par idno si le mapping en fournit un
-			if (!empty($extract['idno']) && $this->_idnoExists('ca_objects', $extract['idno'])) {
+			if (!empty($extract['idno']) && $this->_idnoExists($table, $extract['idno'])) {
 				$results[] = [
 					'file'    => $filepath,
 					'idno'    => $extract['idno'],
-					'title'   => $extract['preferred_label'],
+					'title'   => $is_entity ? $label['displayname'] : $extract['preferred_label'],
 					'status'  => 'skip',
 					'message' => _t("Déjà importé (idno %1)", $extract['idno']),
 				];
 				continue;
 			}
 
-			$t_object = new ca_objects();
+			// an authority record says what it describes by the tag of its heading (UNIMARC: 200 person, 210 body, 220 family)
+			$vs_type = $vs_default_type;
+			if ($is_entity) {
+				$type_by_tag = $this->opo_config->getAssoc('authority_types'.(($vs_format === 'marc21') ? '_marc21' : '')) ?: (($vs_format === 'marc21') ? ['100' => 'ind', '110' => 'org', '111' => 'org'] : ['200' => 'ind', '210' => 'org', '220' => 'fam']);
+				foreach ($type_by_tag as $tag => $type_code) { if (sizeof($marc_record->getFields((string)$tag))) { $vs_type = (string)$type_code; break; } }
+			}
+			$t_object = $is_entity ? new ca_entities() : new ca_objects();
 			$t_object->setMode(ACCESS_WRITE);
-			$t_object->set('type_id',   $vs_default_type);
+			$t_object->set('type_id',   $vs_type);
 			$t_object->set('locale_id', $vn_locale_id);
 			if (!empty($extract['idno'])) { $t_object->set('idno', $extract['idno']); }
 			$t_object->insert();
@@ -329,19 +437,23 @@ class SimpleZ3950Controller extends ActionController {
 				continue;
 			}
 
-			$title = $extract['preferred_label'] !== '' ? $extract['preferred_label'] : '(sans titre)';
-			$t_object->addLabel(['name' => $title], $vn_locale_id, null, true);
+			if ($is_entity) {
+				$title = $label['displayname'];
+				$t_object->addLabel($label, $vn_locale_id, null, true);
+			} else {
+				$title = $extract['preferred_label'] !== '' ? $extract['preferred_label'] : '(sans titre)';
+				$t_object->addLabel(['name' => $title], $vn_locale_id, null, true);
+			}
 
 			// One save per field: an unknown element or a refused value (ex. a date CollectiveAccess
 			// cannot read) only loses that field, the record is still created.
 			$left_out = [];
-			foreach ($extract['attributes'] as $element_code => $value) {
-				if (trim($value) === '') { continue; }
+			$save = function(array $values, string $element_code) use ($t_object, $vn_locale_id, &$left_out) {
 				if (!ca_metadata_elements::getElementID($element_code)) {
 					$left_out[] = _t("champ « %1 » absent de la base", $element_code);
-					continue;
+					return;
 				}
-				$t_object->addAttribute([$element_code => $value, 'locale_id' => $vn_locale_id], $element_code);
+				$t_object->addAttribute(array_merge($values, ['locale_id' => $vn_locale_id]), $element_code);
 				$t_object->update();
 				if ($t_object->numErrors()) {
 					$left_out[] = _t("%1 : valeur refusée (%2)", $element_code, join(', ', $t_object->getErrors()));
@@ -349,48 +461,39 @@ class SimpleZ3950Controller extends ActionController {
 					$t_object->load($t_object->getPrimaryKey());
 					$t_object->setMode(ACCESS_WRITE);
 				}
+			};
+			foreach ($extract['attributes'] as $element_code => $value) {
+				if (trim($value) !== '') { $save([$element_code => $value], $element_code); }
 			}
-
-			foreach ($extract['containers'] as $block) {
-				if (!ca_metadata_elements::getElementID($block['element'])) {
-					$left_out[] = _t("champ « %1 » absent de la base", $block['element']);
-					continue;
-				}
-				$t_object->addAttribute(array_merge($block['values'], ['locale_id' => $vn_locale_id]), $block['element']);
-				$t_object->update();
-				if ($t_object->numErrors()) {
-					$left_out[] = _t("%1 : valeur refusée (%2)", $block['element'], join(', ', $t_object->getErrors()));
-					$t_object->clearErrors();
-					$t_object->load($t_object->getPrimaryKey());
-					$t_object->setMode(ACCESS_WRITE);
-				}
-			}
+			// repeatable field: one value of the field per value read
+			foreach ($extract['repeats'] as [$element_code, $value]) { $save([$element_code => $value], $element_code); }
+			foreach ($extract['containers'] as $block) { $save($block['values'], $block['element']); }
 
 			$rank_element = (string)$this->opo_config->get('responsibility_rank_element');
 			$entity_msgs = [];
 			foreach ($extract['entity_relations'] as $rel) {
-				$entity_id = $this->_findOrCreateEntity($rel['name'], $rel['entity_type'], $rel['auth_idno'], $vn_locale_id);
-				if ($entity_id) {
-					$ok = $t_object->addRelationship('ca_entities', $entity_id, $rel['rel_type']);
-					if ($ok) {
-						$entity_msgs[] = $rel['name'];
-						// rank of the responsibility (main, other main, secondary), kept on the relationship itself
-						if ($rank_element !== '' && !empty($rel['rank']) && is_object($ok) && ca_metadata_elements::getElementID($rank_element)) {
-							$ok->setMode(ACCESS_WRITE);
-							$ok->addAttribute([$rank_element => $rel['rank']], $rank_element);
-							$ok->update();
-						}
+				$is_place = (($rel['table'] ?? 'ca_entities') === 'ca_places');
+				$related_id = $is_place ? $this->_findOrCreatePlace($rel['name'], $rel['entity_type'], $vn_locale_id) : $this->_findOrCreateEntity($rel['name'], $rel['entity_type'], $rel['auth_idno'], $vn_locale_id);
+				if (!$related_id) { $left_out[] = _t("%1 : fiche liée non créée", $rel['name']); continue; }
+				$ok = $t_object->addRelationship($is_place ? 'ca_places' : 'ca_entities', $related_id, $rel['rel_type']);
+				if ($ok) {
+					$entity_msgs[] = $rel['name'];
+					// rank of the responsibility (main, other main, secondary), kept on the relationship itself
+					if (!$is_place && $rank_element !== '' && !empty($rel['rank']) && is_object($ok) && ca_metadata_elements::getElementID($rank_element)) {
+						$ok->setMode(ACCESS_WRITE);
+						$ok->addAttribute([$rank_element => $rel['rank']], $rank_element);
+						$ok->update();
 					}
-					else {
-						$left_out[] = _t("%1 : lien non créé (%2)", $rel['name'], join(', ', $t_object->getErrors()));
-						$t_object->clearErrors();
-					}
+				}
+				else {
+					$left_out[] = _t("%1 : lien non créé (%2)", $rel['name'], join(', ', $t_object->getErrors()));
+					$t_object->clearErrors();
 				}
 			}
 
 			$msg = _t("Fiche créée — id %1", $t_object->getPrimaryKey());
 			if (!empty($entity_msgs)) {
-				$msg .= ' — ' . _t("entités liées : %1", join(', ', $entity_msgs));
+				$msg .= ' — ' . _t("fiches liées : %1", join(', ', $entity_msgs));
 			}
 			if (!empty($left_out)) {
 				$msg .= ' — ' . _t("non repris : %1", join(' ; ', $left_out));
@@ -401,12 +504,11 @@ class SimpleZ3950Controller extends ActionController {
 				'title'     => $title,
 				'status'    => 'ok',
 				'message'   => $msg,
+				'table'     => $table,
 				'object_id' => $t_object->getPrimaryKey(),
 			];
 		}
-
-		$this->view->setVar('results', $results);
-		$this->render('import_html.php');
+		return $results;
 	}
 
 	# -------------------------------------------------------
@@ -414,14 +516,17 @@ class SimpleZ3950Controller extends ActionController {
 	# -------------------------------------------------------
 
 	/**
-	 * Applique les règles de mapping à une notice MARC parsée.
-	 * Retourne une structure : [idno, preferred_label, attributes, entity_relations].
+	 * Applique les règles de mapping à une notice MARC parsée. $main est la table de la fiche créée :
+	 * ca_objects (notice bibliographique) ou ca_entities (notice d'autorité).
+	 * Retourne : [idno, preferred_label, label_parts, attributes, repeats, containers, entity_relations].
 	 */
-	private function _applyMappingRules($marc_record, $rules, $format='unimarc') {
+	private function _applyMappingRules($marc_record, $rules, $format='unimarc', $main='ca_objects') {
 		$extract = [
 			'idno'             => null,
 			'preferred_label'  => '',
+			'label_parts'      => [],
 			'attributes'       => [],
+			'repeats'          => [],
 			'containers'       => [],
 			'entity_relations' => [],
 		];
@@ -441,13 +546,56 @@ class SimpleZ3950Controller extends ActionController {
 			if (!$src) { continue; }
 			$tgt = $this->_parseTargetSpec($target_spec);
 			if (!$tgt) { continue; }
+			// value of an occurrence for this rule, after the "transforms" written for the target
+			$value_of = fn($occ, $separator) => $this->_transform((string)$target_spec, $this->_buildOccurrenceValue($occ, $src['subcodes'], $separator));
 
 			$occurrences = $this->_extractMarcOccurrences($marc_record, $src['tag']);
 			foreach ($occurrences as $occ_index => $occ) {
-				if ($tgt['table'] === 'ca_objects' && !empty($tgt['container'])) {
+				if (!empty($tgt['relation'])) {
+					// related entities and places are created for a bibliographic notice only
+					if ($main !== 'ca_objects') { continue; }
+					if (!empty($tgt['split'])) {
+						// a string holding several names ("Gallimard ; Seuil"): one related record per name
+						// (a sub-field repeated in the occurrence gives as many strings to cut)
+						$strings = [];
+						foreach ($src['subcodes'] ?: [''] as $code) { foreach (($code === '') ? [$occ[''] ?? ''] : ($occ['#all'][$code] ?? []) as $one) { $strings[] = $this->_transform((string)$target_spec, (string)$one); } }
+						foreach ($strings as $string) {
+							foreach ($this->_splitNames($string) as $name) {
+								$relation = ['table' => $tgt['table'], 'entity_type' => $tgt['entity_type'], 'rel_type' => $tgt['rel_type'], 'name' => $name, 'auth_idno' => '', 'rank' => ''];
+								if (!in_array($relation, $extract['entity_relations'], true)) { $extract['entity_relations'][] = $relation; }
+							}
+						}
+						continue;
+					}
+					// "surname, forename": _findOrCreateEntity() splits a person name on the comma
+					$name = $value_of($occ, ($tgt['table'] === 'ca_places') ? ' ' : ', ');
+					if ($name === '') { continue; }
+					$auth_idno = isset($occ['3']) && $occ['3'] !== '' ? 'ppn:' . $occ['3'] : '';
+					$function = isset($occ['4']) ? trim(explode(' ', $occ['4'])[0]) : '';
+					$extract['entity_relations'][] = [
+						'table'       => $tgt['table'],
+						'entity_type' => $tgt['entity_type'],
+						'rel_type'    => (($tgt['table'] === 'ca_entities') && $function !== '' && !empty($function_relations[$function])) ? $function_relations[$function] : $tgt['rel_type'],
+						'name'        => $name,
+						'auth_idno'   => ($tgt['table'] === 'ca_entities') ? $auth_idno : '',
+						'rank'        => !empty($responsibility_ranks[$src['tag']]) ? $responsibility_ranks[$src['tag']] : '',
+					];
+					continue;
+				}
+				// a target of the other table (ca_entities.* in a bibliographic mapping, or the reverse) is not for this record
+				if ($tgt['table'] !== $main) { continue; }
+
+				if (!empty($tgt['container']) && ($tgt['container'] === 'preferred_labels')) {
+					// parts of the name of an entity: forename, surname, displayname... the first value read wins
+					$value = $value_of($occ, ' ');
+					if (($value !== '') && !isset($extract['label_parts'][$tgt['field']])) { $extract['label_parts'][$tgt['field']] = $value; }
+					continue;
+				}
+				if (!empty($tgt['container'])) {
 					// One value of the block per occurrence of the MARC field: the sub-fields of a same
-					// occurrence, whatever the rule they come from, land in the same value
-					$value = $this->_buildOccurrenceValue($occ, $src['subcodes'], ' ');
+					// occurrence, whatever the rule they come from, land in the same value.
+					// Nothing read, nothing written: a block is never created empty, fixed values alone do not create it.
+					$value = $value_of($occ, ' ');
 					if ($value === '') { continue; }
 					$key = $src['tag'].'#'.$occ_index.'#'.$tgt['container'];
 					if (!isset($extract['containers'][$key])) { $extract['containers'][$key] = ['element' => $tgt['container'], 'values' => []]; }
@@ -455,25 +603,9 @@ class SimpleZ3950Controller extends ActionController {
 					foreach ($tgt['fixed'] as $sub_code => $sub_value) { $extract['containers'][$key]['values'][$sub_code] = $sub_value; }
 					continue;
 				}
-				if ($tgt['table'] === 'ca_entities') {
-					// "surname, forename": _findOrCreateEntity() splits a person name on the comma
-					$name = $this->_buildOccurrenceValue($occ, $src['subcodes'], ', ');
-					if ($name === '') { continue; }
-					$auth_idno = isset($occ['3']) && $occ['3'] !== '' ? 'ppn:' . $occ['3'] : '';
-					$function = isset($occ['4']) ? trim(explode(' ', $occ['4'])[0]) : '';
-					$extract['entity_relations'][] = [
-						'entity_type' => $tgt['entity_type'] ?? 'ind',
-						'rel_type'    => (is_array($function_relations) && $function !== '' && !empty($function_relations[$function])) ? $function_relations[$function] : $tgt['rel_type'],
-						'name'        => $name,
-						'auth_idno'   => $auth_idno,
-						'rank'        => (is_array($responsibility_ranks) && !empty($responsibility_ranks[$src['tag']])) ? $responsibility_ranks[$src['tag']] : '',
-					];
-					continue;
-				}
-				if ($tgt['table'] !== 'ca_objects') { continue; }
 
 				if ($tgt['field'] === 'preferred_labels') {
-					$value = $this->_buildOccurrenceValue($occ, $src['subcodes'], ' ');
+					$value = $value_of($occ, ' ');
 					if ($value === '') { continue; }
 					if ($tgt['modifier'] === 'append' && $extract['preferred_label'] !== '') {
 						$extract['preferred_label'] .= ' ' . $value;
@@ -481,12 +613,20 @@ class SimpleZ3950Controller extends ActionController {
 						$extract['preferred_label'] = $value;
 					}
 				} elseif ($tgt['field'] === 'idno') {
-					$value = $this->_buildOccurrenceValue($occ, $src['subcodes'], '');
+					$value = $value_of($occ, '');
 					if ($extract['idno'] === null && $value !== '') {
 						$extract['idno'] = $value;
 					}
+				} elseif ($tgt['modifier'] === 'repeat') {
+					// repeatable field: each sub-field read, of each occurrence, is a value of its own
+					foreach ($src['subcodes'] ?: [''] as $code) {
+						foreach (($code === '') ? [$occ[''] ?? ''] : ($occ['#all'][$code] ?? []) as $one) {
+							$one = $this->_transform((string)$target_spec, (string)$one);
+							if (($one !== '') && !in_array([$tgt['field'], $one], $extract['repeats'], true)) { $extract['repeats'][] = [$tgt['field'], $one]; }
+						}
+					}
 				} else {
-					$value = $this->_buildOccurrenceValue($occ, $src['subcodes'], ' ');
+					$value = $value_of($occ, ' ');
 					if ($value === '') { continue; }
 					$key = $tgt['field'];
 					if (!empty($extract['attributes'][$key])) {
@@ -498,6 +638,46 @@ class SimpleZ3950Controller extends ActionController {
 			}
 		}
 		return $extract;
+	}
+
+	/**
+	 * Rewrites a value before it is stored, with the rules of the key "transforms" written for its target:
+	 *   transforms = { "ca_objects.isbn" = { "-" = "" }, "ca_entities.vie.naissance" = { " [0-9]+$" = "" } }
+	 * Each rule is a regular expression and its replacement, applied in the order written.
+	 */
+	private function _transform(string $target_spec, string $value) : string {
+		static $transforms = null;
+		if ($transforms === null) { $transforms = $this->opo_config->getAssoc('transforms'); }
+		$rules = $transforms[trim($target_spec)] ?? null;
+		if (($value === '') || !is_array($rules)) { return $value; }
+		foreach ($rules as $pattern => $replacement) {
+			// a configuration file keeps a backslash only when it is doubled: "\\\\d" is read here as \\d
+			$pattern = str_replace(['\\\\', '/'], ['\\', '\\/'], (string)$pattern);
+			$replaced = @preg_replace('/'.$pattern.'/u', (string)$replacement, $value);
+			if ($replaced !== null) { $value = $replaced; }
+		}
+		return trim($value);
+	}
+
+	/**
+	 * Names held in one string ("Gallimard ; Seuil", "[Paris] ; Bruxelles"): cut on "split_delimiters" (";" by default),
+	 * square brackets taken off, and the values of "split_ignore" (s.n., s.l.... by default) left out.
+	 */
+	private function _splitNames(string $value) : array {
+		$delimiters = $this->opo_config->getList('split_delimiters') ?: [';'];
+		$ignore = array_map('mb_strtolower', $this->opo_config->getList('split_ignore') ?: ['s.n.', 's.l.', 's.d.', 'sn', 'sl']);
+		$parts = [$value];
+		foreach ($delimiters as $delimiter) {
+			if ((string)$delimiter === '') { continue; }
+			$next = []; foreach ($parts as $part) { $next = array_merge($next, explode((string)$delimiter, $part)); } $parts = $next;
+		}
+		$out = [];
+		foreach ($parts as $part) {
+			$part = trim(str_replace(['[', ']'], '', $part), " \t,:;");
+			if (($part === '') || in_array(mb_strtolower($part), $ignore, true) || in_array($part, $out, true)) { continue; }
+			$out[] = $part;
+		}
+		return $out;
 	}
 
 	/**
@@ -525,24 +705,29 @@ class SimpleZ3950Controller extends ActionController {
 	 */
 	private function _parseTargetSpec($spec) {
 		$spec = trim((string)$spec);
-		if (preg_match('/^ca_entities(?:\[([a-z0-9_]+)\])?%relation:([a-zA-Z0-9_]+)$/', $spec, $m)) {
+		// related record: "ca_entities[org]%relation:editeur", "ca_places[city]%relation:lieu_edition", with "%split"
+		// when the sub-field holds several names to cut
+		if (preg_match('/^(ca_entities|ca_places)(?:\[([a-z0-9_]+)\])?%relation:([a-zA-Z0-9_]+)(%split)?$/', $spec, $m)) {
 			return [
-				'table'       => 'ca_entities',
-				'entity_type' => $m[1] !== '' ? $m[1] : 'ind',
-				'rel_type'    => $m[2],
+				'table'       => $m[1],
+				'relation'    => true,
+				'entity_type' => ($m[2] !== '') ? $m[2] : (($m[1] === 'ca_places') ? '' : 'ind'),
+				'rel_type'    => $m[3],
+				'split'       => !empty($m[4]),
 			];
 		}
-		// "ca_objects.<block>.<sub-field>", optionally followed by fixed sub-field values: "%<sub-field>:<value>"
-		if (preg_match('/^ca_objects\.([a-zA-Z0-9_]+)\.([a-zA-Z0-9_]+)((?:%[a-zA-Z0-9_]+:[a-zA-Z0-9_]+)*)$/', $spec, $m)) {
+		// "<table>.<block>.<sub-field>", optionally followed by fixed sub-field values: "%<sub-field>:<value>"
+		// ("ca_entities.preferred_labels.forename" is a part of the name of the entity)
+		if (preg_match('/^(ca_objects|ca_entities)\.([a-zA-Z0-9_]+)\.([a-zA-Z0-9_]+)((?:%[a-zA-Z0-9_]+:[a-zA-Z0-9_]+)*)$/', $spec, $m)) {
 			$fixed = [];
-			if (preg_match_all('/%([a-zA-Z0-9_]+):([a-zA-Z0-9_]+)/', $m[3], $mm, PREG_SET_ORDER)) { foreach ($mm as $f) { $fixed[$f[1]] = $f[2]; } }
-			return ['table' => 'ca_objects', 'container' => $m[1], 'field' => $m[2], 'fixed' => $fixed, 'modifier' => null];
+			if (preg_match_all('/%([a-zA-Z0-9_]+):([a-zA-Z0-9_]+)/', $m[4], $mm, PREG_SET_ORDER)) { foreach ($mm as $f) { $fixed[$f[1]] = $f[2]; } }
+			return ['table' => $m[1], 'container' => $m[2], 'field' => $m[3], 'fixed' => $fixed, 'modifier' => null];
 		}
-		if (preg_match('/^ca_objects\.([a-zA-Z0-9_]+)(?::([a-z]+))?$/', $spec, $m)) {
+		if (preg_match('/^(ca_objects|ca_entities)\.([a-zA-Z0-9_]+)(?::([a-z]+))?$/', $spec, $m)) {
 			return [
-				'table'    => 'ca_objects',
-				'field'    => $m[1],
-				'modifier' => $m[2] ?? null,
+				'table'    => $m[1],
+				'field'    => $m[2],
+				'modifier' => $m[3] ?? null,
 			];
 		}
 		return null;
@@ -558,16 +743,20 @@ class SimpleZ3950Controller extends ActionController {
 		$fields = $record->getFields($tag);
 		if (empty($fields)) { return $out; }
 		foreach ($fields as $field) {
-			$sub_map = [];
+			$sub_map = []; $all = [];
 			if ($field instanceof File_MARC_Control_Field) {
 				$sub_map[''] = trim($field->getData());
 			} else {
 				foreach ($field->getSubfields() as $sf) {
 					$code = $sf->getCode();
-					$val  = trim($sf->getData());
-					if ($val === '') { continue; }
+					// coded data (1XX) is read by position: its leading spaces are kept
+					$val  = (substr((string)$tag, 0, 1) === '1') ? rtrim($sf->getData()) : trim($sf->getData());
+					if (trim($val) === '') { continue; }
 					$sub_map[$code] = isset($sub_map[$code]) ? $sub_map[$code] . ' ' . $val : $val;
+					// every value of a repeated sub-field, for the targets that keep them apart (":repeat")
+					$all[(string)$code][] = $val;
 				}
+				if (!empty($sub_map)) { $sub_map['#all'] = $all; }
 			}
 			if (!empty($sub_map)) { $out[] = $sub_map; }
 		}
@@ -635,6 +824,43 @@ class SimpleZ3950Controller extends ActionController {
 
 		$t->addLabel($label, $locale_id, null, true);
 
+		return $t->getPrimaryKey() ? (int)$t->getPrimaryKey() : null;
+	}
+
+	/**
+	 * Cherche un lieu par son nom exact, le crée sinon : sous la racine de la hiérarchie "place_hierarchy"
+	 * (code d'un élément de la liste place_hierarchies ; à défaut la première), avec le type donné par la
+	 * règle ou par "default_place_type". Retourne le place_id ou null.
+	 */
+	private function _findOrCreatePlace($name, $type_code, $locale_id) {
+		$name = trim((string)$name);
+		if ($name === '') { return null; }
+		$db = new Db();
+		$res = $db->query("SELECT p.place_id FROM ca_places p JOIN ca_place_labels l ON l.place_id = p.place_id WHERE l.name = ? AND l.is_preferred = 1 AND p.deleted = 0 AND p.parent_id IS NOT NULL LIMIT 1", [$name]);
+		if ($res && $res->nextRow()) { return (int)$res->get('place_id'); }
+
+		$t_list = new ca_lists();
+		$hierarchy_code = trim((string)$this->opo_config->get('place_hierarchy'));
+		$hierarchy_id = ($hierarchy_code !== '') ? (int)$t_list->getItemIDFromList('place_hierarchies', $hierarchy_code) : 0;
+		if (!$hierarchy_id) {
+			$res = $db->query("SELECT hierarchy_id, place_id FROM ca_places WHERE parent_id IS NULL AND deleted = 0 ORDER BY place_id LIMIT 1");
+			if (!$res || !$res->nextRow()) { return null; }
+			$hierarchy_id = (int)$res->get('hierarchy_id');
+		}
+		$res = $db->query("SELECT place_id FROM ca_places WHERE parent_id IS NULL AND hierarchy_id = ? AND deleted = 0 LIMIT 1", [$hierarchy_id]);
+		if (!$res || !$res->nextRow()) { return null; }
+		$root_id = (int)$res->get('place_id');
+
+		$type_code = ($type_code !== '') ? $type_code : trim((string)$this->opo_config->get('default_place_type'));
+		$t = new ca_places();
+		$t->setMode(ACCESS_WRITE);
+		if ($type_code !== '') { $t->set('type_id', $type_code); }
+		$t->set('locale_id', $locale_id);
+		$t->set('hierarchy_id', $hierarchy_id);
+		$t->set('parent_id', $root_id);
+		$t->insert();
+		if ($t->numErrors()) { return null; }
+		$t->addLabel(['name' => $name], $locale_id, null, true);
 		return $t->getPrimaryKey() ? (int)$t->getPrimaryKey() : null;
 	}
 

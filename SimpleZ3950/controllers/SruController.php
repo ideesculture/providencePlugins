@@ -10,18 +10,17 @@ require_once(__CA_LIB_DIR__.'/Configuration.php');
 
 class SruController extends ActionController {
 	# -------------------------------------------------------
-	const MAX_RECORDS = 10;
+	const MAX_RECORDS = 10;	// notices shown, unless the catalogue has its own "max_records"
 	protected $opo_config;
 	protected $opb_denied = true;
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);
-		$conf_file = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/SimpleZ3950.conf';
-		$conf_file_local = __CA_APP_DIR__.'/plugins/SimpleZ3950/conf/local/SimpleZ3950.conf';
-		if (file_exists($conf_file_local)) { $conf_file = $conf_file_local; }
-		$this->opo_config = Configuration::load($conf_file);
-		// same rule as the Z39.50 screens: plugin enabled, user logged in and holding the plugin action
-		$this->opb_denied = (!$this->opo_config->get('enabled') || !$this->request->isLoggedIn() || !$this->request->user->canDoAction('can_use_simple_z3950_plugin'));
+		// conf/SimpleZ3950.conf, with conf/local/SimpleZ3950.conf read over it key by key
+		require_once(__CA_APP_DIR__.'/plugins/SimpleZ3950/lib/SimpleZ3950Settings.php');
+		$this->opo_config = SimpleZ3950Settings::load(__CA_APP_DIR__.'/plugins/SimpleZ3950');
+		// same rule as the Z39.50 screens: plugin enabled and user allowed to use it
+		$this->opb_denied = !$this->opo_config->allowed($this->request);
 		if ($this->opb_denied) {
 			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
 		}
@@ -34,6 +33,8 @@ class SruController extends ActionController {
 		foreach (is_array($servers) ? $servers : [] as $code => $server) {
 			if (!is_array($server) || !preg_match('!^https?://!', (string)($server['url'] ?? '')) || !is_array($server['indexes'] ?? null) || !sizeof($server['indexes'])) { continue; }
 			$server['format'] = (strtolower((string)($server['format'] ?? '')) === 'marc21') ? 'marc21' : 'unimarc';
+			// a catalogue of authority records: its notices become entities ("table = ca_entities" or "record_type = authority")
+			$server['authority'] = ((strtolower((string)($server['table'] ?? '')) === 'ca_entities') || (strtolower((string)($server['record_type'] ?? '')) === 'authority'));
 			$out[(string)$code] = $server;
 		}
 		return $out;
@@ -47,7 +48,7 @@ class SruController extends ActionController {
 	}
 	# -------------------------------------------------------
 	private function _indexLabels() : array {
-		return ['isbn' => _t('ISBN'), 'title' => _t('Mots du titre'), 'author' => _t('Auteur'), 'any' => _t('Tous les mots')];
+		return ['isbn' => _t('ISBN'), 'title' => _t('Mots du titre'), 'author' => _t('Auteur'), 'name' => _t('Nom'), 'any' => _t('Tous les mots')];
 	}
 	# -------------------------------------------------------
 	/** Reads an address; null and a readable message on failure */
@@ -72,6 +73,8 @@ class SruController extends ActionController {
 	# -------------------------------------------------------
 	/** MARC 21 cataloguing ends a sub-field with the ISBD sign of the next one ("Title /", "Paris :"): taken off */
 	private static function _clean(string $value, string $format, string $tag) : string {
+		// UNIMARC coded data (1XX) is read by position: its spaces are kept as they come
+		if (($format === 'unimarc') && (substr($tag, 0, 1) === '1')) { return rtrim($value, "\r\n"); }
 		$value = trim(preg_replace('/\s+/u', ' ', $value));
 		if (($format === 'marc21') && preg_match('/^(1|2|3|4|7)\d\d$/', $tag)) { $value = trim(preg_replace('!\s*[/:;,=]$!u', '', $value)); }
 		return $value;
@@ -102,7 +105,7 @@ class SruController extends ActionController {
 				foreach (self::_children($field, 'subfield') as $subfield) {
 					$code = (string)$subfield->getAttribute('code');
 					$value = self::_clean($subfield->textContent, $format, $tag);
-					if (($code !== '') && ($value !== '')) { $subfields[] = new File_MARC_Subfield(substr($code, 0, 1), $value); }
+					if (($code !== '') && (trim($value) !== '')) { $subfields[] = new File_MARC_Subfield(substr($code, 0, 1), $value); }
 				}
 				if (!sizeof($subfields)) { continue; }
 				$ind = fn($name) => (strlen($v = (string)$field->getAttribute($name)) === 1) ? $v : ' ';
@@ -139,10 +142,11 @@ class SruController extends ActionController {
 		}
 		$server = $servers[$code];
 		if ($index === 'isbn') { $search = preg_replace('/[^0-9Xx-]/', '', $search); }
+		$max_records = ((int)($server['max_records'] ?? 0) > 0) ? min((int)$server['max_records'], 50) : self::MAX_RECORDS;
 		$query = str_replace('{q}', '"'.$search.'"', (string)$server['indexes'][$index]);
 		$url = $server['url'].((strpos($server['url'], '?') === false) ? '?' : '&').http_build_query([
 			'version' => (string)($server['version'] ?? '1.2'), 'operation' => 'searchRetrieve', 'query' => $query,
-			'recordSchema' => (string)($server['schema'] ?? 'marcxml'), 'maximumRecords' => self::MAX_RECORDS, 'startRecord' => 1
+			'recordSchema' => (string)($server['schema'] ?? 'marcxml'), 'maximumRecords' => $max_records, 'startRecord' => 1
 		]);
 		$error = null;
 		if (($xml = $this->_fetch($url, $error)) === null) { $this->view->setVar('message', $error); $this->render('error_html.php'); return; }
@@ -152,8 +156,8 @@ class SruController extends ActionController {
 		$files = $previews = $titles = [];
 		$stamp = substr(md5($code.$index.$search), 0, 10);
 		$template = (string)($server['preview'] ?? (($server['format'] === 'marc21') ? '^100/a, <i>^245/a</i>, ^260/a, ^260/b, ^260/c' : '^200/f, <i>^200/a</i>, ^210/a, ^210/c, ^210/d'));
-		foreach (array_slice($records, 0, self::MAX_RECORDS) as $i => $record) {
-			$file = __CA_APP_DIR__.'/tmp/z3950_sru-'.$server['format'].'-'.preg_replace('/[^a-z0-9]/', '', strtolower($code)).$stamp.'_'.($i + 1).'.pan';
+		foreach (array_slice($records, 0, $max_records) as $i => $record) {
+			$file = __CA_APP_DIR__.'/tmp/z3950_sru-'.$server['format'].'-'.($server['authority'] ? 'aut_' : '').preg_replace('/[^a-z0-9]/', '', strtolower($code)).$stamp.'_'.($i + 1).'.pan';
 			if (@file_put_contents($file, $record->toRaw()) === false) { continue; }
 			$files[] = $file;
 			// subfields shown as librarians write them: "$a Title" rather than the "_aTitle" of the MARC library
@@ -168,6 +172,7 @@ class SruController extends ActionController {
 		$this->view->setVar('titles', $titles);
 		$this->view->setVar('import_disabled', (bool)$this->opo_config->get('import_disabled'));
 		$this->view->setVar('source_label', (string)($server['label'] ?? $code));
+		$this->view->setVar('authority', (bool)$server['authority']);
 		$this->render('search_results_html.php');
 	}
 	# -------------------------------------------------------

@@ -19,6 +19,12 @@ $import_disabled = (bool)$this->getVar('import_disabled');
 	</p>
 <?php endif; ?>
 
+<?php if ((bool)$this->getVar('authority')): ?>
+<p style="background:#eef5fa;border-left:4px solid #1f6f8b;padding:8px 12px;border-radius:4px;font-size:13px;">
+	<strong>Notices d'autorité.</strong> Les notices cochées créent des fiches d'<strong>entités</strong> (personnes, collectivités), pas des notices bibliographiques.
+</p>
+<?php endif; ?>
+
 <?php if ($import_disabled): ?>
 <div style="background:#fcf8e3;border-left:4px solid #8a6d3b;padding:10px 14px;border-radius:4px;margin-bottom:16px;font-size:13px;">
 	<strong>Mode recherche seule.</strong> L'import Z39.50 est désactivé sur cette instance (mapping <code>z3950_import_marc</code> non chargé). Les résultats sont affichés à titre informatif ; pour importer une notice, utiliser temporairement les plugins <strong>Gallica</strong> ou <strong>SUDOC</strong>.
