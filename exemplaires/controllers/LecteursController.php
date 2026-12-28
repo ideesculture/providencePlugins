@@ -31,7 +31,7 @@ class LecteursController extends ActionController {
 		}
 		if ($post && ((strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') || !caValidateCSRFToken($this->request))) { throw new ApplicationException(_t('Access denied'), 403); }
 		$this->readers->ensureTable();
-		MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css', 'text/css');
+		MetaTagManager::addLink('stylesheet', exemplairesPlugin::cssUrl(), 'text/css');
 		return true;
 	}
 	# -------------------------------------------------------

@@ -90,7 +90,7 @@ class ListesController extends ActionController {
 		$this->view->setVar('fields', $fields);
 		$this->view->setVar('lists', $lists);
 		$this->view->setVar('report', $report);
-		MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css', 'text/css');
+		MetaTagManager::addLink('stylesheet', exemplairesPlugin::cssUrl(), 'text/css');
 		return $this->render('listes_batch_html.php');
 	}
 	# -------------------------------------------------------

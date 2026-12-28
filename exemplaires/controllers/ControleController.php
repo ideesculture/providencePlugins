@@ -44,7 +44,7 @@ class ControleController extends ActionController {
 		$this->view->setVar('rows', $rows);
 		$this->view->setVar('total', $total);
 		$this->view->setVar('limit', $this->settings['control_limit']);
-		MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css', 'text/css');
+		MetaTagManager::addLink('stylesheet', exemplairesPlugin::cssUrl(), 'text/css');
 		return $this->render('controle_index_html.php');
 	}
 	# -------------------------------------------------------

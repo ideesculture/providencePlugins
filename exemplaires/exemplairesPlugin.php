@@ -15,6 +15,11 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		self::loadTranslations($ps_plugin_path);
 	}
 	# -------------------------------------------------------
+	/** Address of the stylesheet, with its date: a browser never keeps showing a page with the rules of an older version */
+	public static function cssUrl() : string {
+		return __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css?v='.(int)@filemtime(__DIR__.'/assets/css/exemplaires.css');
+	}
+	# -------------------------------------------------------
 	public static function loadTranslations(string $plugin_path) : void {
 		if (!class_exists('IdC', false)) { require_once($plugin_path.'/lib/IdC.php'); }
 		if (!IdC::registered('exemplaires')) { IdC::registerFile('exemplaires', $plugin_path.'/conf/exemplaires_translations.conf'); }
@@ -95,7 +100,7 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 				}
 			}
 			if ($buf !== '') {
-				MetaTagManager::addLink('stylesheet', __CA_URL_ROOT__.'/app/plugins/exemplaires/assets/css/exemplaires.css', 'text/css');
+				MetaTagManager::addLink('stylesheet', exemplairesPlugin::cssUrl(), 'text/css');
 				$pa_params['caEditorInspectorAppend'] = (string)($pa_params['caEditorInspectorAppend'] ?? '').$buf;
 			}
 		} catch (Throwable $e) {
