@@ -34,7 +34,20 @@ Le plugin affiche un message d'erreur explicite si `yaz_connect()` n'est pas dis
 
 ## Configuration
 
-Le fichier `conf/SimpleZ3950.conf` (ou `conf/local/SimpleZ3950.conf` qui prend la priorité s'il existe) regroupe trois choses : flags globaux, mapping MARC → modèle CA, liste des serveurs.
+Le fichier `conf/SimpleZ3950.conf` regroupe trois choses : flags globaux, mapping MARC → modèle CA, liste des serveurs.
+
+### Configuration locale
+
+`conf/local/SimpleZ3950.conf` (non versionné) est lu **par-dessus** le fichier livré : il ne tient que ce qui diffère.
+
+| Clé du fichier local | Effet |
+|---|---|
+| clé simple (`default_type`, `access`…) | remplace celle du fichier livré |
+| `servers`, `sru_servers` | fusion serveur par serveur, puis clé par clé : `servers = { bnf_titre = { preview = "…" } }` ne change que l'aperçu de ce serveur ; un serveur nouveau s'ajoute ; `enabled = 0` dans un serveur le masque |
+| `mappings` | fusion format par format : un format écrit localement (`unimarc`, `marc21`, `unimarc_authority`, `marc21_authority`) remplace en entier celui du fichier livré |
+| tout autre bloc ou liste | remplace celui du fichier livré |
+
+Une installation qui avait recopié tout le fichier dans `conf/local` continue de fonctionner telle quelle.
 
 ### Flags globaux
 
@@ -44,6 +57,10 @@ Le fichier `conf/SimpleZ3950.conf` (ou `conf/local/SimpleZ3950.conf` qui prend l
 | `import_disabled` | `0`    | Si `1`, neutralise l'action *Import* (recherche seule)                |
 | `locale_id`       | (auto) | Locale d'import (à défaut : locale de catalogage par défaut)          |
 | `default_type`    | `object` | Type `ca_objects` créé à l'import (peut être un `idno` de type)     |
+| `default_entity_type` | `ind` | Type `ca_entities` créé pour une notice d'autorité dont la zone de point d'accès ne dit rien (voir `authority_types`) |
+| `access`          | `auto` | Qui peut utiliser le plugin : voir *Permissions*                       |
+| `batch_max_lines` | `50`   | Nombre de lignes traitées par un import par lot                        |
+| `legacy_mapping`, `legacy_entity_mapping` | `z3950_import_marc`, `z3950_import_marc_entite` | Noms des correspondances en base de la voie historique |
 
 ### Mapping MARC → ca_objects / ca_entities
 
@@ -90,6 +107,25 @@ Si plusieurs occurrences du même tag existent dans la notice (ex. plusieurs `70
 | `ca_objects.<element_code>:append`     | Force la concat à un attribut existant (utile pour discriminer)             |
 | `ca_entities[ind]%relation:<rel_code>` | Crée/réutilise une entité personne (type `ind`) liée par la relation        |
 | `ca_entities[org]%relation:<rel_code>` | Crée/réutilise une entité collectivité (type `org`)                         |
+| `ca_entities[org]%relation:<rel_code>%split` | Le sous-champ tient plusieurs noms (`Gallimard ; Seuil`) : une entité liée par nom, crochets retirés, `s.n.` ignoré |
+| `ca_places[<type>]%relation:<rel_code>` | Crée/réutilise un lieu lié (avec `%split` : un lieu par nom)               |
+| `ca_objects.<bloc>.<sous_champ>`       | Sous-élément d'un bloc (conteneur) ; `%<autre>:<valeur>` y pose une valeur fixe |
+| `ca_objects.<element_code>:repeat`     | Champ répétable : chaque sous-champ lu devient une valeur à part (`"101abg"`) |
+| `["cible 1", "cible 2"]`               | Une même source vers plusieurs cibles (`"010a" = ["ca_objects.isbn", "ca_objects.idno"]`) |
+
+Une valeur vide ne crée rien : ni attribut, ni bloc, ni fiche liée (les valeurs fixes seules ne créent pas un bloc).
+
+La clé `transforms` réécrit une valeur avant de la ranger, par expressions régulières, cible par cible :
+
+```
+transforms = {
+    "ca_objects.isbn" = { "-" = "" },
+    "ca_objects.date" = { "[[]" = "", "[]]" = "" }
+}
+```
+
+Dans le fichier de configuration une barre oblique inverse ne se garde que doublée (`"\\d"`) ; `[0-9]` l'évite.
+Les lieux créés vont sous la racine de la hiérarchie `place_hierarchy` (à défaut la première), avec le type de la règle ou `default_place_type`.
 
 Pour les entités liées : si le sous-champ `$3` est présent dans le datafield (PPN d'autorité SUDOC typiquement), il est utilisé comme `idno` de l'entité (préfixé `ppn:`) et permet la dédup d'un import à l'autre. Sinon, la dédup se fait sur le label préféré exact (`displayname`). Le type d'entité (`ind` / `org`) doit correspondre à un `idno` de la liste `entity_types` du profil. Le `rel_code` doit correspondre à un code de la liste `entity_object_relationship_types`.
 
@@ -99,9 +135,35 @@ Pour les entités liées : si le sous-champ `$3` est présent dans le datafield 
 
 Une cible absente de la base, une valeur refusée (une date illisible, par exemple) ou un type de relation inconnu ne font pas échouer l'import : la fiche est créée et ce qui n'a pas été repris est listé au compte rendu.
 
+### Notices d'autorité → fiches d'entités
+
+Un serveur (Z39.50 ou SRU) déclaré avec `table = ca_entities` (ou `record_type = authority`) rend des notices d'autorité. L'écran de résultats le dit, et l'import crée alors des **entités**, pas des objets, par un jeu de correspondance distinct : `mappings.unimarc_authority` (ou `marc21_authority`), dont la cible principale est `ca_entities`.
+
+```
+mappings = {
+    unimarc_authority = {
+        "003"   = "ca_entities.idno",
+        "200b"  = "ca_entities.preferred_labels.forename",
+        "200a"  = "ca_entities.preferred_labels.surname",
+        "200ba" = "ca_entities.preferred_labels.displayname",
+        "210ab" = "ca_entities.preferred_labels.displayname",
+        "103a"  = ["ca_entities.vitalDates.birth", "ca_entities.vitalDates.death"],
+        "102a"  = "ca_entities.personNationality",
+        "300a"  = "ca_entities.precision_entite"
+    }
+}
+```
+
+- Les trois parties du libellé (`forename`, `surname`, `displayname`) se donnent séparément ; sans `displayname`, il est composé du prénom et du nom.
+- Le type de l'entité vient de la zone du point d'accès (UNIMARC : 200 personne `ind`, 210 collectivité `org`, 220 famille `fam` ; réglable par `authority_types`), à défaut `default_entity_type`.
+- Une notice déjà importée (même `idno`) n'est pas importée une seconde fois.
+- Les zones codées 1XX sont lues avec leurs espaces : la zone 103 `$a` (dates par position) se découpe par `transforms`, comme dans l'exemple du fichier livré.
+
+Serveurs d'autorités livrés : « BnF (entités) » en Z39.50 (attribut 2016) et « BnF, notices d'autorité » en SRU. Sans correspondance `*_authority`, l'import des notices d'autorité prend la voie historique (ci-dessous) avec la correspondance en base `z3950_import_marc_entite`.
+
 ### Mapping legacy (caUtils)
 
-Si la clé `mappings` n'est **pas** définie dans la conf, le plugin retombe sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable :
+Le choix se fait par genre de notice. Si `mappings` ne tient pas de correspondance pour les notices bibliographiques (`unimarc`, `marc21`), le plugin retombe pour elles sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable. De même pour les notices d'autorité sans `unimarc_authority` : correspondance en base **`z3950_import_marc_entite`**. Si la correspondance attendue n'est pas en base, l'écran le dit au lieu de lancer la commande.
 
 ```bash
 php support/bin/caUtils load-import-mappings -f votre_mapping.xlsx
@@ -133,17 +195,32 @@ servers = {
 | `user/pwd`  | Credentials Z39.50 (vides pour les serveurs publics anonymes)         |
 | `url`       | URL Z39.50 au format `host:port/database`                             |
 | `attribute` | Code attribut Z39.50 (4 = mots du titre, 7 = ISBN, etc.)              |
-| `preview`   | Gabarit d'aperçu utilisant la syntaxe `^TAG/subfield` UNIMARC         |
+| `preview`   | Gabarit d'aperçu utilisant la syntaxe `^TAG/subfield` UNIMARC ; des parenthèses restées vides sont retirées (`(^010/a)`) |
+| `table`     | `ca_entities` : le serveur rend des notices d'autorité                |
+| `max_records` | Nombre de notices affichées (10 par défaut, 50 au plus)             |
+| `enabled`   | `0` masque le serveur (utile dans `conf/local` pour retirer un serveur livré) |
 
-Serveurs préconfigurés (publics) : BnF (ISBN + titre), SUDOC, KBR.
+Serveurs préconfigurés (publics) : BnF (ISBN, titre, entités), SUDOC, KBR et quatre catalogues européens.
 
 ## Utilisation
 
 Une entrée **Z39.50** apparaît dans le menu **Import** du back-office. Recherche par ISBN ou mots du titre, prévisualisation des notices, import sélectif des notices cochées. Le résultat d'import liste pour chaque notice : la fiche `ca_objects` créée (avec lien direct vers son éditeur) et les entités liées créées ou réutilisées.
 
+## Import par lot
+
+Lien « Import par lot » sous le formulaire de recherche (`SimpleZ3950/SimpleZ3950/Lot`) : une recherche par ligne, un ISBN le plus souvent. Pour chaque ligne, la première notice trouvée sur le serveur choisi est importée par la même voie qu'une notice cochée ; les lignes sans réponse sont listées au compte rendu. Une notice déjà présente (même `idno`) n'est pas importée une seconde fois. `batch_max_lines` borne un lot (50 par défaut).
+
 ## Permissions
 
-Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Depuis décembre 2026 elle est vérifiée dans le menu (l'entrée n'apparaît pas sans elle) et dans le contrôleur (recherche et import refusés sans elle) : la donner aux rôles concernés **avant** de mettre le plugin à jour, sans quoi leurs utilisateurs perdent la fonction.
+Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Depuis décembre 2026 elle est vérifiée dans le menu et dans le contrôleur, selon la clé `access` :
+
+| `access` | Qui utilise le plugin |
+|---|---|
+| `auto` (défaut) | Les rôles qui portent l'action. Tant qu'**aucun** rôle de la base ne la porte, tous les utilisateurs connectés : une instance qui n'a jamais donné ce droit garde la fonction après une mise à jour. |
+| `right` | Seulement les rôles qui portent l'action |
+| `everyone` | Tous les utilisateurs connectés |
+
+Dès qu'un rôle reçoit l'action, les utilisateurs des autres rôles perdent la fonction : la donner d'un coup à tous les rôles concernés.
 
 ## Sécurité
 
@@ -187,5 +264,18 @@ Pour chaque catalogue : `url`, `version`, `schema` (schéma de notice demandé),
 `marc21`), `preview` (ligne affichée pour une notice) et `indexes`, la requête CQL de chaque index proposé
 (`isbn`, `title`, `author`, `any`), où `{q}` tient la place des mots saisis, mis entre guillemets.
 
-Un fichier `conf/local/SimpleZ3950.conf` remplace le fichier livré en entier : il doit reprendre
-`sru_servers` et `mappings.marc21` pour que la recherche SRU y soit proposée.
+Un catalogue déclaré avec `table = ca_entities` rend des notices d'autorité (voir plus haut) ; l'index `name`
+y interroge le point d'accès. `conf/local/SimpleZ3950.conf` n'a pas à recopier `sru_servers` : il s'y fusionne
+catalogue par catalogue (voir *Configuration locale*).
+
+## Remplacer une installation de première génération
+
+Une copie ancienne du plugin (recherche Z39.50, import par `caUtils`, serveur « BnF (entités) ») se remplace
+par celle-ci sans rien retirer :
+
+- les deux correspondances chargées en base (`z3950_import_marc`, `z3950_import_marc_entite`) continuent de
+  servir tant que `mappings` n'est pas écrit dans la configuration ;
+- les serveurs propres à l'instance et ses aperçus se gardent dans `conf/local/SimpleZ3950.conf`, réduit à
+  ce qui diffère du fichier livré ;
+- si aucun rôle ne porte `can_use_simple_z3950_plugin`, tous les utilisateurs connectés gardent la fonction ;
+- le correctif de sécurité du 25/12/2026 est en place (aucune valeur du formulaire dans une commande).

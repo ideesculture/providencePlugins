@@ -37,10 +37,9 @@
 			$this->ops_plugin_path = $ps_plugin_path;
 			$this->description = _t('Simple Z3950 import');
 			parent::__construct();
-			$conf_file       = $ps_plugin_path.'/conf/SimpleZ3950.conf';
-			$conf_file_local = $ps_plugin_path.'/conf/local/SimpleZ3950.conf';
-			if (file_exists($conf_file_local)) { $conf_file = $conf_file_local; }
-			$this->opo_config = Configuration::load($conf_file);
+			// conf/SimpleZ3950.conf, with conf/local/SimpleZ3950.conf read over it key by key
+			require_once($ps_plugin_path.'/lib/SimpleZ3950Settings.php');
+			$this->opo_config = SimpleZ3950Settings::load($ps_plugin_path);
 		}
 		# -------------------------------------------------------
 		/**
@@ -60,9 +59,8 @@
 		 */	 
 		public function hookRenderMenuBar($pa_menu_bar) {
 			if ($o_req = $this->getRequest()) {
-				// The menu entry is only shown when the plugin is enabled and the user holds the plugin action
-				if (!(bool)$this->opo_config->get('enabled')) { return $pa_menu_bar; }
-				if (!$o_req->isLoggedIn() || !$o_req->user->canDoAction('can_use_simple_z3950_plugin')) { return $pa_menu_bar; }
+				// The menu entry is only shown when the plugin is enabled and the user may use it (see SimpleZ3950Settings::allowed())
+				if (!$this->opo_config->allowed($o_req)) { return $pa_menu_bar; }
 				
 				if (isset($pa_menu_bar['Import'])) {
 					$va_menu_items = $pa_menu_bar['Import']['navigation'];
