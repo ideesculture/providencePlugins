@@ -108,12 +108,21 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 		$e = fn($text) => htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 		$code = (string)$t_item->getTypeCode(); $buf = '';
 		$with_copies = ($settings['mode'] === 'exemplaire') && in_array($code, $settings['types_with_copies'], true);
+		// One line per kind of record filed under this one, as the other tools of the left column: its name and a
+		// short count on the left, a small "Add" button on the right
+		$row = function(string $label, string $detail, ?string $type_code, string $title, string $class) use ($e, $o_request, $t_item, $id) {
+			$button = '';
+			if ($type_code && $t_item->isSaveable($o_request) && ($type_id = self::typeID($type_code))) {
+				$button = "<a class='exAdd {$class}' href='".$e(caNavUrl($o_request, 'editor/objects', 'ObjectEditor', 'Edit', ['type_id' => $type_id, 'parent_id' => $id]))."' title='".$e(IdC::_t($title))."'>".$e(IdC::_t('Add'))."</a>";
+			}
+			// the count goes under the line, on the whole width of the column: beside the button it would wrap
+			return "<div class='exRow'><span>".$e(IdC::_t($label))."</span>".$button."</div>".(($detail !== '') ? "<div class='exDetail'>".$e($detail)."</div>" : '');
+		};
 		if ($with_copies) {
 			$copies = self::copiesOf([$id], $settings)[$id] ?? [];
-			$buf .= "<div class='exSummary'><strong>".$e(IdC::_t('Copies'))."</strong><br>";
-			if (!sizeof($copies)) { $buf .= $e(IdC::_t('No copy')); }
-			else {
-				$available = 0; $lines = '';
+			$detail = ''; $lines = '';
+			if (sizeof($copies)) {
+				$available = 0;
 				$t_checkout = Configuration::load()->get('enable_object_checkout') ? new ca_object_checkouts() : null;
 				$qr = caMakeSearchResult('ca_objects', $copies);
 				while($qr && $qr->nextHit()) {
@@ -124,22 +133,20 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 					if (is_array($out)) { $state = IdC::_t('On loan until %1', caGetLocalizedDate($out['due_date'], ['dateFormat' => 'delimited', 'timeOmit' => true])); }
 					elseif ($state_code === $settings['availability_available']) { $available++; }
 					// an empty availability is not shown
-					$lines .= "<li><a href='".$e(caEditorUrl($o_request, 'ca_objects', (int)$qr->get('ca_objects.object_id')))."'>".$e($qr->get('ca_objects.idno') ?: '#'.$qr->get('ca_objects.object_id'))."</a>".(($state !== '') ? ' · '.$e($state) : '')."</li>";
+					$lines .= "<div><a href='".$e(caEditorUrl($o_request, 'ca_objects', (int)$qr->get('ca_objects.object_id')))."'>".$e($qr->get('ca_objects.idno') ?: '#'.$qr->get('ca_objects.object_id'))."</a>".(($state !== '') ? ' · '.$e($state) : '')."</div>";
 				}
-				$buf .= $e(IdC::_t('%1 copy(ies), %2 available', sizeof($copies), $available))."<ul>".$lines."</ul>";
+				$detail = IdC::_t((sizeof($copies) === 1) ? '%1 copy' : '%1 copies', sizeof($copies)).' ('.IdC::_t(($available === 1) ? '%1 available (one)' : '%1 available (several)', $available).')';
+			} else {
+				$detail = IdC::_t('none');
 			}
-			$buf .= "</div>";
+			// the count opens the list of the copies, each a link to its record: closed, it takes one line
+			$buf .= "<div class='exSummary'>".$row('Copies', ($lines !== '') ? '' : $detail, $settings['copy_type'], 'Add a copy', 'exAddCopy')
+				.(($lines !== '') ? "<details class='exCopies'><summary>".$e($detail)."</summary>".$lines."</details>" : '')."</div>";
 		}
+		if (in_array($code, $settings['types_with_holdings'], true)) { $buf .= $row('Holdings', '', $settings['holdings_type'], 'Add holdings', 'exAddHoldings'); }
+		if (in_array($code, $settings['types_with_issues'], true)) { $buf .= $row('Issues', '', $settings['issue_type'], 'Add an issue', 'exAddIssue'); }
+		if (in_array($code, $settings['types_with_articles'], true)) { $buf .= $row('Articles', '', $settings['article_type'], 'Add an article', 'exAddArticle'); }
 		if ($t_item->isSaveable($o_request)) {
-			$children = [];
-			if ($with_copies) { $children[$settings['copy_type']] = 'Add a copy'; }
-			if (in_array($code, $settings['types_with_holdings'], true)) { $children[$settings['holdings_type']] = 'Add holdings'; }
-			if (in_array($code, $settings['types_with_issues'], true)) { $children[$settings['issue_type']] = 'Add an issue'; }
-			if (in_array($code, $settings['types_with_articles'], true)) { $children[$settings['article_type']] = 'Add an article'; }
-			foreach($children as $type_code => $text) {
-				if (!($type_id = self::typeID((string)$type_code))) { continue; }
-				$buf .= "<div class='exButton'><a href='".$e(caNavUrl($o_request, 'editor/objects', 'ObjectEditor', 'Edit', ['type_id' => $type_id, 'parent_id' => $id]))."'>".$e(IdC::_t($text))."</a></div>";
-			}
 			// the panel needs CKEditor 4 (Providence up to 2.0.9); later versions edit rich text in the field itself
 			if (isset($settings['rich_text_elements'][$code]) && file_exists(__CA_BASE_DIR__.'/assets/ck/ckeditor.js')) {
 				$url = caNavUrl($o_request, 'exemplaires', 'EtatDesCollections', 'Index', ['id' => $id]);

@@ -11,16 +11,17 @@
 		{ "texte": "Le **titre propre**, tel qu'il figure sur la page de titre.", "geste": { "action": "saisir", "cible": "champ:Titre du livre", "valeur": "Guide des oiseaux de l'estuaire (essai {{n}})", "loupe": true } },
 		{ "texte": "L'**importance matérielle** : la pagination et les illustrations.", "geste": { "action": "saisir", "cible": "champ:Importance matérielle", "valeur": "214 p. : ill. en coul." } },
 		{ "texte": "On **enregistre** la notice.", "engageante": true, "geste": { "action": "enregistrer" } },
-		{ "texte": "À gauche, l'encart **Exemplaires** dit que la notice n'en a pas encore.", "geste": { "action": "montrer", "cible": "css:.exSummary" } },
-		{ "texte": "**Ajouter un exemplaire** ouvre sa fiche, déjà rattachée à la notice.", "geste": { "action": "cliquer", "cible": "lien:Ajouter un exemplaire", "navigue": true, "attend": "champ:Cote" } },
+		{ "texte": "À gauche, la ligne **Exemplaires** dit que la notice n'en a pas encore.", "geste": { "action": "montrer", "cible": "css:.exSummary" } },
+		{ "texte": "Le bouton **Ajouter** ouvre la fiche d'un exemplaire, déjà rattachée à la notice.", "geste": { "action": "cliquer", "cible": "css:a.exAddCopy", "navigue": true, "attend": "champ:Cote" } },
 		{ "texte": "La **cote** dit où l'exemplaire se range : ici l'indice, puis les premières lettres du titre.", "geste": { "action": "saisir", "cible": "champ:Cote", "valeur": "598 GUI 1", "loupe": true } },
 		{ "texte": "On **enregistre** : l'exemplaire reçoit son numéro et devient disponible au prêt.", "engageante": true, "geste": { "action": "enregistrer" } },
 		{ "texte": "Le **numéro d'exemplaire** a été attribué automatiquement.", "geste": { "action": "montrer", "cible": "bloc:Numéro d'exemplaire" } },
 		{ "texte": "On revient à la notice par la rubrique **Notice de rattachement**.", "geste": { "action": "cliquer", "cible": "lien:Guide des oiseaux de l'estuaire (essai {{n}})", "navigue": true, "attend": "css:.exSummary" } },
-		{ "texte": "Second exemplaire : même geste.", "geste": { "action": "cliquer", "cible": "lien:Ajouter un exemplaire", "navigue": true, "attend": "champ:Cote" } },
+		{ "texte": "Second exemplaire : même geste.", "geste": { "action": "cliquer", "cible": "css:a.exAddCopy", "navigue": true, "attend": "champ:Cote" } },
 		{ "texte": "Sa cote ne diffère que par le numéro d'ordre.", "geste": { "action": "saisir", "cible": "champ:Cote", "valeur": "598 GUI 2" } },
 		{ "texte": "On **enregistre** le second exemplaire.", "engageante": true, "geste": { "action": "enregistrer" } },
 		{ "texte": "Retour à la notice.", "geste": { "action": "cliquer", "cible": "lien:Guide des oiseaux de l'estuaire (essai {{n}})", "navigue": true, "attend": "css:.exSummary" } },
-		{ "texte": "L'encart **Exemplaires** en compte maintenant deux, chacun avec son numéro, sa cote et sa disponibilité.", "geste": { "action": "montrer", "cible": "css:.exSummary", "garder": true } }
+		{ "texte": "La ligne **Exemplaires** en compte maintenant deux.", "geste": { "action": "montrer", "cible": "css:.exSummary" } },
+		{ "texte": "Un clic sur le décompte déroule les exemplaires : chacun avec son numéro et sa disponibilité.", "geste": { "action": "cliquer", "cible": "css:.exCopies summary" } }
 	]
 }
