@@ -1,0 +1,17 @@
+{
+ "_comment": "Short editor of the sound and video documents of a library. They used to open in the short editor of the books, whose rubrics (ISBN, pagination) do not fit them. Apply with parametrer_profil.php; in a profile, this editor must come before the advanced library editor, so that it is the one proposed first.",
+ "uis": [
+  {"code": "audiovisuel_editor", "label": "Audio et vidéo – simplifié", "table": "ca_objects", "types": ["audio", "video"], "screens": [
+   {"idno": "av_identification", "label": "Identification", "bundles": [
+     {"name": "idno", "label": "Numéro"},
+     {"name": "preferred_labels", "label": "Titre"},
+     {"name": "nonpreferred_labels", "label": "Autres titres"},
+     {"name": "ca_entities", "label": "Auteurs, interprètes, réalisateurs, éditeurs"},
+     {"name": "objectProductionDate", "label": "Année de publication"},
+     {"name": "bib_collation", "label": "Support, durée, format"},
+     "bib_langue", "bib_ean", "bib_collection", "bib_note"]},
+   {"idno": "av_notes", "label": "Notes et liens", "bundles": ["note", "internal_notes", "description", "external_link"]},
+   {"idno": "av_medias", "label": "Médias", "bundles": ["ca_object_representations"]}
+  ]}
+ ]
+}

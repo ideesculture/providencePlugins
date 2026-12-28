@@ -165,8 +165,12 @@ class Readers {
 	}
 	# -------------------------------------------------------
 	/** What the desk should know before lending to a reader: texts, empty when nothing stands in the way */
-	public function warnings(int $user_id) : array {
-		if (!$this->tableExists() || !($reader = $this->get($user_id))) { return []; }
+	public function warnings(int $user_id, bool $tell_unregistered=false) : array {
+		if (!$this->tableExists()) { return []; }
+		if (!($reader = $this->get($user_id))) {
+			// the stock desk also finds the accounts of the staff: lending to one of them leaves the reader out of the file
+			return $tell_unregistered ? [IdC::_t('This account is not in the file of readers: it has no card, category nor subscription. Register the reader (Tools > Library > Readers) to follow his loans.')] : [];
+		}
 		$out = [];
 		if ((int)$reader['blocked']) { $out[] = (trim((string)$reader['block_reason']) !== '') ? IdC::_t('This reader is blocked: %1.', trim((string)$reader['block_reason'])) : IdC::_t('This reader is blocked.'); }
 		if (($until = (string)$reader['subscribed_until']) && ($until < date('Y-m-d'))) { $out[] = IdC::_t('The subscription of this reader ended on %1.', date('d/m/Y', strtotime($until))); }

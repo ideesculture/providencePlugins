@@ -125,3 +125,16 @@ Les catégories et le nombre de prêts simultanés de chacune se règlent par la
 Un lecteur qui n'a plus rien en cours peut être désinscrit : ses prêts passés sont remis au lecteur anonyme, sa fiche est supprimée et son compte fermé.
 
 Limite : un lecteur sans courriel reçoit une adresse technique en `@lecteur.invalid`, que le comptoir natif affiche à côté de son nom.
+
+## Documents sonores et vidéo
+
+Les types `audio` et `video` ont leur propre formulaire simplifié, « Audio et vidéo – simplifié » (`parametrage/audiovisuel.json`) : titre, responsabilités, année, support et durée, langue, EAN, collection, note. Le formulaire avancé de la bibliothèque leur reste ouvert pour le détail UNIMARC.
+
+Pour qu'il soit le formulaire proposé d'office, l'instance porte dans `app/conf/local/app.conf` :
+
+```
+ca_objects_audio_default_editor = audiovisuel_editor
+ca_objects_video_default_editor = audiovisuel_editor
+```
+
+Sans ces deux clés, CollectiveAccess propose le premier formulaire que la base lui rend, qui peut être l'avancé.

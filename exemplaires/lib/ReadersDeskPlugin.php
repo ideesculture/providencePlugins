@@ -16,7 +16,7 @@ class ReadersDeskPlugin extends AppControllerPlugin {
 			if (!($user_id = (int)$o_request->getParameter('user_id', pInteger))) { return; }
 			require_once($this->plugin_path.'/lib/Readers.php');
 			exemplairesPlugin::loadTranslations($this->plugin_path);
-			$warnings = (new Readers(exemplairesPlugin::settings($this->plugin_path)))->warnings($user_id);
+			$warnings = (new Readers(exemplairesPlugin::settings($this->plugin_path)))->warnings($user_id, true);
 			if (sizeof($warnings)) { (new NotificationManager($o_request))->addNotification(join(' ', $warnings), __NOTIFICATION_TYPE_WARNING__); }
 		} catch (Throwable $e) {
 			caLogEvent('ERR', 'exemplaires: '.$e->getMessage(), 'ReadersDeskPlugin::preDispatch');
