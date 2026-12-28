@@ -152,7 +152,7 @@ class deleteGuardDispatchPlugin extends AppControllerPlugin {
 			if ($settings['announce_children'] && !$o_request->getParameter('confirm', pInteger) && $t_record->isHierarchical()) {
 				$children = $t_record->getHierarchyIDs($id);
 				$count = is_array($children) ? sizeof(array_diff(array_map('intval', $children), [$id])) : 0;
-				if ($count > 0) { $o_notification->addNotification(IdC::_t('Deleting this record also deletes the %1 record(s) filed under it.', $count), __NOTIFICATION_TYPE_WARNING__); }
+				if ($count > 0) { $o_notification->addNotification(($count === 1) ? IdC::_t('Deleting this record also deletes the record filed under it.') : IdC::_t('Deleting this record also deletes the %1 records filed under it.', $count), __NOTIFICATION_TYPE_WARNING__); }
 			}
 		}
 	}
