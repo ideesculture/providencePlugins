@@ -17,7 +17,7 @@
 					"Outils",
 					"Catalogue"
 				],
-				"attend": "texte~Ajouter un livre"
+				"attend": "texte~Ajouter un catalogue"
 			}
 		},
 		{
@@ -35,10 +35,10 @@
 			}
 		},
 		{
-			"texte": "**Ajouter un livre** en commence un nouveau.",
+			"texte": "**Ajouter un catalogue** en commence un nouveau.",
 			"geste": {
 				"action": "montrer",
-				"cible": "texte~Ajouter un livre",
+				"cible": "texte~Ajouter un catalogue",
 				"garder": true
 			}
 		}

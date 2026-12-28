@@ -119,10 +119,10 @@ if ($vn_confirm_book) {
 				?>
 			</td>
 			<td class="actions">
-				<?php print caNavButton($this->request, __CA_NAV_ICON_EDIT__, IdC::_t('Edit the book settings'), '', '*', '*', 'Edit', array('book' => $vn_book_id), array(), array('dont_show_content' => true)); ?>
-				<?php print caNavButton($this->request, __CA_NAV_ICON_HIER__, IdC::_t('Sections'), '', 'bookCreator', 'Editor', 'BookSections', array('book' => $vn_book_id), array(), array('dont_show_content' => true)); ?>
-				<?php print caNavButton($this->request, __CA_NAV_ICON_DUPLICATE__, IdC::_t('Duplicate'), '', '*', '*', 'Duplicate', array_merge(array('book' => $vn_book_id), BookCsrf::param()), array(), array('dont_show_content' => true)); ?>
-				<?php print caNavButton($this->request, __CA_NAV_ICON_DELETE__, IdC::_t('Delete'), '', '*', '*', 'Delete', array('book' => $vn_book_id), array(), array('dont_show_content' => true)); ?>
+				<?php print caNavButton($this->request, __CA_NAV_ICON_EDIT__, IdC::_t('Edit the book settings'), '', '*', '*', 'Edit', array('book' => $vn_book_id), array('title' => IdC::_t('Edit the book settings')), array('dont_show_content' => true)); ?>
+				<?php print caNavButton($this->request, __CA_NAV_ICON_HIER__, IdC::_t('Sections'), '', 'bookCreator', 'Editor', 'BookSections', array('book' => $vn_book_id), array('title' => IdC::_t('Sections')), array('dont_show_content' => true)); ?>
+				<?php print caNavButton($this->request, __CA_NAV_ICON_DUPLICATE__, IdC::_t('Duplicate'), '', '*', '*', 'Duplicate', array_merge(array('book' => $vn_book_id), BookCsrf::param()), array('title' => IdC::_t('Duplicate')), array('dont_show_content' => true)); ?>
+				<?php print caNavButton($this->request, __CA_NAV_ICON_DELETE__, IdC::_t('Delete'), '', '*', '*', 'Delete', array('book' => $vn_book_id), array('title' => IdC::_t('Delete')), array('dont_show_content' => true)); ?>
 			</td>
 		</tr>
 		<?php } ?>
