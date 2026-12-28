@@ -31,7 +31,7 @@
 			"texte": "Chaque processus affiche le nombre de fiches qu'il suit.",
 			"geste": {
 				"action": "montrer",
-				"cible": "texte~Prêt sortant 5"
+				"cible": "texte~Prêt sortant"
 			}
 		},
 		{
