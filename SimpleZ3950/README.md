@@ -21,6 +21,15 @@ sudo apt install php-yaz
 sudo systemctl restart apache2     # ou php-fpm selon le setup
 ```
 
+Quand la distribution ne fournit pas ce paquet (Debian 13 avec PHP 8.4, constat du 26/12/2026), l'extension se compile par PECL :
+
+```bash
+sudo apt install libyaz-dev php8.4-dev
+sudo pecl install yaz
+echo "extension=yaz.so" | sudo tee /etc/php/8.4/mods-available/yaz.ini
+sudo phpenmod -v 8.4 yaz && sudo systemctl reload php8.4-fpm
+```
+
 Le plugin affiche un message d'erreur explicite si `yaz_connect()` n'est pas disponible.
 
 ## Configuration
@@ -84,6 +93,12 @@ Si plusieurs occurrences du même tag existent dans la notice (ex. plusieurs `70
 
 Pour les entités liées : si le sous-champ `$3` est présent dans le datafield (PPN d'autorité SUDOC typiquement), il est utilisé comme `idno` de l'entité (préfixé `ppn:`) et permet la dédup d'un import à l'autre. Sinon, la dédup se fait sur le label préféré exact (`displayname`). Le type d'entité (`ind` / `org`) doit correspondre à un `idno` de la liste `entity_types` du profil. Le `rel_code` doit correspondre à un code de la liste `entity_object_relationship_types`.
 
+#### Profil Musées de France
+
+`conf/SimpleZ3950.museesDeFrance.conf` est une configuration complète pour ce profil : livre (`book`), zones UNIMARC 001 à 801 rangées dans les champs `bib_*` du profil (titre et mentions de responsabilité, édition, adresse, collation, collection, notes 3XX typées, classification, origine de la notice), personnes, collectivités et familles liées comme entités avec le type de relation tiré du code de fonction `$4` (`resp_auteur`, `resp_traducteur`…) et le rang de responsabilité (7x0, 7x1, 7x2) porté par la relation. La copier dans `conf/local/SimpleZ3950.conf`.
+
+Une cible absente de la base, une valeur refusée (une date illisible, par exemple) ou un type de relation inconnu ne font pas échouer l'import : la fiche est créée et ce qui n'a pas été repris est listé au compte rendu.
+
 ### Mapping legacy (caUtils)
 
 Si la clé `mappings` n'est **pas** définie dans la conf, le plugin retombe sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable :
@@ -128,7 +143,7 @@ Une entrée **Z39.50** apparaît dans le menu **Import** du back-office. Recherc
 
 ## Permissions
 
-Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Vérifiée actuellement par le menu (le `hookRenderMenuBar` la teste implicitement) ; le contrôleur ne refuse pas l'accès direct par URL — à durcir si nécessaire.
+Action de rôle : `can_use_simple_z3950_plugin`. À accorder via *Manage → Access control → Roles* aux utilisateurs autorisés. Depuis décembre 2026 elle est vérifiée dans le menu (l'entrée n'apparaît pas sans elle) et dans le contrôleur (recherche et import refusés sans elle) : la donner aux rôles concernés **avant** de mettre le plugin à jour, sans quoi leurs utilisateurs perdent la fonction.
 
 ## Sécurité
 
@@ -139,3 +154,38 @@ Une copie plus ancienne du greffon, ou modifiée sur place, se corrige sans la r
 ## Hooks utilisés
 
 `hookRenderMenuBar` — ajoute l'entrée "Z39.50" au menu **Import**.
+
+## Recherche par SRU
+
+Menu **Importer > SRU** : le plugin interroge par HTTP le service SRU (Search/Retrieve via URL) d'un
+catalogue, affiche les dix premières notices, et envoie celles qui sont cochées au même import que la
+recherche Z39.50. L'extension PHP Yaz n'est pas nécessaire pour cette voie.
+
+- Les notices reviennent en MARC XML (MARCXML, MarcXchange…), quel que soit l'espace de noms ; le plugin les
+  réécrit en MARC ISO 2709 dans `app/tmp`, avec leur format dans le nom du fichier (`z3950_sru-marc21-…`).
+- L'import applique la correspondance du format : `mappings.unimarc` ou `mappings.marc21`. Pour le MARC 21,
+  les codes de fonction et les rangs de responsabilité se lisent dans `function_relations_marc21` et
+  `responsibility_ranks_marc21` (100 et 110 : principale ; 700 et 710 : secondaire).
+- En MARC 21, le signe de ponctuation ISBD qui termine un sous-champ (« Titre / », « Paris : ») est retiré.
+
+Catalogues déclarés (clé `sru_servers`), tous interrogés avec succès le 27/12/2026 :
+
+| Catalogue | Pays | Format |
+|---|---|---|
+| BnF, catalogue général | France | UNIMARC |
+| Sudoc | France | UNIMARC |
+| UniCat, catalogue collectif | Belgique | MARC 21 |
+| Deutsche Nationalbibliothek | Allemagne | MARC 21 |
+| Biblioteca Nacional de España | Espagne | MARC 21 |
+| swisscovery | Suisse | MARC 21 |
+| Österreichische Nationalbibliothek | Autriche | MARC 21 |
+| Libris, Kungliga biblioteket | Suède | MARC 21 |
+| Melinda, Kansalliskirjasto | Finlande | MARC 21 |
+| Nasjonalbiblioteket, réseau BIBSYS | Norvège | MARC 21 |
+
+Pour chaque catalogue : `url`, `version`, `schema` (schéma de notice demandé), `format` (`unimarc` ou
+`marc21`), `preview` (ligne affichée pour une notice) et `indexes`, la requête CQL de chaque index proposé
+(`isbn`, `title`, `author`, `any`), où `{q}` tient la place des mots saisis, mis entre guillemets.
+
+Un fichier `conf/local/SimpleZ3950.conf` remplace le fichier livré en entier : il doit reprendre
+`sru_servers` et `mappings.marc21` pour que la recherche SRU y soit proposée.
