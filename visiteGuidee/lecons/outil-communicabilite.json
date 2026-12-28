@@ -18,7 +18,7 @@
 					"Archives",
 					"Communicabilité"
 				],
-				"attend": "nom:q"
+				"attend": "css:#acTable_to_publish"
 			}
 		},
 		{
@@ -29,29 +29,27 @@
 			}
 		},
 		{
-			"texte": "Sur un gros volume, on **filtre** par le début d'une cote.",
+			"texte": "Sur un gros volume, on **filtre** une colonne par la case placée sous son intitulé : ici une partie de la cote.",
 			"geste": {
 				"action": "saisir",
-				"cible": "nom:q",
-				"valeur": "VOL-F001-1-3",
+				"cible": "nom:f_to_publish_idno",
+				"valeur": "F001-1-3",
 				"loupe": true
 			}
 		},
 		{
-			"texte": "Et par **niveau** de description : ici les dossiers.",
+			"texte": "Même geste sur le **niveau** de description : la liste se resserre à mesure de la frappe, sans recharger l'écran.",
 			"geste": {
-				"action": "choisir",
-				"cible": "nom:level",
+				"action": "saisir",
+				"cible": "nom:f_to_publish_level",
 				"valeur": "Dossier"
 			}
 		},
 		{
-			"texte": "**Filtrer** resserre les trois listes.",
+			"texte": "Un clic sur un intitulé de colonne **trie** la liste ; les pages se feuillettent au bas du tableau.",
 			"geste": {
 				"action": "cliquer",
-				"cible": "bouton:Filtrer",
-				"navigue": true,
-				"attend": "css:#ac_to_publish"
+				"cible": "css:#acTable_to_publish thead th:nth-child(2) .acColTitle"
 			}
 		},
 		{
