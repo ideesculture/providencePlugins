@@ -164,6 +164,8 @@ class Consultation {
 	public function create(int $reader_id, array $object_ids, ?int $planned_on, string $notes, int $agent_id) : int {
 		$t_user = new ca_users($reader_id);
 		if (!$t_user->getPrimaryKey()) { throw new Exception(IdC::_t('Unknown reader.')); }
+		// a reader whose account was closed or disabled is no longer served
+		if (((int)$t_user->get('userclass') === 255) || !(int)$t_user->get('active')) { throw new Exception(IdC::_t('The account of this reader is closed or disabled: no document can be requested for it.')); }
 		$uuid = caGenerateGUID(); $count = 0;
 		foreach (array_unique(array_map('intval', $object_ids)) as $object_id) {
 			if (!$this->document($object_id)) { continue; }

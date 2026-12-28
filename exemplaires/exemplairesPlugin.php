@@ -283,13 +283,14 @@ class exemplairesPlugin extends BaseApplicationPlugin {
 	}
 	# -------------------------------------------------------
 	/**
-	 * The desk is told, when it opens the loans of a reader, what stands in the way: reader blocked, subscription
-	 * ended, limit of loans reached. Registered once the application controller exists (see batchGuard).
+	 * The lending desk refuses an account that was closed or disabled, and is told, when it opens the loans of a
+	 * reader, what stands in the way: reader blocked, subscription ended, limit of loans reached. Registered once
+	 * the application controller exists (see batchGuard).
 	 */
 	public function hookAddDomainSecurityPolicy($pa_params=null) {
 		static $registered = false;
 		$settings = self::settings($this->ops_plugin_path);
-		if (!$registered && (php_sapi_name() !== 'cli') && $settings['enabled'] && $settings['reader_warn_at_checkout'] && class_exists('AppController', false) && AppController::instanceExists()) {
+		if (!$registered && (php_sapi_name() !== 'cli') && $settings['enabled'] && class_exists('AppController', false) && AppController::instanceExists()) {
 			$registered = true;
 			require_once(__CA_LIB_DIR__.'/Controller/AppController/AppControllerPlugin.php');
 			require_once($this->ops_plugin_path.'/lib/ReadersDeskPlugin.php');
