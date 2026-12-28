@@ -283,7 +283,7 @@
 			}
 
 			//var_dump($result);die();
-			$this->redirect("/gestion/index.php/simpleList/Editor/Thesaurus/page/".$page);
+			$this->redirect(__CA_URL_ROOT__."/index.php/simpleList/Editor/Thesaurus/page/".$page);
 		}
  		public function Export() {
 	 		//error_reporting(E_ALL);
@@ -337,7 +337,7 @@
 			print json_encode(
 				[
 					"message"=>"Le fichier PDF est en cours de création",
-					"URL"=>"/gestion/app/plugins/archives/temp/".$id.".pdf"
+					"URL"=>__CA_URL_ROOT__."/app/plugins/archives/temp/".$id.".pdf"
 				]	
 			);
 

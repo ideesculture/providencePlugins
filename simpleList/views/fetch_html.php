@@ -18,11 +18,11 @@ if(!$parent) {
 
 foreach($items as $key=>$item) {
 	if($item["children"]) {
-		print "<i class='caIcon fa fa-plus-circle editIcon plusIcon".$item["item_id"]."' onClick='fillChildren(\"".$list_code."\",".$item["item_id"].",\"".$facet."\")'></i> <a href='/gestion/index.php/administrate/setup/list_item_editor/ListItemEditor/Edit/item_id/".$item["item_id"]."'><i class='caIcon fa fa-file editIcon'></i></a> ".$item["name_singular"].( $facet ? " <i class='caIcon fa fa-search editIcon' onClick=\"jumpToObjectBrowse('".$facet."', ".$item["item_id"].")\"></i>" : "")."
+		print "<i class='caIcon fa fa-plus-circle editIcon plusIcon".$item["item_id"]."' onClick='fillChildren(\"".$list_code."\",".$item["item_id"].",\"".$facet."\")'></i> <a href='".__CA_URL_ROOT__."/index.php/administrate/setup/list_item_editor/ListItemEditor/Edit/item_id/".$item["item_id"]."'><i class='caIcon fa fa-file editIcon'></i></a> ".$item["name_singular"].( $facet ? " <i class='caIcon fa fa-search editIcon' onClick=\"jumpToObjectBrowse('".$facet."', ".$item["item_id"].")\"></i>" : "")."
 	<div id='displayZone".$item["item_id"]."' style='padding-left:30px'></div>
 	\n";
 	} else {
-		print "<i class='caIcon fa fa-circle editIcon plusIcon".$item["item_id"]."'></i> <a href='/gestion/index.php/administrate/setup/list_item_editor/ListItemEditor/Edit/item_id/".$item["item_id"]."'><i class='caIcon fa fa-file editIcon'></i></a> ".$item["name_singular"].( $facet ? " <i class='caIcon fa fa-search editIcon' onClick=\"jumpToObjectBrowse('".$facet."', ".$item["item_id"].")\"></i>" : "")."
+		print "<i class='caIcon fa fa-circle editIcon plusIcon".$item["item_id"]."'></i> <a href='".__CA_URL_ROOT__."/index.php/administrate/setup/list_item_editor/ListItemEditor/Edit/item_id/".$item["item_id"]."'><i class='caIcon fa fa-file editIcon'></i></a> ".$item["name_singular"].( $facet ? " <i class='caIcon fa fa-search editIcon' onClick=\"jumpToObjectBrowse('".$facet."', ".$item["item_id"].")\"></i>" : "")."
 	<div id='displayZone".$item["item_id"]."' style='padding-left:30px'></div>
 	\n";
 	}

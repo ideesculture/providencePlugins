@@ -50,7 +50,7 @@ $html = '
 
 foreach ($contributions as $row) {
     $html .= '<tr>
-                <td><a href="/gestion/index.php/administrate/access/Users/Edit/user_id/' . $row['user_id'] . '">' . $row['user_name_display'] . '</a></td>
+                <td><a href="' . __CA_URL_ROOT__ . '/index.php/administrate/access/Users/Edit/user_id/' . $row['user_id'] . '">' . $row['user_name_display'] . '</a></td>
                 <td>
                     <table>
                         <tbody>';

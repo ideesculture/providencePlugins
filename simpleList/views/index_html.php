@@ -13,7 +13,7 @@ foreach($lists as $list) {
 	//var_dump($list);die();
 	if($list["list_code"]):
 	?>
-		<p><a href="/gestion/index.php/administrate/setup/list_editor/ListEditor/Edit/list_id/<?= $list["list_id"]; ?>" class="list-button"><i class="caIcon fa fa-file editIcon fa-2x"></i></a>
+		<p><a href="<?= __CA_URL_ROOT__; ?>/index.php/administrate/setup/list_editor/ListEditor/Edit/list_id/<?= $list["list_id"]; ?>" class="list-button"><i class="caIcon fa fa-file editIcon fa-2x"></i></a>
 	<?php
 	print $list["name"]."<br/>\n";
 	?>
