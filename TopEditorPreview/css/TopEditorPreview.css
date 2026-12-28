@@ -1,0 +1,25 @@
+/* Summary of the record at the top of its editor */
+#topEditorPreview {
+	background-color: #f5f5f5; padding: 10px; border-bottom: 1px solid #e5e5e5; font-size: 14px; color: #333;
+	margin-bottom: 20px;
+	columns: 2;
+}
+#topEditorPreview .field {
+	font-weight: bold;
+	font-family: "helvetica", sans-serif;
+	display: block;
+	margin-top: 4px;
+	break-after: avoid;
+}
+#topEditorPreview .value {
+	display: block;
+	padding: 3px 0;
+	line-height: 18px;
+	max-height: 18px;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	white-space: nowrap;
+	break-inside: avoid;
+}
+/* one column on narrow screens */
+@media (max-width: 900px) { #topEditorPreview { columns: 1; } }
