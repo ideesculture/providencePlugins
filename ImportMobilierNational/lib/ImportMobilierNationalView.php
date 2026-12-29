@@ -10,7 +10,7 @@ class ImportMobilierNationalView {
 			.imnPage h1 { font-size: 20px; margin: 4px 0 12px 0; }
 			.imnPage h2 { font-size: 15px; margin: 18px 0 6px 0; }
 			.imnPage table { border-collapse: collapse; margin: 6px 0 14px 0; width: 100%; }
-			.imnPage th, .imnPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+			.imnPage th, .imnPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 			.imnPage th { background: #f2f2f2; font-weight: 600; }
 			.imnMessage { padding: 8px 10px; margin: 10px 0; border: 1px solid #ccc; border-left-width: 4px; background: #fafafa; }
 			.imnError { border-color: #b3261e; background: #fbeaea; }

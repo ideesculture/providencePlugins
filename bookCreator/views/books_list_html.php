@@ -155,6 +155,24 @@ if ($vn_confirm_book) {
 	.bookCreatorList td.actions {
 		white-space: nowrap;
 	}
+	/* tablet: the buttons go on two lines, the table fits the page */
+	@media (max-width: 900px) {
+		.bookCreatorList th,
+		.bookCreatorList td {
+			padding: 6px 5px;
+		}
+		.bookCreatorList td.actions {
+			white-space: normal;
+			min-width: 70px;
+		}
+	}
+	/* phone: title, format, date and buttons only */
+	@media (max-width: 500px) {
+		.bookCreatorList th:nth-child(n+3):nth-child(-n+5),
+		.bookCreatorList td:nth-child(n+3):nth-child(-n+5) {
+			display: none;
+		}
+	}
 	.bookCreatorList small.idno {
 		color: #808080;
 	}

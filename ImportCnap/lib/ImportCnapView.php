@@ -10,7 +10,7 @@ class ImportCnapView {
 			.icnPage h1 { font-size: 20px; margin: 4px 0 12px 0; }
 			.icnPage h2 { font-size: 15px; margin: 18px 0 6px 0; }
 			.icnPage table { border-collapse: collapse; margin: 6px 0 14px 0; width: 100%; }
-			.icnPage th, .icnPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+			.icnPage th, .icnPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 			.icnPage th { background: #f2f2f2; font-weight: 600; }
 			.icnMessage { padding: 8px 10px; margin: 10px 0; border: 1px solid #ccc; border-left-width: 4px; background: #fafafa; }
 			.icnError { border-color: #b3261e; background: #fbeaea; }

@@ -71,3 +71,9 @@
 
 .tvPage .tvTable td.tvActions { text-align: right; white-space: nowrap; }
 .tvPage .tvTable td.tvActions .tvEdit { margin-left: 10px; vertical-align: middle; }
+
+/* Tablet: the table fits the page */
+@media (max-width: 900px) {
+	.tvPage .tvTable th, .tvPage .tvTable td { padding: 6px 5px; }
+	.tvPage .tvActions, .tvPage .tvTable td.tvActions { white-space: normal; }
+}

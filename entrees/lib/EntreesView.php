@@ -12,7 +12,7 @@ class EntreesView {
 			.enMuted { color: #555; }
 			.enScroll { overflow-x: auto; }
 			.enPage table { border-collapse: collapse; width: 100%; margin: 8px 0 14px 0; }
-			.enPage th, .enPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+			.enPage th, .enPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 			.enPage th { background: #f2f2f2; }
 			.enPage td.enNumber, .enPage th.enNumber { text-align: right; white-space: nowrap; }
 			.enFlag { display: inline-block; padding: 0 6px; border-radius: 3px; background: #fff6e0; border: 1px solid #a15c00; color: #6b3d00; font-size: 11px; white-space: nowrap; }

@@ -98,4 +98,7 @@ foreach($lists as $list) {
 		width:957px;
 		border-left:2px solid #DDDDDD;
 	}
+	@media (max-width: 1001px) {
+		#mainContent { width:auto; border-left:0; }
+	}
 </style>

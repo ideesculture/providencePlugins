@@ -30,7 +30,7 @@ class OccupationView {
 			a.ocButton, a.ocButton:link, a.ocButton:visited, a.ocButton:hover, a.ocButton:focus { color: #fff; text-decoration: none; }
 			.ocButton:hover, .ocButton:focus { background: #14545d; color: #fff; }
 			.ocPage table { border-collapse: collapse; width: 100%; margin: 6px 0 14px 0; }
-			.ocPage th, .ocPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+			.ocPage th, .ocPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 			.ocPage th { background: #f2f2f2; }
 			.ocPage td.ocNumber, .ocPage th.ocNumber { text-align: right; white-space: nowrap; }
 			.ocScroll { overflow-x: auto; }

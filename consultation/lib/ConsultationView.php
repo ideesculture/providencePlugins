@@ -12,7 +12,7 @@ class ConsultationView {
 			.csMuted { color: #555; }
 			.csScroll { overflow-x: auto; }
 			.csPage table { border-collapse: collapse; width: 100%; margin: 8px 0 14px 0; }
-			.csPage th, .csPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+			.csPage th, .csPage td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 			.csPage th { background: #f2f2f2; }
 			.csPage td.csDate { white-space: nowrap; overflow-wrap: normal; }
 			.csPage td.csActions { white-space: nowrap; text-align: right; }
@@ -36,6 +36,7 @@ class ConsultationView {
 			.csPicked { margin-top: 4px; color: #17525b; font-weight: bold; }
 			.csNav { margin: 0 0 4px 0; }
 			.csNav a { margin-right: 14px; }
+			@media (max-width: 900px) { .csPage td.csActions { white-space: normal; } }
 			.csPager { margin: 10px 0; }
 			.csPager a, .csPager span { margin-right: 10px; }
 		</style>";
