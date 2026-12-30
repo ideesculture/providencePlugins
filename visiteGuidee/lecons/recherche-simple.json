@@ -1,6 +1,6 @@
 {
 	"titre": "La recherche simple : troncature et opérateurs",
-	"resume": "Chercher un mot, tronquer avec l'astérisque, combiner avec AND, OR et NOT, chercher une expression exacte.",
+	"resume": "Chercher un mot, tronquer avec l'astérisque, combiner avec AND, OR et AND NOT, chercher une expression exacte.",
 	"metier": "Tous métiers",
 	"groupe": "recherche",
 	"rang": 10,
@@ -17,10 +17,10 @@
 		{ "texte": "On relance.", "geste": { "action": "valider", "cible": "css:#BasicSearchInput", "attend": "texte~Résultat :" } },
 		{ "texte": "**OR** : l'un ou l'autre mot. La liste s'élargit.", "geste": { "action": "saisir", "cible": "css:#BasicSearchInput", "valeur": "pichet OR paysage", "loupe": true } },
 		{ "texte": "On relance.", "geste": { "action": "valider", "cible": "css:#BasicSearchInput", "attend": "texte~Résultat :" } },
-		{ "texte": "**NOT** écarte un mot : les paysages, sauf ceux de la dame.", "geste": { "action": "saisir", "cible": "css:#BasicSearchInput", "valeur": "paysage NOT dame", "loupe": true } },
-		{ "texte": "On relance.", "geste": { "action": "valider", "cible": "css:#BasicSearchInput", "attend": "css:#BasicSearchInput" } },
+		{ "texte": "**AND NOT** écarte un mot : les paysages, sauf ceux de la dame.", "geste": { "action": "saisir", "cible": "css:#BasicSearchInput", "valeur": "paysage AND NOT dame", "loupe": true } },
+		{ "texte": "On relance.", "geste": { "action": "valider", "cible": "css:#BasicSearchInput", "attend": "texte~Résultat :" } },
 		{ "texte": "Les **guillemets** cherchent l'expression exacte, mots dans cet ordre.", "geste": { "action": "saisir", "cible": "css:#BasicSearchInput", "valeur": "\"dame imaginaire\"", "loupe": true } },
 		{ "texte": "On relance : seules restent les notices où les deux mots se suivent.", "geste": { "action": "valider", "cible": "css:#BasicSearchInput", "attend": "texte~Résultat :" } },
-		{ "texte": "Astérisque, AND, OR, NOT et guillemets se combinent. Ils valent pour toutes les recherches simples de l'application." }
+		{ "texte": "Astérisque, AND, OR, AND NOT et guillemets se combinent. Ils valent pour toutes les recherches simples de l'application." }
 	]
 }
