@@ -61,7 +61,7 @@ Une leçon est un fichier `lecons/<code>.json`. Le moteur connaît des gestes ; 
 | `valider` | `cible`, `attend` | touche Entrée dans un champ : son formulaire est envoyé |
 | `choisir` | `cible`, `valeur` | liste déroulante : une fausse liste est dessinée, puis la valeur est posée |
 | `lier` | `bloc`, `lettres`, `choix`, `type` | relation d'une fiche : frappe, attente des propositions, choix, type de relation |
-| `proposer` | `cible`, `lettres`, `choix` | champ à propositions hors d'une fiche (lecteur au comptoir) |
+| `proposer` | `cible`, `lettres`, `choix` | champ à propositions hors d'une fiche (lecteur à la banque de prêt) |
 | `cocher` | `cible` | coche une case |
 | `media` | `bloc`, `fichier`, `vignette` | glisse une image du plugin (`assets/img/`) sur la zone des médias |
 | `enregistrer` | | clique « Enregistrer », attend la page et le message |

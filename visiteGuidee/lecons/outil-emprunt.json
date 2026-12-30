@@ -1,13 +1,13 @@
 {
 	"titre": "Emprunt",
-	"resume": "Au comptoir : retrouver le lecteur par sa carte et lui prêter un exemplaire.",
+	"resume": "À la banque de prêt : retrouver le lecteur par sa carte et lui prêter un exemplaire.",
 	"metier": "Bibliothécaire",
 	"groupe": "outils",
 	"rang": 100,
 	"depart": "Dashboard/Index",
 	"etapes": [
 		{
-			"texte": "Au comptoir de prêt, tout part du **lecteur**, puis de l'**exemplaire**."
+			"texte": "À la **banque de prêt**, tout part du **lecteur**, puis de l'**exemplaire**."
 		},
 		{
 			"texte": "L'écran s'ouvre par **Outils**, puis **Bibliothèque**.",

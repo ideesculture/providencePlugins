@@ -118,13 +118,13 @@ Le livre ancien reçoit aussi tous les champs bibliographiques du livre. Les éc
 
 Outils > Bibliothèque > Lecteurs (droit `can_manage_readers`).
 
-Un lecteur est un compte public de CollectiveAccess, actif, sans accès à l'application de gestion : le comptoir de prêt natif et la salle de lecture le trouvent tels quels, et le compte pourra servir sur le site public. Son numéro de carte est l'identifiant du compte, ce qui permet de le retrouver au comptoir par sa carte comme par son nom. Sa catégorie, sa date d'inscription, la fin de son abonnement, son blocage et une note sont tenus dans la table `idc_lecteurs` du plugin, créée à la première ouverture de l'écran.
+Un lecteur est un compte public de CollectiveAccess, actif, sans accès à l'application de gestion : la banque de prêt native et la salle de lecture le trouvent tels quels, et le compte pourra servir sur le site public. Son numéro de carte est l'identifiant du compte, ce qui permet de le retrouver à la banque de prêt par sa carte comme par son nom. Sa catégorie, sa date d'inscription, la fin de son abonnement, son blocage et une note sont tenus dans la table `idc_lecteurs` du plugin, créée à la première ouverture de l'écran.
 
-Les catégories et le nombre de prêts simultanés de chacune se règlent par la clé `reader_categories`. Quand le comptoir ouvre les prêts d'un lecteur bloqué, dont l'abonnement est échu ou qui a atteint le quota de sa catégorie, un avertissement s'affiche ; le prêt n'est jamais refusé (`reader_warn_at_checkout`). La salle de lecture n'applique pas ces contrôles.
+Les catégories et le nombre de prêts simultanés de chacune se règlent par la clé `reader_categories`. Quand la banque de prêt ouvre les prêts d'un lecteur bloqué, dont l'abonnement est échu ou qui a atteint le quota de sa catégorie, un avertissement s'affiche ; le prêt n'est jamais refusé (`reader_warn_at_checkout`). La salle de lecture n'applique pas ces contrôles.
 
 Un lecteur qui n'a plus rien en cours peut être désinscrit : ses prêts passés sont remis au lecteur anonyme, sa fiche est supprimée et son compte fermé.
 
-Limite : un lecteur sans courriel reçoit une adresse technique en `@lecteur.invalid`, que le comptoir natif affiche à côté de son nom.
+Limite : un lecteur sans courriel reçoit une adresse technique en `@lecteur.invalid`, que la banque de prêt native affiche à côté de son nom.
 
 ## Documents sonores et vidéo
 

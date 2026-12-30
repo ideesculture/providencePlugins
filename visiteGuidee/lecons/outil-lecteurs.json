@@ -56,7 +56,7 @@
 			}
 		},
 		{
-			"texte": "Les alertes en rouge sont celles que le comptoir verra au moment de prêter.",
+			"texte": "Les alertes en rouge sont celles qui s'afficheront à la **banque de prêt**.",
 			"geste": {
 				"action": "montrer",
 				"cible": "css:.exAlert"
@@ -70,7 +70,7 @@
 			}
 		},
 		{
-			"texte": "Le **blocage** et son motif avertissent le comptoir, sans interdire le prêt.",
+			"texte": "Le **blocage** et son motif avertissent la **banque de prêt**, sans interdire le prêt.",
 			"geste": {
 				"action": "montrer",
 				"cible": "nom:block_reason"

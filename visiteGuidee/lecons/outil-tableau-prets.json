@@ -7,7 +7,7 @@
 	"depart": "Dashboard/Index",
 	"etapes": [
 		{
-			"texte": "Le **tableau de bord des prêts** donne l'activité du comptoir sur une période."
+			"texte": "Le **tableau de bord des prêts** donne l'activité de la banque de prêt sur une période."
 		},
 		{
 			"texte": "Il s'ouvre par **Outils**, puis **Bibliothèque**.",
