@@ -1,0 +1,79 @@
+.tvPage { padding: 10px 20px 40px 20px; }
+.tvPage h1 { font-size: 20px; margin: 0 0 6px 0; }
+.tvPage .tvTotal { display: inline-block; background: #1b6f7a; color: #fff; border-radius: 12px; font-size: 13px; padding: 1px 10px; vertical-align: middle; }
+.tvPage .tvMuted { color: #666; font-size: 12px; }
+.tvPage .tvCrumb { font-size: 12px; margin-bottom: 8px; }
+.tvPage .tvTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.tvPage .tvTile { display: flex; flex-direction: column; gap: 4px; border: 1px solid #cfd3d8; border-left: 5px solid #1b6f7a; border-radius: 4px; padding: 12px; text-decoration: none; color: #222; background: #fff; }
+.tvPage .tvTile:hover { background: #f3f8f9; }
+.tvPage .tvTileLate { border-left-color: #b3261e; }
+.tvPage .tvCount { font-size: 30px; font-weight: bold; line-height: 1; }
+.tvPage .tvLabel { font-weight: bold; font-size: 14px; }
+.tvPage .tvComment { font-size: 12px; color: #555; }
+.tvPage .tvLate { align-self: flex-start; background: #b3261e; color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 8px; }
+.tvPage .tvBar { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+.tvPage .tvButton { display: inline-block; border-radius: 3px; background: #1b6f7a; color: #fff; padding: 7px 12px; font-size: 12px; text-decoration: none; }
+.tvPage .tvTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tvPage .tvTable th { text-align: left; font-size: 12px; color: #555; border-bottom: 2px solid #ccc; padding: 6px 8px; }
+.tvPage .tvTable td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; vertical-align: top; }
+.tvPage .tvNum { text-align: right; white-space: nowrap; }
+.tvPage .tvRowLate td { background: #fdecea; }
+.tvPage .tvActions { white-space: nowrap; font-size: 12px; text-align: right; }
+.tvPage .tvEmpty { color: #777; font-style: italic; }
+.tvPage .tvCalHead { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px 0; }
+.tvPage .tvCalHead h1 { margin: 0; min-width: 190px; text-align: center; }
+.tvPage .tvCalToday { font-size: 12px; margin-left: 8px; }
+.tvPage .tvLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin-bottom: 10px; }
+.tvPage .tvLegend a { color: #333; text-decoration: none; }
+.tvPage .tvLegend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.tvPage .tvCal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid #d5d9dd; border-top: 1px solid #d5d9dd; }
+.tvPage .tvCalDayName { font-size: 11px; color: #555; text-align: center; padding: 4px 0; border-right: 1px solid #d5d9dd; border-bottom: 1px solid #d5d9dd; background: #f4f5f6; }
+.tvPage .tvCalCell { min-height: 86px; border-right: 1px solid #d5d9dd; border-bottom: 1px solid #d5d9dd; padding: 3px; }
+.tvPage .tvCalOut { background: #fafafa; }
+.tvPage .tvCalNow { background: #eef7f8; }
+.tvPage .tvCalNum { font-size: 11px; color: #666; text-align: right; }
+.tvPage .tvCalItem { display: block; font-size: 11px; line-height: 1.25; margin: 2px 0; padding: 2px 4px; border-left: 4px solid #1b6f7a; background: #f3f3f3; color: #222; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvPage .tvCalLate { background: #fdecea; }
+
+/* calendar: the four shapes */
+.tvPage .tvCalHead h1 { min-width: 260px; }
+.tvPage .tvCalModes { margin-left: auto; display: inline-flex; border: 1px solid #1b6f7a; border-radius: 4px; overflow: hidden; }
+.tvPage .tvCalModes a { padding: 5px 12px; font-size: 12px; color: #1b6f7a; text-decoration: none; background: #fff; border-right: 1px solid #1b6f7a; }
+.tvPage .tvCalModes a:last-child { border-right: 0; }
+.tvPage .tvCalModes a.tvOn { background: #1b6f7a; color: #fff; }
+.tvPage .tvCalWeek .tvCalCell { min-height: 320px; }
+.tvPage .tvCalWeekDay { font-size: 12px; font-weight: bold; color: #333; padding: 3px 2px 6px 2px; border-bottom: 1px solid #e3e6e8; margin-bottom: 4px; }
+.tvPage .tvCalItemFull { white-space: normal; padding: 4px 6px; }
+.tvPage .tvCalItemFull b { display: block; font-size: 10px; color: #555; font-weight: normal; text-transform: uppercase; letter-spacing: .02em; }
+.tvPage .tvCalItemFull small { display: block; color: #666; }
+.tvPage .tvCalList .tvCalListDay th { text-align: left; background: #f4f5f6; padding: 6px 8px; font-size: 12px; }
+.tvPage .tvCalList .tvCalListDay.tvCalNow th { background: #dcf0f2; }
+.tvPage .tvCalList td:first-child { width: 230px; white-space: nowrap; }
+.tvPage .tvDot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.tvPage .tvEmpty { color: #666; margin: 16px 0; }
+.tvPage .tvYear { margin-top: 6px; }
+.tvPage .tvYearRow { display: grid; grid-template-columns: 96px repeat(31, minmax(14px, 1fr)); gap: 3px; margin-bottom: 7px; align-items: center; }
+.tvPage .tvYearMonth { font-size: 12px; color: #333; text-decoration: none; }
+.tvPage a.tvYearMonth:hover { text-decoration: underline; }
+.tvPage .tvYearNum { font-size: 10px; color: #777; text-align: center; }
+.tvPage .tvYearCell { display: block; height: 22px; border-radius: 3px; background: #eceff1; font-size: 10px; line-height: 22px; text-align: center; color: #fff; text-decoration: none; box-sizing: border-box; }
+.tvPage .tvYearWeekend { background: #c5ccd1; }
+/* thin light grey frame around each week (Monday to Sunday): drawn by the cells, across the gaps between them */
+.tvPage .tvYearWeek { position: relative; }
+.tvPage .tvYearWeek::before { content: ""; position: absolute; top: -3px; bottom: -3px; left: -3px; right: 0; border-top: 1px solid #c9ced2; border-bottom: 1px solid #c9ced2; pointer-events: none; }
+.tvPage .tvYearWeekStart::before { left: -2px; border-left: 1px solid #c9ced2; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.tvPage .tvYearWeekEnd::before { right: -2px; border-right: 1px solid #c9ced2; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.tvPage .tvYearNone { background: transparent; }
+.tvPage .tvYearFull { cursor: pointer; }
+.tvPage .tvYearLate { box-shadow: inset 0 0 0 2px #c62828; }
+.tvPage .tvYearNow { outline: 2px solid #111; outline-offset: 1px; }
+.tvPage .tvYearHelp { color: #666; font-size: 12px; margin-top: 10px; max-width: 760px; }
+
+.tvPage .tvTable td.tvActions { text-align: right; white-space: nowrap; }
+.tvPage .tvTable td.tvActions .tvEdit { margin-left: 10px; vertical-align: middle; }
+
+/* Tablet: the table fits the page */
+@media (max-width: 900px) {
+	.tvPage .tvTable th, .tvPage .tvTable td { padding: 6px 5px; }
+	.tvPage .tvActions, .tvPage .tvTable td.tvActions { white-space: normal; }
+}

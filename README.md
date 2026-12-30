@@ -34,6 +34,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | <img src="documentation/icons/frenchrevolutionary.png" alt="" width="64" /> | **[frenchRevolutionaryCalendar](frenchRevolutionaryCalendar/README.md)** | Saisie des dates dans le calendrier républicain (`15 vendemiaire an V`, mois sans accent), converties automatiquement en dates grégoriennes. |
 | <img src="documentation/icons/simplelist.svg" alt="" width="64" /> | **[simpleList](simpleList/README.md)** | Éditeur léger de listes et vocabulaires : plusieurs listes en arbre sur une même page, et ajout de valeurs en masse. |
 | <img src="documentation/icons/bookcovers.svg" alt="" width="64" /> | **[bookCovers](bookCovers/README.md)** | Couverture du livre affichée dans l'inspecteur de la notice, retrouvée par son ISBN sur OpenLibrary puis Google Books. |
+| | **[relationTable](relationTable/README.md)** | Relations d'une fiche présentées en tableau : fiche liée, type et champs de la relation sur une même ligne, enregistrés aussitôt. S'utilise avec le thème `ideesculture` de notre version de Providence, sans lequel il n'a pas d'effet visible. |
 
 ## Recherche
 
@@ -50,6 +51,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | <img src="documentation/icons/bookcreator.svg" alt="" width="64" /> | **[bookCreator](bookCreator/README.md)** | Fabrication de livres imprimés (catalogues raisonnés, livrets d'exposition) : textes en Markdown, œuvres tirées des ensembles, PDF prêt pour l'imprimeur. |
 | <img src="documentTemplates/assets/img/icon.png" alt="" width="64" /> | **[documentTemplates](documentTemplates/README.md)** | Documents Word et PDF (convention de prêt, liste d'œuvres, dossier de constats…) produits depuis une fiche, à partir de modèles Word que le musée prépare lui-même. Le PDF demande LibreOffice sur le serveur. |
 | <img src="documentation/icons/statisticsviewer.svg" alt="" width="64" /> | **[statisticsViewer](statisticsViewer/README.md)** | États statistiques tirés de requêtes SQL préenregistrées en XML : tableaux, graphiques et export CSV, sans écrire de SQL. |
+| <img src="trackingViews/assets/img/icon.png" alt="" width="64" /> | **[trackingViews](trackingViews/README.md)** | Vues de suivi de la régie : œuvres non revenues, retours en retard, constats à faire… avec compteur, calendrier des échéances et export CSV. Les vues sont déclarées en configuration. |
 
 ## Sécurité
 
@@ -59,10 +61,11 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 
 ## Widgets du tableau de bord
 
-Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord.
+Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord. Le plugin **[dashboardColumns](dashboardColumns/README.md)** donne au tableau de bord une troisième colonne de widgets (ou plus), avec le thème `ideesculture` de notre version de Providence.
 
 | | Widget | Présentation |
 |:---:|---|---|
+| | **[trackingViews](Widgets/trackingViews)** | Compteurs des vues de suivi, lignes en retard et lien vers chaque liste. Demande le plugin `trackingViews`. Il se trouve dans le dossier `Widgets/`, avec une majuscule. |
 | | **[emplacements](widgets/emplacements/README.md)** | Navigateur hiérarchique des emplacements de stockage directement sur le tableau de bord, avec accès à la fiche de chaque emplacement. Suit l'adresse de l'instance, quelle que soit la racine de la gestion. |
 | | **[liens](widgets/liens/README.md)** et **presentsSurSite** | Les valeurs d'une facette du parcours des objets sur le tableau de bord, pour ouvrir le parcours filtré d'un clic. Écrits pour une instance précise : le code de la facette est à adapter. |
 | | **[archives](https://github.com/ideesculture/archivesWidget)** | Arborescence des fonds d'archives sur le tableau de bord. Ce widget a son propre dépôt, à jour pour CollectiveAccess 2.0 ; il n'est pas recopié ici. |
@@ -103,7 +106,7 @@ La plupart des plugins lisent un fichier `conf/<plugin>.conf` qui contient une c
 
 Si `conf/local/<plugin>.conf` existe, il est utilisé à la place de `conf/<plugin>.conf`. On peut ainsi versionner une configuration par défaut inactive et activer les plugins voulus instance par instance. Le mécanisme vaut pour tous les plugins qui déclarent une clé `enabled`, c'est-à-dire tous sauf `SaveAndStay`.
 
-Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `documentTemplates`. Tous les autres sont livrés actifs.
+Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `documentTemplates`, `relationTable`, `dashboardColumns`, `trackingViews`. Tous les autres sont livrés actifs.
 
 ## Licence
 
