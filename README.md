@@ -48,6 +48,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | | Plugin | Présentation |
 |:---:|---|---|
 | <img src="documentation/icons/bookcreator.svg" alt="" width="64" /> | **[bookCreator](bookCreator/README.md)** | Fabrication de livres imprimés (catalogues raisonnés, livrets d'exposition) : textes en Markdown, œuvres tirées des ensembles, PDF prêt pour l'imprimeur. |
+| <img src="documentTemplates/assets/img/icon.png" alt="" width="64" /> | **[documentTemplates](documentTemplates/README.md)** | Documents Word et PDF (convention de prêt, liste d'œuvres, dossier de constats…) produits depuis une fiche, à partir de modèles Word que le musée prépare lui-même. Le PDF demande LibreOffice sur le serveur. |
 | <img src="documentation/icons/statisticsviewer.svg" alt="" width="64" /> | **[statisticsViewer](statisticsViewer/README.md)** | États statistiques tirés de requêtes SQL préenregistrées en XML : tableaux, graphiques et export CSV, sans écrire de SQL. |
 
 ## Sécurité
@@ -102,7 +103,7 @@ La plupart des plugins lisent un fichier `conf/<plugin>.conf` qui contient une c
 
 Si `conf/local/<plugin>.conf` existe, il est utilisé à la place de `conf/<plugin>.conf`. On peut ainsi versionner une configuration par défaut inactive et activer les plugins voulus instance par instance. Le mécanisme vaut pour tous les plugins qui déclarent une clé `enabled`, c'est-à-dire tous sauf `SaveAndStay`.
 
-Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`. Tous les autres sont livrés actifs.
+Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `documentTemplates`. Tous les autres sont livrés actifs.
 
 ## Licence
 
