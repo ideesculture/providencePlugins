@@ -306,9 +306,9 @@ class SimpleZ3950Controller extends ActionController {
 
 	/**
 	 * Imports notice files. Bibliographic notices become objects, authority notices become entities.
-	 * For each of the two kinds: the mapping written in the configuration when there is one
+	 * For each kind and format: the mapping written in the configuration when there is one
 	 * ("mappings.unimarc", "mappings.marc21"; "mappings.unimarc_authority", "mappings.marc21_authority"),
-	 * else the historic way, caUtils with an import mapping loaded in the base.
+	 * else, for UNIMARC, the historic way: caUtils with an import mapping loaded in the base.
 	 */
 	private function _importFiles(array $files, array $notes=[]) {
 		$mappings = $this->opo_config->getAssoc('mappings');
@@ -318,11 +318,15 @@ class SimpleZ3950Controller extends ActionController {
 			if (!sizeof($kind_files)) { continue; }
 			$rules_by_format = [];
 			foreach (['unimarc', 'marc21'] as $format) { if (is_array($mappings[$format.$suffix] ?? null) && !empty($mappings[$format.$suffix])) { $rules_by_format[$format] = $mappings[$format.$suffix]; } }
-			if (sizeof($rules_by_format)) {
-				$results = array_merge($results, $this->_importViaConfMapping($kind_files, $rules_by_format, $table));
-			} else {
+			// each format goes its own way: a base may map MARC 21 in the configuration and keep its UNIMARC mapping loaded in the base
+			$legacy_files = array_values(array_filter($kind_files, fn($f) => (self::_fileFormat($f) === 'unimarc') && !isset($rules_by_format['unimarc'])));
+			$conf_files = array_values(array_diff($kind_files, $legacy_files));
+			if (sizeof($conf_files)) {
+				$results = array_merge($results, $this->_importViaConfMapping($conf_files, $rules_by_format, $table));
+			}
+			if (sizeof($legacy_files)) {
 				// Backward compat : ancien comportement via caUtils + mapping externe chargé en base
-				[$kind_commands, $kind_outputs] = $this->_importViaCaUtils($kind_files, $table);
+				[$kind_commands, $kind_outputs] = $this->_importViaCaUtils($legacy_files, $table);
 				$commands = array_merge($commands, $kind_commands); $outputs = array_merge($outputs, $kind_outputs);
 			}
 		}
@@ -348,7 +352,7 @@ class SimpleZ3950Controller extends ActionController {
 		}
 		foreach ($files as $filepath) {
 			$output = [];
-			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$this->_idcArgShell($filepath)." -m ".$this->_idcArgShell($mapping)." -f marc -l . -d DEBUG";
+			$command = "cd ".__CA_BASE_DIR__."/support && ./bin/caUtils import-data -s ".$this->_idcArgShell($filepath)." -m ".$this->_idcArgShell($mapping)." -f marc -l ".$this->_idcArgShell(__CA_APP_DIR__.'/log')." -d DEBUG";	// "." was support/, which the web server may not write to: the import then failed without a word
 			exec($command, $output, $return_var);
 			$commands[] = $command;
 			$outputs[]  = $output;
@@ -801,6 +805,12 @@ class SimpleZ3950Controller extends ActionController {
 		$label = ['displayname' => $name, 'surname' => $name];
 		if (($entity_type_code ?: 'ind') === 'ind' && preg_match('/^([^,]+),\s*(.+)$/', $name, $m)) {
 			$label = ['surname' => trim($m[1]), 'forename' => trim($m[2]), 'displayname' => trim($m[2]).' '.trim($m[1])];
+			// "person_displayname = surname_first": the names of the base are written "Surname, Forename"
+			if ((string)$this->opo_config->get('person_displayname') === 'surname_first') { $label['displayname'] = $label['surname'].', '.$label['forename']; }
+			// a person already in the base is found by surname and forename, however its display name is written
+			$res = (new Db())->query("SELECT e.entity_id FROM ca_entities e JOIN ca_entity_labels l ON e.entity_id = l.entity_id
+				WHERE l.surname = ? AND l.forename = ? AND l.is_preferred = 1 AND e.deleted = 0 ORDER BY e.entity_id LIMIT 1", [$label['surname'], $label['forename']]);
+			if ($res && $res->nextRow()) { return (int)$res->get('entity_id'); }
 		}
 		$name = $label['displayname'];
 
