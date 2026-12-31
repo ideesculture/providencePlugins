@@ -58,6 +58,7 @@ Une installation qui avait recopié tout le fichier dans `conf/local` continue d
 | `locale_id`       | (auto) | Locale d'import (à défaut : locale de catalogage par défaut)          |
 | `default_type`    | `object` | Type `ca_objects` créé à l'import (peut être un `idno` de type)     |
 | `default_entity_type` | `ind` | Type `ca_entities` créé pour une notice d'autorité dont la zone de point d'accès ne dit rien (voir `authority_types`) |
+| `person_displayname` | (vide) | `surname_first` : une personne créée comme entité liée s'affiche « Nom, Prénom », et non « Prénom Nom ». À écrire dans une base qui suit cet usage |
 | `access`          | `auto` | Qui peut utiliser le plugin : voir *Permissions*                       |
 | `batch_max_lines` | `50`   | Nombre de lignes traitées par un import par lot                        |
 | `legacy_mapping`, `legacy_entity_mapping` | `z3950_import_marc`, `z3950_import_marc_entite` | Noms des correspondances en base de la voie historique |
@@ -125,9 +126,10 @@ transforms = {
 ```
 
 Dans le fichier de configuration une barre oblique inverse ne se garde que doublée (`"\\d"`) ; `[0-9]` l'évite.
+Les espaces en début et en fin de motif sont retirés à la lecture du fichier : `" .*$"` devient `".*$"` et vide la valeur. Écrire l'espace entre crochets : `"[ ].*$"`.
 Les lieux créés vont sous la racine de la hiérarchie `place_hierarchy` (à défaut la première), avec le type de la règle ou `default_place_type`.
 
-Pour les entités liées : si le sous-champ `$3` est présent dans le datafield (PPN d'autorité SUDOC typiquement), il est utilisé comme `idno` de l'entité (préfixé `ppn:`) et permet la dédup d'un import à l'autre. Sinon, la dédup se fait sur le label préféré exact (`displayname`). Le type d'entité (`ind` / `org`) doit correspondre à un `idno` de la liste `entity_types` du profil. Le `rel_code` doit correspondre à un code de la liste `entity_object_relationship_types`.
+Pour les entités liées : si le sous-champ `$3` est présent dans le datafield (PPN d'autorité SUDOC typiquement), il est utilisé comme `idno` de l'entité (préfixé `ppn:`) et permet la dédup d'un import à l'autre. Sinon, une personne écrite « Nom, Prénom » dans la notice est cherchée par son nom et son prénom, quelle que soit la forme de son libellé affiché dans la base ; à défaut, et pour une collectivité, la dédup se fait sur le label préféré exact (`displayname`). Le type d'entité (`ind` / `org`) doit correspondre à un `idno` de la liste `entity_types` du profil. Le `rel_code` doit correspondre à un code de la liste `entity_object_relationship_types`.
 
 #### Profil Musées de France
 
@@ -163,7 +165,11 @@ Serveurs d'autorités livrés : « BnF (entités) » en Z39.50 (attribut 2016) e
 
 ### Mapping legacy (caUtils)
 
-Le choix se fait par genre de notice. Si `mappings` ne tient pas de correspondance pour les notices bibliographiques (`unimarc`, `marc21`), le plugin retombe pour elles sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable. De même pour les notices d'autorité sans `unimarc_authority` : correspondance en base **`z3950_import_marc_entite`**. Si la correspondance attendue n'est pas en base, l'écran le dit au lieu de lancer la commande.
+Le choix se fait par genre et par format de notice. Si `mappings` ne tient pas de correspondance `unimarc`, le plugin retombe pour les notices bibliographiques UNIMARC sur l'ancien comportement : il appelle `caUtils import-data -m z3950_import_marc -f marc` et nécessite donc qu'un mapping XLSX nommé **`z3950_import_marc`** soit chargé en base au préalable. De même pour les notices d'autorité sans `unimarc_authority` : correspondance en base **`z3950_import_marc_entite`**. Si la correspondance attendue n'est pas en base, l'écran le dit au lieu de lancer la commande.
+
+La voie historique ne vaut que pour l'UNIMARC : écrire `mappings.marc21` pour les catalogues SRU en MARC 21 laisse les notices UNIMARC à la correspondance chargée en base, et une notice MARC 21 sans `mappings.marc21` est refusée avec un message.
+
+Le journal de l'import est écrit dans `app/log`. À y lire quand une notice n'arrive pas : une langue absente de la liste de la base (code `mul`, « multilingue », par exemple) fait abandonner toute la notice, sans message à l'écran. Ajouter la valeur à la liste, puis relancer l'import.
 
 ```bash
 php support/bin/caUtils load-import-mappings -f votre_mapping.xlsx
@@ -201,6 +207,8 @@ servers = {
 | `enabled`   | `0` masque le serveur (utile dans `conf/local` pour retirer un serveur livré) |
 
 Serveurs préconfigurés (publics) : BnF (ISBN, titre, entités), SUDOC, KBR et quatre catalogues européens.
+
+KBR : au 31/12/2026, son serveur Z39.50 refuse tous les noms de base essayés, et la bibliothèque n'annonce pas de service SRU. Ses notices se trouvent dans UniCat, catalogue collectif belge, livré parmi les catalogues SRU.
 
 ## Utilisation
 
