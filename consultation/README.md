@@ -17,6 +17,8 @@ Copier ou lier le dossier dans `app/plugins/consultation`. La table est créée 
 - `can_manage_consultations` : tenir le guichet ;
 - `can_view_consultations` : consulter le guichet et le registre, sans agir.
 
+Le plugin est livré éteint : écrire `enabled = 1` dans `conf/local/consultation.conf` pour l'allumer.
+
 ## Réglages
 
 `conf/consultation.conf`, surchargé clé par clé par `conf/local/consultation.conf` : types de fiches consultables, élément et valeurs de communicabilité, miroir dans le prêt natif, délai d'anonymisation et compte anonyme, lignes par page du registre.
