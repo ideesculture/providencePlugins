@@ -25,9 +25,10 @@ require_once(__CA_MODELS_DIR__ . '/ca_lists.php');
  * L'appelant l'insère lui-même, ce qui lui laisse le choix d'y ajouter ses
  * propres règles de pagination.
  */
+/* 17/12/2026 (GM) : toutes les tailles de caractères réduites de 25 % (catalogue jugé trop gros). */
 function caFicheCatalogueStyles() {
 	return <<<'CSS'
-	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 14px; color: #333; }
+	body { font-family: Marianne, 'Marianne-Light', DejaVu Sans, sans-serif; font-size: 10.5px; color: #333; }
 	.page { page-break-after: always; }
 	.page:last-child { page-break-after: auto; }
 	.main-title {
@@ -35,7 +36,7 @@ function caFicheCatalogueStyles() {
 		color: white;
 		padding: 10px 14px;
 		font-weight: bold;
-		font-size: 19px;
+		font-size: 14.25px;
 		margin-bottom: 10px;
 		text-align: center;
 	}
@@ -43,7 +44,7 @@ function caFicheCatalogueStyles() {
 		background: #ecf0f1;
 		padding: 6px 10px;
 		font-weight: bold;
-		font-size: 15px;
+		font-size: 11.25px;
 		color: #2c3e50;
 		text-transform: uppercase;
 		margin: 10px 0 6px 0;
@@ -51,7 +52,7 @@ function caFicheCatalogueStyles() {
 	}
 	.situation-sub-header {
 		font-weight: bold;
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #555;
 		margin: 6px 0 4px 10px;
 		font-style: italic;
@@ -59,7 +60,7 @@ function caFicheCatalogueStyles() {
 	.fields {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 13px;
+		font-size: 9.75px;
 	}
 	.fields td {
 		padding: 4px 6px;
@@ -80,18 +81,18 @@ function caFicheCatalogueStyles() {
 		text-align: center;
 		line-height: 120px;
 		color: #999;
-		font-size: 16px;
+		font-size: 12px;
 	}
 	.constats-box {
 		border: 1px solid #ccc;
 		padding: 6px 10px;
 		margin: 6px 0;
 		min-height: 40px;
-		font-size: 13px;
+		font-size: 9.75px;
 	}
 	.constats-label {
 		font-weight: bold;
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #555;
 		margin-bottom: 4px;
 	}
@@ -107,7 +108,7 @@ function caFicheCatalogueStyles() {
 		padding: 40px 60px;
 	}
 	.group-title-inner h1 {
-		font-size: 28px;
+		font-size: 21px;
 		color: #2c3e50;
 		margin: 0 0 20px 0;
 		text-transform: uppercase;
@@ -115,12 +116,12 @@ function caFicheCatalogueStyles() {
 		padding-bottom: 16px;
 	}
 	.group-title-inner .group-count {
-		font-size: 16px;
+		font-size: 12px;
 		color: #666;
 		margin-top: 10px;
 	}
 	.group-title-inner .group-catalogue-type {
-		font-size: 13px;
+		font-size: 9.75px;
 		color: #999;
 		margin-top: 30px;
 	}
@@ -174,7 +175,12 @@ function buildFicheObjet($pn_object_id) {
 		'style'          => $obj->getWithTemplate('^ca_objects.style'),
 		'dimensions'     => $vs_dim,
 		'quantite'       => $obj->getWithTemplate('^ca_objects.appartenances_lot.lot_quantite'),
-		'valeur_assurance' => '',
+		// 17/12/2026 (GM) : la ligne « Valeur assurance (€) » sortait toujours vide (valeur jamais branchée).
+		// Élément 357 « prix », libellé « Valeur d'assurance (EUR) ». Format demandé par GM le 17/12/2026 :
+		// « 18 000 € » (espace insécable en séparateur de milliers et devant le symbole, décimales seulement si non nulles).
+		'valeur_assurance' => caCatFormatEuros((string)$obj->getWithTemplate('^ca_objects.prix')),
+		// 17/12/2026 (GM) : caractéristiques techniques (élément 618), absentes de la fiche.
+		'caracteristiques_techniques' => trim((string)$obj->getWithTemplate('^ca_objects.caracteristiques_techniques')),
 		// demande MOA : « dans le catalogue, la case "Dernière
 		// localisation du bien" est erronée ». Ce bloc affichait la localisation de DÉPÔT
 		// (ca_objects.site.*). Il porte désormais la DERNIÈRE localisation d'INVENTAIRE, avec
@@ -195,6 +201,22 @@ function buildFicheObjet($pn_object_id) {
 	];
 }
 
+
+/**
+ * Montant affiché par CollectiveAccess (« 18000,00 € », « EUR 18000.00 »…) -> « 18 000 € ».
+ * Espace insécable (U+00A0) entre les milliers et devant « € » ; décimales gardées seulement si non nulles.
+ * Chaîne vide si aucun montant n'est lisible.
+ */
+function caCatFormatEuros($ps_val) {
+	$vs = preg_replace('/(€|EUR)/u', '', $ps_val);
+	$vs = preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $vs);
+	if ($vs === '') { return ''; }
+	if (strpos($vs, ',') !== false) { $vs = str_replace('.', '', $vs); $vs = str_replace(',', '.', $vs); }
+	if (!is_numeric($vs)) { return trim($ps_val); }
+	$vn = (float)$vs;
+	$vn_dec = (abs($vn - round($vn)) < 0.005) ? 0 : 2;
+	return number_format($vn, $vn_dec, ',', "\u{00A0}") . "\u{00A0}€";
+}
 
 function caCatLastValue($va) {
 	if (!is_array($va) || !count($va)) return '';
@@ -310,7 +332,18 @@ function renderFichePDF($f) {
 		<tr>
 			<?php if (!empty($f['photo_path']) && file_exists($f['photo_path'])): ?>
 			<td style="width:215px; vertical-align:top; padding-right:8px;">
-				<img src="<?= $f['photo_path'] ?>" width="200" />
+<?php
+	// 17/12/2026 (GM) : une fiche ne doit pas dépasser 85 % de la hauteur de la page. Les photos en portrait
+	// très hautes faisaient déborder 22 fiches sur 385 (jusqu'à 200 x 380 px). Hauteur maximale fixée par GM
+	// à 70 % de celle de cette fiche, soit 266 px ; largeur 200 px ; proportions conservées (wkhtmltopdf gère mal max-height).
+	$vn_pw = 200; $vn_ph = 0;
+	$va_dim = @getimagesize($f['photo_path']);
+	if (is_array($va_dim) && $va_dim[0] > 0 && $va_dim[1] > 0) {
+		$vn_r = min(200 / $va_dim[0], 266 / $va_dim[1]);
+		$vn_pw = (int)round($va_dim[0] * $vn_r); $vn_ph = (int)round($va_dim[1] * $vn_r);
+	}
+?>
+				<img src="<?= $f['photo_path'] ?>" width="<?= $vn_pw ?>"<?= $vn_ph ? ' height="'.$vn_ph.'"' : '' ?> />
 			</td>
 			<?php endif; ?>
 			<td style="vertical-align:top;">
@@ -346,19 +379,29 @@ function renderFichePDF($f) {
 			<td class="field-value"><?= htmlspecialchars($f['quantite']) ?></td>
 		</tr>
 		<tr>
-			<td class="field-label">Valeur assurance (€)</td>
+			<td class="field-label">Valeur assurance</td>
 			<td class="field-value" colspan="3"><?= htmlspecialchars($f['valeur_assurance']) ?></td>
 		</tr>
+<?php if (!empty($f['caracteristiques_techniques'])) { /* 17/12/2026 (GM) : ligne omise si le champ est vide */ ?>
+		<tr>
+			<td class="field-label">Caractéristiques techniques</td>
+			<td class="field-value" colspan="3"><?= nl2br(htmlspecialchars($f['caracteristiques_techniques'])) ?></td>
+		</tr>
+<?php } ?>
 	</table>
 	<div class="section-header">Dernière localisation du bien</div>
-	<table class="fields">
+<?php /* 17/12/2026 (GM) : libellés (colonnes 1, 3, 5) resserrés, l'espace restant partagé à parts égales entre
+         les valeurs (colonnes 2, 4, 6) : le nom du bâtiment, souvent long, s'écrasait dans la dernière colonne.
+         Largeurs fixes : la règle .field-label { width: 140px } ne s'applique plus ici. */ ?>
+	<table class="fields" style="table-layout:fixed; width:100%;">
+		<col style="width:8%;"><col style="width:24.33%;"><col style="width:9%;"><col style="width:24.33%;"><col style="width:10%;"><col style="width:24.34%;">
 		<tr>
-			<td class="field-label">Site</td>
-			<td class="field-value" style="width:25%;"><?= htmlspecialchars($f['site']) ?></td>
-			<td class="field-label" style="width:55px;">Adresse</td>
-			<td class="field-value" style="width:25%;"><?= htmlspecialchars($f['adresse']) ?></td>
-			<td class="field-label" style="width:60px;">Bâtiment</td>
-			<td class="field-value"><?= htmlspecialchars($f['batiment']) ?></td>
+			<td class="field-label" style="width:8%;">Site</td>
+			<td class="field-value" style="width:24.33%;"><?= htmlspecialchars($f['site']) ?></td>
+			<td class="field-label" style="width:9%;">Adresse</td>
+			<td class="field-value" style="width:24.33%;"><?= htmlspecialchars($f['adresse']) ?></td>
+			<td class="field-label" style="width:10%;">Bâtiment</td>
+			<td class="field-value" style="width:24.34%;"><?= htmlspecialchars($f['batiment']) ?></td>
 		</tr>
 		<tr>
 			<td class="field-label">Étage</td>
