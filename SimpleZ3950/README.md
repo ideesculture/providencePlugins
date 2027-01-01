@@ -59,6 +59,9 @@ Une installation qui avait recopié tout le fichier dans `conf/local` continue d
 | `default_type`    | `object` | Type `ca_objects` créé à l'import (peut être un `idno` de type)     |
 | `default_entity_type` | `ind` | Type `ca_entities` créé pour une notice d'autorité dont la zone de point d'accès ne dit rien (voir `authority_types`) |
 | `person_displayname` | (vide) | `surname_first` : une personne créée comme entité liée s'affiche « Nom, Prénom », et non « Prénom Nom ». À écrire dans une base qui suit cet usage |
+| `scan_books_enabled` | `0` | `1` ajoute au menu *Importer* un lien vers l'application scan-books. Éteint par défaut : voir *Lien vers scan-books* |
+| `scan_books_url` | (vide) | Adresse de l'application : chemin sur le même serveur (`/scan-books/`) ou adresse complète en `http` ou `https` |
+| `scan_books_label` | `Scanner un livre (code-barres)` | Libellé de l'entrée de menu |
 | `access`          | `auto` | Qui peut utiliser le plugin : voir *Permissions*                       |
 | `batch_max_lines` | `50`   | Nombre de lignes traitées par un import par lot                        |
 | `legacy_mapping`, `legacy_entity_mapping` | `z3950_import_marc`, `z3950_import_marc_entite` | Noms des correspondances en base de la voie historique |
@@ -213,6 +216,17 @@ KBR : au 31/12/2026, son serveur Z39.50 refuse tous les noms de base essayés, e
 ## Utilisation
 
 Une entrée **Z39.50** apparaît dans le menu **Import** du back-office. Recherche par ISBN ou mots du titre, prévisualisation des notices, import sélectif des notices cochées. Le résultat d'import liste pour chaque notice : la fiche `ca_objects` créée (avec lien direct vers son éditeur) et les entités liées créées ou réutilisées.
+
+## Lien vers scan-books
+
+scan-books est une application à part (lecture du code-barres d'un livre au téléphone, recherche dans les catalogues, import) : toutes les installations ne l'ont pas. Le plugin n'en montre donc rien par défaut. Là où elle est installée, deux lignes dans `conf/local/SimpleZ3950.conf` ajoutent une entrée au menu **Importer** :
+
+```
+scan_books_enabled = 1
+scan_books_url = /scan-books/
+```
+
+L'entrée n'apparaît que si les deux réglages sont écrits et que l'adresse est un chemin du même serveur ou une adresse `http`/`https`. Elle suit les mêmes droits que le reste du plugin. Le menu de Providence étant gardé quelques minutes par session, elle se voit à la connexion suivante.
 
 ## Import par lot
 

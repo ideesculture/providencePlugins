@@ -85,6 +85,13 @@
 						"default" => ['module' => 'SimpleZ3950', 'controller' => 'Sru', 'action' => 'Index']
 					);
 				}
+				// Link to the scan-books application, only where the configuration turns it on (see SimpleZ3950Settings::scanBooksUrl())
+				if ($this->opo_config->scanBooksUrl() !== '') {
+					$va_menu_items["scan_books"] = array(
+						'displayName' => (trim((string)$this->opo_config->get('scan_books_label')) ?: "Scanner un livre (code-barres)"),
+						"default" => ['module' => 'SimpleZ3950', 'controller' => 'SimpleZ3950', 'action' => 'ScanBooks']
+					);
+				}
 				if (isset($pa_menu_bar['Import'])) {
 					$pa_menu_bar['Import']['navigation'] = $va_menu_items;
 				} else {
