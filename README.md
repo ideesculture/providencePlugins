@@ -18,6 +18,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | | Plugin | Présentation |
 |:---:|---|---|
 | | **[ImportCnap](ImportCnap/README.md)** | Import de notices d'objets depuis un tableur, avec une table de correspondance déclarée en configuration : changer de jeu de colonnes ne demande pas de toucher au code. |
+| | **[ImportMobilierNational](ImportMobilierNational/README.md)** | Recherche dans la collection en ligne du Mobilier national, aperçu de ce qui serait écrit, puis création d'une fiche objet ordinaire dans les champs désignés en configuration. |
 
 ## Travail en lot
 
