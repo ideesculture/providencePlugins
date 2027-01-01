@@ -40,6 +40,17 @@ class SimpleZ3950Settings {
 		return $this->shipped->get($key);
 	}
 	# -------------------------------------------------------
+	/**
+	 * Address of the scan-books application (reading of the bar code of a book with a phone), or '' when the link
+	 * is off. Off by default: "scan_books_enabled = 1" and "scan_books_url" (a path on the same server, or a full
+	 * http(s) address) turn it on.
+	 */
+	public function scanBooksUrl() : string {
+		if (!(bool)$this->get('scan_books_enabled')) { return ''; }
+		$url = trim((string)$this->get('scan_books_url'));
+		return preg_match('~^(/(?!/)|https?://)[^\s"\'<>]*$~i', $url) ? $url : '';
+	}
+
 	/** A list: the local one when the local file has the key */
 	public function getList(string $key) : array {
 		$list = ($this->localHas($key)) ? $this->local->getList($key) : $this->shipped->getList($key);

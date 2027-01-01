@@ -94,6 +94,15 @@ class SimpleZ3950Controller extends ActionController {
 	}
 
 	# -------------------------------------------------------
+	/** Sends to the scan-books application: a menu entry of Providence cannot point to an outside address by itself */
+	public function ScanBooks() {
+		if ($this->opb_denied) { return; }
+		$url = $this->opo_config->scanBooksUrl();
+		if ($url === '') { $this->Index(); return; }
+		$this->response->setRedirect($url);
+	}
+
+	# -------------------------------------------------------
 	/** Batch import, form: one search per line (ISBN, most of the time), the first notice found for each is imported */
 	public function Lot($type="") {
 		if ($this->opb_denied) { return; }
