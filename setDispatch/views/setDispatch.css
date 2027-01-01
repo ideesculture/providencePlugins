@@ -1,0 +1,14 @@
+.sdPage { padding: 10px 20px 40px 20px; }
+.sdPage h1 { font-size: 20px; margin: 0 0 6px 0; }
+.sdPage .sdMuted { color: #666; font-size: 12px; font-weight: normal; }
+.sdPage .sdCrumb { font-size: 12px; margin-bottom: 8px; }
+.sdPage #sdFilter { padding: 6px 8px; border: 1px solid #bbb; border-radius: 3px; width: 300px; margin: 8px 0; }
+.sdPage .sdItem { display: block; padding: 8px 10px; border: 1px solid #d5d9dd; border-radius: 3px; margin: 4px 0; text-decoration: none; color: #222; }
+.sdPage .sdItem:hover { background: #f0f6f7; border-color: #1b6f7a; }
+.sdPage .sdEmpty { color: #777; font-style: italic; }
+.sdPage .sdBar { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+.sdPage .sdButton { border: 0; border-radius: 3px; background: #1b6f7a; color: #fff; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+.sdPage select { padding: 4px 6px; border: 1px solid #bbb; border-radius: 3px; max-width: 280px; }
+.sdPage .sdTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sdPage .sdTable th { text-align: left; font-size: 12px; color: #555; border-bottom: 2px solid #ccc; padding: 6px 8px; }
+.sdPage .sdTable td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; vertical-align: middle; }
