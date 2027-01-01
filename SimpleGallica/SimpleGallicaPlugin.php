@@ -2,7 +2,7 @@
 /* ----------------------------------------------------------------------
  * SimpleGallicaPlugin.php
  * ----------------------------------------------------------------------
- * CollectiveAccess — Cognitio-Fort
+ * CollectiveAccess
  *
  * Plugin d'import Gallica (BnF).
  * Récupère les notices (Dublin Core) depuis l'API Gallica par ARK direct
@@ -24,7 +24,9 @@ class SimpleGallicaPlugin extends BaseApplicationPlugin {
 		$this->ops_plugin_path = $ps_plugin_path;
 		$this->description = _t('Import Gallica (BnF)');
 		parent::__construct();
-		$this->opo_config = Configuration::load($ps_plugin_path . '/conf/SimpleGallica.conf');
+		// A file in conf/local/ replaces the delivered configuration
+		$vs_local = $ps_plugin_path . '/conf/local/SimpleGallica.conf';
+		$this->opo_config = Configuration::load(file_exists($vs_local) ? $vs_local : $ps_plugin_path . '/conf/SimpleGallica.conf');
 	}
 	# -------------------------------------------------------
 	public function checkStatus() {
@@ -50,6 +52,7 @@ class SimpleGallicaPlugin extends BaseApplicationPlugin {
 	 */
 	public function hookRenderMenuBar($pa_menu_bar) {
 		if (!($o_req = $this->getRequest())) { return $pa_menu_bar; }
+		if (!(bool)$this->opo_config->get('enabled')) { return $pa_menu_bar; }
 		if (!$o_req->user || !$o_req->user->canDoAction('can_use_simple_gallica_plugin')) {
 			return $pa_menu_bar;
 		}

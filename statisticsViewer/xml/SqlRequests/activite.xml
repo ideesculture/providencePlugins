@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<statistics>
+	<universe>activite</universe>
+	<title>Activité de saisie</title>
+	<statistics_group>
+		<title>Fiches objet par utilisateur</title>
+		<statistic>
+			<id>1</id>
+			<title>Fiches objet créées par utilisateur</title>
+			<comment>Nombre de fiches objet créées par chaque utilisateur depuis l'origine, d'après le journal des modifications.</comment>
+			<sql>select trim(concat(coalesce(u.fname, ''), ' ', coalesce(u.lname, ''))) as `Utilisateur`, count(distinct cl.logged_row_id) as `Fiches créées` from ca_change_log cl inner join ca_users u on u.user_id = cl.user_id where cl.logged_table_num = ^TABLENUM(ca_objects) and cl.changetype = 'I' group by u.user_id, u.fname, u.lname order by 2 desc</sql>
+			<columns>Utilisateur,Fiches créées</columns>
+			<total_columns>Fiches créées</total_columns>
+			<charting>bar</charting>
+			<charting_columns>Utilisateur,Fiches créées</charting_columns>
+		</statistic>
+		<statistic>
+			<id>2</id>
+			<title>Fiches objet créées par utilisateur sur une année</title>
+			<comment>Nombre de fiches objet créées par chaque utilisateur pendant l'année choisie.</comment>
+			<sql>select trim(concat(coalesce(u.fname, ''), ' ', coalesce(u.lname, ''))) as `Utilisateur`, count(distinct cl.logged_row_id) as `Fiches créées` from ca_change_log cl inner join ca_users u on u.user_id = cl.user_id where cl.logged_table_num = ^TABLENUM(ca_objects) and cl.changetype = 'I' and year(from_unixtime(cl.log_datetime)) = ^annee group by u.user_id, u.fname, u.lname order by 2 desc</sql>
+			<parameter><name>annee</name><label>Année</label><type>year</type><default>current</default></parameter>
+			<columns>Utilisateur,Fiches créées</columns>
+			<total_columns>Fiches créées</total_columns>
+			<charting>bar</charting>
+			<charting_columns>Utilisateur,Fiches créées</charting_columns>
+		</statistic>
+		<statistic>
+			<id>3</id>
+			<title>Fiches objet modifiées par utilisateur sur une année</title>
+			<comment>Nombre de fiches objet distinctes modifiées par chaque utilisateur pendant l'année choisie.</comment>
+			<sql>select trim(concat(coalesce(u.fname, ''), ' ', coalesce(u.lname, ''))) as `Utilisateur`, count(distinct cl.logged_row_id) as `Fiches modifiées` from ca_change_log cl inner join ca_users u on u.user_id = cl.user_id where cl.logged_table_num = ^TABLENUM(ca_objects) and cl.changetype = 'U' and year(from_unixtime(cl.log_datetime)) = ^annee group by u.user_id, u.fname, u.lname order by 2 desc</sql>
+			<parameter><name>annee</name><label>Année</label><type>year</type><default>current</default></parameter>
+			<columns>Utilisateur,Fiches modifiées</columns>
+			<total_columns>Fiches modifiées</total_columns>
+			<charting>bar</charting>
+			<charting_columns>Utilisateur,Fiches modifiées</charting_columns>
+		</statistic>
+	</statistics_group>
+</statistics>

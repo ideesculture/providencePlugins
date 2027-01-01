@@ -28,7 +28,7 @@ apt install weasyprint qpdf
 pip install weasyprint
 ```
 
-Le plugin embarque tout le reste : dépendances PHP dans `vendor/`, Bootstrap, EasyMDE et Paged.js dans `assets/`, fontes dans les thèmes. **Aucune ressource n'est chargée depuis un CDN au moment du rendu** — une installation sans accès sortant fonctionne à l'identique.
+Le plugin embarque tout le reste : dépendances PHP dans `vendor/`, EasyMDE et Paged.js dans `assets/`, fontes dans les thèmes. **Aucune ressource n'est chargée depuis un CDN au moment du rendu** — une installation sans accès sortant fonctionne à l'identique.
 
 ## Installation
 

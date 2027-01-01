@@ -145,8 +145,31 @@ class frenchRevolutionaryCalendarPlugin extends BaseApplicationPlugin {
 			// ---------------------------------------------------------------
 			$vs_month_exp = implode("|",$this->opa_monthnames);
 
+			// A republican year alone ("an V", "an 5") is the whole year, from 1 vendemiaire to
+			// the last complementary day. The calendar ran from year I to year XIV.
+			if (preg_match('/^\s*an\s+(?:(?<roman>[IVX]+)|(?<dec>\d{1,2}))\s*$/i', $vs_expression, $va_year)) {
+				$vn_year = (int)(strlen($va_year['roman'] ?? '') ? caRomanArabic(strtoupper($va_year['roman'])) : ($va_year['dec'] ?? 0));
+				if (($vn_year >= 1) && ($vn_year <= 14)) {
+					$vn_start = frenchtojd(1, 1, $vn_year);
+					$vn_end = ($vn_year < 14) ? (frenchtojd(1, 1, $vn_year + 1) - 1) : frenchtojd(13, 5, 14);
+					$va_bounds = array();
+					foreach(array($vn_start, $vn_end) as $vn_jd) {
+						$va_date_parts = explode("/", jdtogregorian($vn_jd));
+						$va_bounds[] = $vb_month_comes_first ? implode("/", $va_date_parts) : $va_date_parts[1]."/".$va_date_parts[0]."/".$va_date_parts[2];
+					}
+					$pa_params["expression"] = implode(" - ", $va_bounds);
+				}
+				return $pa_params;
+			}
+
+			// Month names are matched without their accents: "vendémiaire" and "nivôse" are
+			// typed as often as "vendemiaire" and "nivose". Only the copy used for the
+			// conversion loses its accents; an expression without such a month is left alone.
+			$vs_unaccented = strtr($vs_expression, array('é' => 'e', 'É' => 'E', 'è' => 'e', 'È' => 'E', 'ô' => 'o', 'Ô' => 'O'));
+
 			// Pas de mois revolutionnaire dans l'expression : sortie directe
-			if(!preg_match("/".$vs_month_exp."/i",$vs_expression)) { return $pa_params; }
+			if(!preg_match("/".$vs_month_exp."/i",$vs_unaccented)) { return $pa_params; }
+			$vs_expression = $vs_unaccented;
 
 			// Expression en deux parties (plage) ?
 			if(strpos($vs_expression, "-") !== false) {

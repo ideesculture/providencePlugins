@@ -1,0 +1,812 @@
+{
+ "lists": [
+  {
+   "code": "object_types",
+   "label": "",
+   "keep_sort": true,
+   "values": {
+    "livre_ancien": {
+     "label": "Livre ancien ou précieux",
+     "rank": 64
+    },
+    "manuscrit": {
+     "label": "Manuscrit",
+     "rank": 65
+    }
+   }
+  },
+  {
+   "code": "bib_reliure_materiaux",
+   "label": "Reliure : matériaux",
+   "default": false,
+   "values": {
+    "veau": "Veau",
+    "maroquin": "Maroquin",
+    "basane": "Basane",
+    "chagrin": "Chagrin",
+    "velin": "Vélin",
+    "parchemin": "Parchemin",
+    "toile": "Toile",
+    "papier": "Papier",
+    "cartonnage": "Cartonnage",
+    "autre": "Autre"
+   }
+  },
+  {
+   "code": "bib_types_marque",
+   "label": "Provenance : types de marque",
+   "default": false,
+   "values": {
+    "ex_libris": "Ex-libris",
+    "ex_dono": "Ex-dono",
+    "cachet": "Cachet",
+    "armoiries": "Armoiries",
+    "annotation": "Annotation manuscrite",
+    "etiquette": "Étiquette",
+    "autre": "Autre"
+   }
+  },
+  {
+   "code": "bib_repertoires_liste",
+   "label": "Répertoires bibliographiques",
+   "default": false,
+   "values": {
+    "istc": "ISTC",
+    "gw": "GW",
+    "ustc": "USTC"
+   }
+  },
+  {
+   "code": "bib_supports",
+   "label": "Manuscrit : supports",
+   "default": false,
+   "values": {
+    "parchemin": "Parchemin",
+    "papier": "Papier",
+    "papyrus": "Papyrus",
+    "mixte": "Mixte",
+    "autre": "Autre"
+   }
+  }
+ ],
+ "elements": [
+  {
+   "code": "bib_adresse",
+   "label": "Adresse bibliographique (210, 214)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_ark",
+   "label": "Identifiant pérenne de la notice (003)",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_classification",
+   "label": "Classification (675, 676, 686)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_collation",
+   "label": "Description matérielle : autres sous-zones (215)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_collection",
+   "label": "Collection (225)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_depot_legal",
+   "label": "Numéro de dépôt légal (021)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_ean",
+   "label": "EAN (073)",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_edition",
+   "label": "Mention d'édition (205)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_isbd_manuel",
+   "label": "Notice ISBD saisie à la main (remplace la notice calculée)",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_isbn_precisions",
+   "label": "ISBN : précisions (010)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "book",
+    "audio",
+    "video"
+   ],
+   "exclusive": true
+  },
+  {
+   "code": "bib_langue",
+   "label": "Langue de la ressource (101)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_note",
+   "label": "Note (3XX)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_num_bibnat",
+   "label": "Numéro de bibliographie nationale (020)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_origine_notice",
+   "label": "Origine de la notice (801)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_pays_publication",
+   "label": "Pays de publication (102)",
+   "datatype": "#3",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_titre_original",
+   "label": "Titre original, pour une traduction (454 $t)",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_titre_resp",
+   "label": "Titre et mention de responsabilité : sous-zones (200)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "book_format",
+   "label": "Format",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "book_importance",
+   "label": "Importance matérielle",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "editeur_isbd",
+   "label": "Editeur (ISBD)",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "isbn",
+   "label": "ISBN",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "book"
+   ],
+   "exclusive": true
+  },
+  {
+   "code": "bib_cote",
+   "label": "Cote",
+   "datatype": "#1",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "bib_etat_materiel",
+   "label": "État matériel",
+   "datatype": "#3",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "bib_langue",
+   "label": "Langue de la ressource (101)",
+   "datatype": "#0",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "bib_reliure",
+   "label": "Reliure",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "bib_reliure_relieur",
+     "label": "Relieur",
+     "datatype": "entity",
+     "settings": {
+      "fieldWidth": 40
+     }
+    },
+    {
+     "code": "bib_reliure_date",
+     "label": "Date",
+     "datatype": "date",
+     "width": 20
+    },
+    {
+     "code": "bib_reliure_materiau",
+     "label": "Matériau",
+     "datatype": "list",
+     "list": "bib_reliure_materiaux"
+    },
+    {
+     "code": "bib_reliure_decor",
+     "label": "Décor",
+     "datatype": "text",
+     "width": 60,
+     "height": 2,
+     "settings": {
+      "fieldWidth": 45
+     }
+    },
+    {
+     "code": "bib_reliure_note",
+     "label": "Note",
+     "datatype": "text",
+     "width": 60,
+     "height": 2,
+     "settings": {
+      "fieldWidth": 45
+     }
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "bib_provenance",
+   "label": "Provenance",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "bib_prov_possesseur",
+     "label": "Ancien possesseur",
+     "datatype": "entity",
+     "settings": {
+      "fieldWidth": 40
+     }
+    },
+    {
+     "code": "bib_prov_dates",
+     "label": "Dates de possession",
+     "datatype": "date",
+     "width": 20
+    },
+    {
+     "code": "bib_prov_marque",
+     "label": "Type de marque",
+     "datatype": "list",
+     "list": "bib_types_marque"
+    },
+    {
+     "code": "bib_prov_note",
+     "label": "Note",
+     "datatype": "text",
+     "width": 60,
+     "height": 2,
+     "settings": {
+      "fieldWidth": 70
+     }
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "bib_repertoires",
+   "label": "Répertoires",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "bib_rep_nom",
+     "label": "Répertoire",
+     "datatype": "list",
+     "list": "bib_repertoires_liste"
+    },
+    {
+     "code": "bib_rep_numero",
+     "label": "Numéro",
+     "datatype": "text",
+     "width": 20
+    },
+    {
+     "code": "bib_rep_lien",
+     "label": "Lien",
+     "datatype": "url"
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "ms_date",
+   "label": "Date du manuscrit",
+   "datatype": "date",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "ms_lieu_copie",
+   "label": "Lieu de copie",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "ms_support",
+   "label": "Support",
+   "datatype": "list",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ],
+   "list": "bib_supports"
+  },
+  {
+   "code": "ms_ecriture",
+   "label": "Écriture",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ]
+  },
+  {
+   "code": "ms_contenu",
+   "label": "Contenu",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "ms_contenu_feuillets",
+     "label": "Feuillets",
+     "datatype": "text",
+     "width": 14
+    },
+    {
+     "code": "ms_contenu_auteur",
+     "label": "Auteur",
+     "datatype": "entity",
+     "settings": {
+      "fieldWidth": 40
+     }
+    },
+    {
+     "code": "ms_contenu_titre",
+     "label": "Titre",
+     "datatype": "text",
+     "width": 60,
+     "settings": {
+      "fieldWidth": 50
+     }
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "dimensions",
+   "label": "Dimensions",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "*"
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "bib_impression",
+   "label": "Impression",
+   "datatype": "container",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ],
+   "repeatable": true,
+   "children": [
+    {
+     "code": "bib_imprimeur",
+     "label": "Imprimeur-libraire",
+     "datatype": "entity",
+     "settings": {
+      "fieldWidth": 40
+     }
+    },
+    {
+     "code": "bib_lieu_impression",
+     "label": "Lieu d'impression",
+     "datatype": "text",
+     "width": 40
+    },
+    {
+     "code": "bib_impression_note",
+     "label": "Note",
+     "datatype": "text",
+     "width": 60,
+     "height": 2,
+     "settings": {
+      "fieldWidth": 45
+     }
+    }
+   ],
+   "settings": {
+    "lineBreakAfterNumberOfElements": 3
+   }
+  },
+  {
+   "code": "bib_empreinte",
+   "label": "Empreinte",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_signatures",
+   "label": "Signatures et collation",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien"
+   ]
+  },
+  {
+   "code": "bib_cote_ancienne",
+   "label": "Cote ancienne",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "repeatable": true
+  },
+  {
+   "code": "bib_annotations_ms",
+   "label": "Annotations manuscrites",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "livre_ancien",
+    "manuscrit"
+   ],
+   "width": 90,
+   "height": 3
+  },
+  {
+   "code": "isbn_compact",
+   "label": "ISBN sans tirets (rubrique technique, remplie par le plugin exemplaires)",
+   "datatype": "text",
+   "table": "ca_objects",
+   "types": [
+    "book"
+   ],
+   "repeatable": true
+  }
+ ],
+ "relationship_types": [
+  {
+   "table": "ca_objects_x_entities",
+   "code": "ancien_proprietaire",
+   "label": "a pour ancien propriétaire",
+   "label_reverse": "est l'ancien propriétaire de"
+  }
+ ],
+ "uis": [
+  {
+   "code": "book_object_avance_editor",
+   "existing": true,
+   "label": "",
+   "table": "ca_objects",
+   "types": [
+    "audio",
+    "book",
+    "video",
+    "livre_ancien"
+   ],
+   "screens": [
+    {
+     "idno": "exemplaire_precieux",
+     "label": "Exemplaire, reliure, provenance",
+     "types": [
+      "livre_ancien"
+     ],
+     "bundles": [
+      "bib_cote",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement"
+      },
+      "bib_etat_materiel",
+      "dimensions",
+      "bib_reliure",
+      "bib_provenance",
+      "bib_repertoires",
+      "bib_cote_ancienne",
+      "bib_impression",
+      "bib_empreinte",
+      "bib_signatures",
+      "bib_annotations_ms"
+     ]
+    }
+   ]
+  },
+  {
+   "code": "book_object_editor",
+   "existing": true,
+   "label": "",
+   "table": "ca_objects",
+   "types": [
+    "book",
+    "audio",
+    "video",
+    "dossier_doc",
+    "livre_ancien"
+   ],
+   "screens": [
+    {
+     "idno": "precieux",
+     "label": "Exemplaire précieux",
+     "types": [
+      "livre_ancien"
+     ],
+     "bundles": [
+      "bib_cote",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement"
+      },
+      "bib_etat_materiel"
+     ]
+    }
+   ]
+  },
+  {
+   "code": "manuscrit_editor",
+   "label": "Manuscrit",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ],
+   "screens": [
+    {
+     "idno": "ms_identification",
+     "label": "Identification",
+     "bundles": [
+      {
+       "name": "idno",
+       "label": "Numéro"
+      },
+      {
+       "name": "preferred_labels",
+       "label": "Titre"
+      },
+      "bib_cote",
+      "ms_date",
+      "bib_langue",
+      "ms_support",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement"
+      }
+     ]
+    },
+    {
+     "idno": "ms_medias",
+     "label": "Médias",
+     "bundles": [
+      "ca_object_representations"
+     ]
+    }
+   ]
+  },
+  {
+   "code": "manuscrit_avance_editor",
+   "label": "Manuscrit (avancé)",
+   "table": "ca_objects",
+   "types": [
+    "manuscrit"
+   ],
+   "screens": [
+    {
+     "idno": "msa_identification",
+     "label": "Identification",
+     "bundles": [
+      {
+       "name": "idno",
+       "label": "Numéro"
+      },
+      {
+       "name": "preferred_labels",
+       "label": "Titre"
+      },
+      {
+       "name": "nonpreferred_labels",
+       "label": "Autres titres"
+      },
+      "bib_cote",
+      {
+       "name": "ca_entities",
+       "label": "Responsabilités (auteur, copiste, enlumineur)"
+      },
+      "ms_date",
+      "ms_lieu_copie",
+      "bib_langue"
+     ]
+    },
+    {
+     "idno": "msa_description",
+     "label": "Description",
+     "bundles": [
+      "ms_support",
+      "ms_ecriture",
+      "dimensions",
+      "description",
+      "ms_contenu",
+      "note"
+     ]
+    },
+    {
+     "idno": "msa_reliure_provenance",
+     "label": "Reliure, provenance, conservation",
+     "bundles": [
+      "bib_reliure",
+      "bib_provenance",
+      "bib_etat_materiel",
+      {
+       "name": "ca_storage_locations",
+       "label": "Emplacement"
+      },
+      "bib_cote_ancienne",
+      "bib_annotations_ms"
+     ]
+    },
+    {
+     "idno": "msa_relations",
+     "label": "Relations",
+     "bundles": [
+      {
+       "name": "ca_objects",
+       "label": "Fiches liées"
+      },
+      {
+       "name": "ca_occurrences",
+       "label": "Événements"
+      },
+      {
+       "name": "ca_places",
+       "label": "Lieux"
+      }
+     ]
+    },
+    {
+     "idno": "msa_medias",
+     "label": "Médias",
+     "bundles": [
+      "ca_object_representations"
+     ]
+    }
+   ]
+  }
+ ]
+}

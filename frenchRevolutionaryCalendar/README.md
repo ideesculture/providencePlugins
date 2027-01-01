@@ -12,13 +12,13 @@ Utile pour les fonds historiques (fin XVIIIe / debut XIXe) ou les notices biblio
 
 | Saisie | Conversion gregorienne approximative |
 |---|---|
-| `15 vendemiaire an V` | `7/10/1796` |
+| `15 vendemiaire an V` | `6/10/1796` |
 | `1 brumaire an III` | `22/10/1794` |
 | `germinal V` | `21/3/1797` |
-| `[an V]` (avec `removeSquareBrackets = 1`) | `1796` |
-| `15 vendemiaire an V - 1 brumaire an III` | plage `7/10/1796 - 22/10/1794` |
+| `[an V]` (avec `removeSquareBrackets = 1`) | l'annee entiere : `22/9/1796 - 21/9/1797` |
+| `15 vendemiaire an V - 1 brumaire an III` | plage `6/10/1796 - 22/10/1794` |
 
-L'annee peut etre saisie en chiffres romains (`an V`) ou en decimal (`an 5`). Le mot-cle `an` est optionnel.
+L'annee peut etre saisie en chiffres romains (`an V`) ou en decimal (`an 5`). Le mot-cle `an` est optionnel. Les noms de mois sont reconnus avec ou sans accents (`vendémiaire`, `nivôse`).
 
 ## Installation
 

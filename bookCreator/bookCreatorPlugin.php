@@ -108,9 +108,21 @@
 						)
 					)
 				);
-				$pa_menu_bar['bookCreator_menu'] =
-					$default_menu_action
-				;
+				// The entry sits in the "Tools" menu shared by the IdéesCulture plugins (key
+				// idc_tools), created here when no other plugin or navigation file has.
+				// Set menu = bookCreator_menu in the configuration to get the former
+				// top-level "PDF Book" menu back.
+				$menu = (string)($this->opo_config->get('menu') ?: 'idc_tools');
+				if ($menu === 'bookCreator_menu') {
+					$pa_menu_bar['bookCreator_menu'] = $default_menu_action;
+				} else {
+					if (!isset($pa_menu_bar[$menu])) { $pa_menu_bar[$menu] = array('displayName' => IdC::_t('Tools'), 'navigation' => array()); }
+					if (!is_array($pa_menu_bar[$menu]['navigation'] ?? null)) { $pa_menu_bar[$menu]['navigation'] = array(); }
+					$pa_menu_bar[$menu]['navigation']['bookCreator'] = array(
+						'displayName' => IdC::_t('PDF books'),
+						'default' => $default_menu_action['default']
+					);
+				}
 			}
 			
 			return $pa_menu_bar;
@@ -118,18 +130,21 @@
 
 		public function hookRenderWidgets($pa_widgets_config)
 		{
-			$pa_widgets_config["bookCreatorEditorInfo"] = array(
-				"domain" => array(
-					"module" => "bookCreator",
-					"controller" => "Editor"),
-				"handler" => array(
-					"module" => "bookCreator",
-					"controller" => "Editor",
-					"action" => 'Info',
-					"isplugin" => true),
-				"requires" => array(),
-				"parameters" => array()
-			);
+			// the same left column on every screen of the plugin: one declaration per controller that shows pages
+			foreach(array('Editor', 'Books', 'Generation', 'Install') as $controller) {
+				$pa_widgets_config["bookCreator".$controller."Info"] = array(
+					"domain" => array(
+						"module" => "bookCreator",
+						"controller" => $controller),
+					"handler" => array(
+						"module" => "bookCreator",
+						"controller" => $controller,
+						"action" => 'Info',
+						"isplugin" => true),
+					"requires" => array(),
+					"parameters" => array()
+				);
+			}
 			return $pa_widgets_config;
 		}
 		# -------------------------------------------------------

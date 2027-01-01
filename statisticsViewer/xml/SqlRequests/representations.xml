@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<statistics>
+	<universe>representations</universe>
+	<title>Médias</title>
+	<statistics_group>
+		<title>Créations</title>
+		<statistic>
+			<id>2</id>
+			<title>Médias importés par mois</title>
+			<comment>Représentations créées pendant l'année choisie, d'après le journal des modifications.</comment>
+			<sql>select monthname(from_unixtime(cl.log_datetime)) as `Mois`, count(distinct cl.logged_row_id) as `Imports` from ca_change_log cl where cl.logged_table_num = ^TABLENUM(ca_object_representations) and cl.changetype = 'I' and year(from_unixtime(cl.log_datetime)) = ^annee group by month(from_unixtime(cl.log_datetime)), monthname(from_unixtime(cl.log_datetime)) order by month(from_unixtime(cl.log_datetime))</sql>
+			<parameter><name>annee</name><label>Année</label><type>year</type><default>current</default></parameter>
+			<columns>Mois,Imports</columns>
+			<total_columns>Imports</total_columns>
+			<charting>column</charting>
+			<charting_columns>Mois,Imports</charting_columns>
+		</statistic>
+		<statistic>
+			<id>3</id>
+			<title>Médias importés par année</title>
+			<comment>Représentations créées chaque année, d'après le journal des modifications.</comment>
+			<sql>select year(from_unixtime(cl.log_datetime)) as `Année`, count(distinct cl.logged_row_id) as `Imports` from ca_change_log cl where cl.logged_table_num = ^TABLENUM(ca_object_representations) and cl.changetype = 'I' group by year(from_unixtime(cl.log_datetime)) order by 1</sql>
+			<columns>Année,Imports</columns>
+			<total_columns>Imports</total_columns>
+			<charting>column</charting>
+			<charting_columns>Année,Imports</charting_columns>
+		</statistic>
+	</statistics_group>
+</statistics>

@@ -15,7 +15,7 @@ foreach($lists as $list) {
 	?>
 		<p>
 			<i class="caIcon fa fa-plus-circle editIcon" onClick="fillChildren('<?= $list["list_code"] ?>', null, '<?= $list["facet"] ?>')"></i>
-			<a href="/gestion/index.php/administrate/setup/list_editor/ListEditor/Edit/list_id/<?= $list["list_id"]; ?>" class="list-button"><i class="caIcon fa fa-file editIcon fa-2x"></i></a>
+			<a href="<?= __CA_URL_ROOT__; ?>/index.php/administrate/setup/list_editor/ListEditor/Edit/list_id/<?= $list["list_id"]; ?>" class="list-button"><i class="caIcon fa fa-file editIcon fa-2x"></i></a>
 			<?= $list["name"]?> <br/>
 			<div id="<?= $list["list_code"] ?>_content" style="display:none;">
 				
@@ -42,7 +42,7 @@ foreach($lists as $list) {
 		<b style="font-weight: bold;font-family: sans-serif;padding-right:14px;cursor:pointer;" onClick="$('#addForm').slideToggle();">
 		<i class="caIcon fa fa-plus-circle editIcon" ></i>
 		Ajouter un élément de liste</b></div>
-		<form id="addForm" method="post" action="/gestion/index.php/simpleList/Editor/AddItems/page/references" style="display:none;">
+		<form id="addForm" method="post" action="<?= __CA_URL_ROOT__; ?>/index.php/simpleList/Editor/AddItems/page/references" style="display:none;">
 			<input id="addFormListCode" type="hidden" name="list_code" value="test"></input>
 			<textarea name="items" style="width:540px;height:16px;"></textarea>
 			<i class="caIcon fa fa-bars editIcon" onClick="$(this).hide();$('#addForm textarea').css('height','440px').css('width','560px');"></i>
@@ -59,7 +59,7 @@ foreach($lists as $list) {
 	function fillChildren(list_code, parent, facet_code) {
 		if((parent !== undefined) && (parent !== null)) {
 			if(!$(".plusIcon"+parent).hasClass("fa-minus-circle")) {
-				$.get("/gestion/index.php/simpleList/Editor/Fetch/list_code/"+list_code+"/parent/"+parent+"/facet/"+facet_code, function( data ) {
+				$.get("<?= __CA_URL_ROOT__; ?>/index.php/simpleList/Editor/Fetch/list_code/"+list_code+"/parent/"+parent+"/facet/"+facet_code, function( data ) {
 					//console.log(data);
 					//if(data != "") {
 						$("#displayZone"+parent).html( data );
@@ -75,7 +75,7 @@ foreach($lists as $list) {
 			}
 			
 		} else {
-			$.get("/gestion/index.php/simpleList/Editor/Fetch/list_code/"+list_code+"/facet/"+facet_code, function( data ) {
+			$.get("<?= __CA_URL_ROOT__; ?>/index.php/simpleList/Editor/Fetch/list_code/"+list_code+"/facet/"+facet_code, function( data ) {
 				$("#editZone").show();
 				$("#displayZone").html( data );
 				$("#addFormListCode").attr("value", list_code);
@@ -83,8 +83,8 @@ foreach($lists as $list) {
 		}
 	}
 	function jumpToObjectBrowse(facet_code, facet_id) {
-		$.get("/gestion/index.php/find/BrowseObjects/clearCriteria", function( data ) {
-				window.location = "/gestion/index.php/find/BrowseObjects/modifyCriteria/facet/"+facet_code+"/id/"+facet_id+"/mod_id/0";
+		$.get("<?= __CA_URL_ROOT__; ?>/index.php/find/BrowseObjects/clearCriteria", function( data ) {
+				window.location = "<?= __CA_URL_ROOT__; ?>/index.php/find/BrowseObjects/modifyCriteria/facet/"+facet_code+"/id/"+facet_id+"/mod_id/0";
 				
 		});
 	}
@@ -97,5 +97,8 @@ foreach($lists as $list) {
 		margin-left:0 !important;
 		width:957px;
 		border-left:2px solid #DDDDDD;
+	}
+	@media (max-width: 1001px) {
+		#mainContent { width:auto; border-left:0; }
 	}
 </style>

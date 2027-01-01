@@ -1,0 +1,39 @@
+/* Screens of the statisticsViewer plugin */
+.svPage { padding: 4px 6px 60px 6px; color: #191919; }
+.svPage h1 { margin: 0 0 6px 0; }
+.svPage h2 { font-size: 17px; margin: 28px 0 4px 0; padding: 0 0 6px 0; border-bottom: 1px solid #dfe3e6; }
+.svPage h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: #666; margin: 16px 0 8px 0; }
+.svIntro, .svComment { color: #555; margin: 0 0 14px 0; line-height: 1.45; max-width: 900px; }
+.svCrumb { font-size: 12px; color: #666; margin: 0 0 8px 0; }
+.svCrumb a { color: #1b6f7a; text-decoration: none; }
+.svTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+a.svTile { display: block; padding: 12px 14px; border: 1px solid #dfe3e6; border-radius: 6px; background: #fff; text-decoration: none; color: #191919; }
+a.svTile:hover, a.svTile:focus { border-color: #1b6f7a; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.svTile .svTileTitle { display: block; font-weight: bold; margin-bottom: 4px; }
+.svTile .svTileComment { display: block; font-size: 12px; color: #666; line-height: 1.4; }
+.svError { padding: 10px 12px; border: 1px solid #e0b4b0; background: #fdf3f2; border-radius: 6px; color: #7a1c15; margin: 10px 0; }
+.svNote { color: #666; font-size: 12px; margin: 8px 0; }
+.svBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; margin: 6px 0 16px 0; }
+.svBar form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0; }
+.svBar label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; }
+.svBar input[type=text], .svBar input[type=number], .svBar input[type=date] { height: 30px; padding: 0 8px; border: 1px solid #b8bfc4; border-radius: 4px; font-size: 13px; box-sizing: border-box; }
+.svBar input[type=number] { width: 96px; }
+.svButton, a.svButton { display: inline-block; height: 30px; line-height: 28px; padding: 0 12px; border: 1px solid #1b6f7a; border-radius: 4px; background: #1b6f7a; color: #fff; font-size: 13px; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+a.svButton.svButtonLight { background: #fff; color: #1b6f7a; }
+.svSwitch { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; }
+.svSwitch { max-width: 100%; }
+.svSwitch > div { display: inline-flex; flex-wrap: wrap; border: 1px solid #b8bfc4; border-radius: 4px; overflow: hidden; }
+.svSwitch button { height: 28px; padding: 0 10px; border: 0; border-right: 1px solid #b8bfc4; background: #fff; color: #333; font-size: 12px; cursor: pointer; }
+.svSwitch button:last-child { border-right: 0; }
+.svSwitch button[aria-pressed=true] { background: #1b6f7a; color: #fff; }
+.svSpacer { flex: 1 1 auto; }
+.svChart { position: relative; height: 360px; max-width: 1100px; margin: 0 0 22px 0; }
+.svChart[hidden] { display: none; }
+table.svTable { border-collapse: collapse; width: 100%; }
+table.svTable th, table.svTable td { padding: 6px 10px; text-align: left; }
+table.svTable td.svNum, table.svTable th.svNum { text-align: right; font-variant-numeric: tabular-nums; }
+table.svTable tfoot th { border-top: 2px solid #191919; }
+@media screen and (max-width: 1001px) {
+	.svChart { height: 420px; }
+	.svSwitch button { border-bottom: 1px solid #b8bfc4; margin-bottom: -1px; }
+}

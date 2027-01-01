@@ -79,15 +79,22 @@ class bookCoversPlugin extends BaseApplicationPlugin {
 
 		// ne rien afficher si la notice porte déjà une image
 		if ((bool)$this->opo_config->get('only_when_no_representation')) {
-			if (sizeof($t_item->getRepresentations(array('original')))) { return $va_params; }
+			// A record being created has no representation list yet (null, not an empty array)
+			$va_representations = $t_item->getRepresentations(array('original'));
+			if (is_array($va_representations) && sizeof($va_representations)) { return $va_params; }
 		}
 
 		$vs_champ = $this->opo_config->get('isbn_element');
 		if (!$vs_champ) { $vs_champ = 'ca_objects.idno'; }
 		$vs_isbn_brut = trim((string)$t_item->get($vs_champ));
 		// un ISBN s'écrit avec ou sans tirets selon les saisies : on normalise
-		$vs_isbn = preg_replace('/[^0-9Xx]/', '', $vs_isbn_brut);
-		if (strlen($vs_isbn) < 10) { return $va_params; }
+		// A field may hold several ISBN ("978-2-07-036002-4 ; 2-07-036002-4"): the first well-formed one is used
+		$vs_isbn = '';
+		foreach (preg_split('/[;,\/|\n]+/', $vs_isbn_brut) as $vs_candidat) {
+			$vs_candidat = preg_replace('/[^0-9Xx]/', '', $vs_candidat);
+			if (in_array(strlen($vs_candidat), array(10, 13), true)) { $vs_isbn = $vs_candidat; break; }
+		}
+		if ($vs_isbn === '') { return $va_params; }
 
 		$vn_hauteur = (int)$this->opo_config->get('max_height');
 		if ($vn_hauteur < 40) { $vn_hauteur = 200; }
