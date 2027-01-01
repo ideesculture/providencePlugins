@@ -59,7 +59,7 @@ raison dans le compte rendu.
 Dans ce profil, la dénomination, le domaine et les matériaux et techniques sont des champs de
 thésaurus : ils ne sont pas repris et figurent au compte rendu, à saisir à la main.
 
-### Installation d'origine (ministère de la Culture)
+### Installation d'origine
 
 Réglages qui reproduisent les champs de l'installation d'origine. Ils n'ont pas été essayés : ce
 profil n'est pas installé sur les instances de développement.
