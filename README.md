@@ -36,7 +36,6 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 | <img src="documentation/icons/frenchrevolutionary.png" alt="" width="64" /> | **[frenchRevolutionaryCalendar](frenchRevolutionaryCalendar/README.md)** | Saisie des dates dans le calendrier républicain (`15 vendemiaire an V`, mois sans accent), converties automatiquement en dates grégoriennes. |
 | <img src="documentation/icons/simplelist.svg" alt="" width="64" /> | **[simpleList](simpleList/README.md)** | Éditeur léger de listes et vocabulaires : plusieurs listes en arbre sur une même page, et ajout de valeurs en masse. |
 | <img src="documentation/icons/bookcovers.svg" alt="" width="64" /> | **[bookCovers](bookCovers/README.md)** | Couverture du livre affichée dans l'inspecteur de la notice, retrouvée par son ISBN sur OpenLibrary puis Google Books. |
-| | **[relationTable](relationTable/README.md)** | Relations d'une fiche présentées en tableau : fiche liée, type et champs de la relation sur une même ligne, enregistrés aussitôt. S'utilise avec le thème `ideesculture` de notre version de Providence, sans lequel il n'a pas d'effet visible. |
 | | **[tourMap](tourMap/README.md)** | Sur la fiche d'un parcours de visite, une carte de ses points d'intérêt, numérotés dans l'ordre du parcours et reliés entre eux. |
 
 ## Recherche
