@@ -134,7 +134,9 @@ La plupart des plugins lisent un fichier `conf/<plugin>.conf` qui contient une c
 
 Si `conf/local/<plugin>.conf` existe, il est utilisé à la place de `conf/<plugin>.conf`. On peut ainsi versionner une configuration par défaut inactive et activer les plugins voulus instance par instance. Le mécanisme vaut pour tous les plugins qui déclarent une clé `enabled`, c'est-à-dire tous sauf `SaveAndStay`.
 
-Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `SimpleSudoc`, `SimpleGallica`, `documentTemplates`, `relationTable`, `dashboardColumns`, `trackingViews`, et tous les plugins des sections « Réserves, salle de lecture et régie » et « Garde-fous et mise en place », ainsi que `entrees` et `tourMap`. Tous les autres sont livrés actifs.
+Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `SimpleSudoc`, `SimpleGallica`, `documentTemplates`, `dashboardColumns`, `trackingViews`, et tous les plugins des sections « Réserves, salle de lecture et régie » et « Garde-fous et mise en place », ainsi que `entrees` et `tourMap`. Tous les autres sont livrés actifs.
+
+Le plugin `relationTable` (relations d'une fiche présentées en tableau) n'est plus dans ce dépôt : il ne sert qu'au thème `ideesculture` et il est livré avec lui, dans notre version de Providence (`app/plugins/relationTable`).
 
 ## Licence
 
