@@ -14,7 +14,8 @@ Ajuste un profil commun à un établissement, depuis un écran réservé au prem
   de texte, une case « Sur toute la largeur ». Masquer un champ retire son placement de l'interface de
   saisie de la relation ; les valeurs saisies restent en base, et le placement est gardé de côté avec ses
   réglages pour être remis tel quel. « Sur toute la largeur » est lu par le plugin `relationTable`
-  (variable d'application `relationTable_wide_columns`). Un lien « Réglage fin » ouvre l'écran natif.
+  (variable d'application `relationTable_wide_columns`), livré avec notre version de Providence
+  (`app/plugins/relationTable`). Un lien « Réglage fin » ouvre l'écran natif.
 
 - **Modules optionnels.** Un module est un groupe de champs, de listes, de types de fiche, de types de
   relation, d'éditeurs et d'écrans que le profil commun apporte et dont un établissement peut ne pas
