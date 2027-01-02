@@ -86,7 +86,7 @@ Chaque plugin vit dans son propre répertoire, avec sa documentation complète d
 
 ## Widgets du tableau de bord
 
-Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord. Le plugin **[dashboardColumns](dashboardColumns/README.md)** donne au tableau de bord une troisième colonne de widgets (ou plus), avec le thème `ideesculture` de notre version de Providence.
+Un widget s'installe dans `app/widgets/` de Providence, pas dans `app/plugins/`, puis s'ajoute depuis le tableau de bord. Le plugin `dashboardColumns`, qui donne au tableau de bord une troisième colonne de widgets (ou plus), est livré avec le thème `ideesculture` dans notre version de Providence (`app/plugins/dashboardColumns`).
 
 | | Widget | Présentation |
 |:---:|---|---|
@@ -134,9 +134,9 @@ La plupart des plugins lisent un fichier `conf/<plugin>.conf` qui contient une c
 
 Si `conf/local/<plugin>.conf` existe, il est utilisé à la place de `conf/<plugin>.conf`. On peut ainsi versionner une configuration par défaut inactive et activer les plugins voulus instance par instance. Le mécanisme vaut pour tous les plugins qui déclarent une clé `enabled`, c'est-à-dire tous sauf `SaveAndStay`.
 
-Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `SimpleSudoc`, `SimpleGallica`, `documentTemplates`, `dashboardColumns`, `trackingViews`, et tous les plugins des sections « Réserves, salle de lecture et régie » et « Garde-fous et mise en place », ainsi que `entrees` et `tourMap`. Tous les autres sont livrés actifs.
+Livrés **désactivés** (`enabled = 0`), à activer explicitement : `searchIdno`, `searchParent`, `frenchRevolutionaryCalendar`, `ArkResolver`, `SimpleSudoc`, `SimpleGallica`, `documentTemplates`, `trackingViews`, et tous les plugins des sections « Réserves, salle de lecture et régie » et « Garde-fous et mise en place », ainsi que `entrees` et `tourMap`. Tous les autres sont livrés actifs.
 
-Le plugin `relationTable` (relations d'une fiche présentées en tableau) n'est plus dans ce dépôt : il ne sert qu'au thème `ideesculture` et il est livré avec lui, dans notre version de Providence (`app/plugins/relationTable`).
+Les plugins `relationTable` (relations d'une fiche présentées en tableau) et `dashboardColumns` (colonnes du tableau de bord) ne sont plus dans ce dépôt : ils ne servent qu'au thème `ideesculture` et sont livrés avec lui, dans notre version de Providence (`app/plugins/`).
 
 ## Licence
 
